@@ -7,7 +7,7 @@ from zipfile import ZipFile
 import pytest
 from PIL import Image
 from desktop.backend.launcher import feedback_issue
-from desktop.backend.launcher.feedback import collect_diagnostics, log_catalog, redact, safe_path, issue_url
+from desktop.backend.launcher.feedback import collect_diagnostics, log_catalog, log_location, redact, safe_path, issue_url
 
 
 def test_diagnostic_snapshots_are_bounded_redacted_and_local(tmp_path):
@@ -44,6 +44,30 @@ def test_catalog_includes_unindexed_tasks_and_shared_batches(tmp_path):
     assert next(row for row in rows if row["batch"])["log_path"].endswith("batch-log.txt")
 
 
+def test_one_log_or_feedback_package_does_not_enumerate_task_history(tmp_path, monkeypatch):
+    tasks = tmp_path / "tasks"
+    task = tasks / "字幕任务"
+    task.mkdir(parents=True)
+    active = task / "task-log.txt.part"
+    active.write_text("active", encoding="utf-8")
+    (task / "task-log.txt").write_text("older", encoding="utf-8")
+    original_iterdir = Path.iterdir
+
+    def no_task_scan(path):
+        assert path != tasks, "Exact lookup should not scan the history"
+        return original_iterdir(path)
+
+    monkeypatch.setattr(Path, "iterdir", no_task_scan)
+    assert log_location(tasks, task.name)["log_path"] == str(active)
+    for identifier in ("batches", "batches/.. ", "字幕任务/task-log.txt", "../outside", "missing"):
+        assert log_location(tasks, identifier) is None
+    result = collect_diagnostics(tasks=tasks, logs=tmp_path / "logs", updates=tmp_path / "updates",
+        destination=tmp_path / "reports", selected=[task.name], version="test", secrets=[],
+        private_roots=[], include_system=False)
+    with ZipFile(result["path"]) as archive:
+        assert archive.read("tasks/1.txt") == b"active"
+
+
 @pytest.mark.parametrize("identifier", ["../secret", "/absolute", "C:/secret", "task\\secret", "task/../secret"])
 def test_log_selectors_reject_paths(tmp_path, identifier):
     with pytest.raises(ValueError):
@@ -59,6 +83,7 @@ def test_reparse_points_are_not_collected(tmp_path):
     except OSError:
         pytest.skip("Symlinks require Windows permission")
     assert log_catalog(tasks) == []
+    assert log_location(tasks, "linked") is None
     with pytest.raises(ValueError):
         safe_path(tasks, "linked")
 

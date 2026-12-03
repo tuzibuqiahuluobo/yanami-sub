@@ -2,7 +2,6 @@
 import { useEffect, useRef } from "react";
 import { desktopApi } from "@/lib/bridge";
 import { playNotification } from "@/lib/notificationSound";
-import type { BatchSnapshot } from "@/lib/types";
 import { useLanguage } from "./LanguageProvider";
 import { useToast } from "./ToastProvider";
 
@@ -10,7 +9,7 @@ import { useToast } from "./ToastProvider";
 export function BatchCompletionObserver({ enabled }: { enabled: boolean }) {
   const { language } = useLanguage();
   const { showSuccess, showNotice } = useToast();
-  const previous = useRef<BatchSnapshot | null>(null);
+  const lastRun = useRef(0);
   useEffect(() => {
     if (!enabled) return;
     let stopped = false, inFlight = false;
@@ -18,18 +17,14 @@ export function BatchCompletionObserver({ enabled }: { enabled: boolean }) {
       if (inFlight) return;
       inFlight = true;
       try {
-        const current = await desktopApi.getBatchSnapshot();
-        if (stopped) return;
-        if (previous.current?.state === "running" && current?.batch_id === previous.current.batch_id && current.state !== "running") {
-          const done = current.items.filter((item) => item.state === "done" && !item.correction_skipped).length;
-          const failed = current.items.filter((item) => item.state === "failed").length;
-          const skipped = current.items.length - done - failed;
-          const succeeded = current.state === "completed" && done > 0 && !failed && !skipped;
-          const message = language === "en" ? `Batch ended: ${done} complete, ${failed} failed, ${skipped} partial/skipped. Log: ${current.log_path}` : `批处理结束：完成 ${done}，失败 ${failed}，部分完成/跳过 ${skipped}。日志：${current.log_path}`;
-          (succeeded ? showSuccess : showNotice)(message, `batch-ended-${current.batch_id}-${current.updated_at}`);
-          if (succeeded) void playNotification("batch");
-        }
-        previous.current = current;
+        const current = await desktopApi.getBatchCompletion(lastRun.current);
+        if (stopped || !current) return;
+        lastRun.current = current.run_id;
+        const { done, failed, skipped } = current;
+        const succeeded = current.state === "completed" && done > 0 && !failed && !skipped;
+        const message = language === "en" ? `Batch ended: ${done} complete, ${failed} failed, ${skipped} partial/skipped. Log: ${current.log_path}` : `批处理结束：完成 ${done}，失败 ${failed}，部分完成/跳过 ${skipped}。日志：${current.log_path}`;
+        (succeeded ? showSuccess : showNotice)(message, `batch-ended-${current.batch_id}-${current.run_id}`);
+        if (succeeded) void playNotification("batch");
       } catch { /* Keep observed state through bridge failures. */ }
       finally { inFlight = false; }
     };

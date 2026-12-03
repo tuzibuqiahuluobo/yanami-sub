@@ -232,8 +232,6 @@ class DesktopBridge:
                 "gpus": self._gpu_snapshot(),
                 "task": self.jobs.snapshot(),
                 "tasks": self.jobs.history(),
-                "batch": self.batches.snapshot() if self.batches is not None else None,
-                "batches": self.batches.history() if self.batches is not None else [],
             }
         )
 
@@ -672,6 +670,13 @@ class DesktopBridge:
         return self._guard(
             self.batches.snapshot if self.batches is not None else lambda: None
         )
+
+    def get_batch_completion(self, after_run: int = 0) -> dict[str, Any]:
+        def read():
+            if type(after_run) is not int or after_run < 0:
+                raise ValueError("Invalid batch completion cursor")
+            return self.batches.completion(after_run) if self.batches is not None else None
+        return self._guard(read)
 
     def list_batches(self) -> dict[str, Any]:
         return self._guard(
@@ -1710,15 +1715,20 @@ class DesktopBridge:
             return {"items": rows[offset:offset + 10], "total": len(rows)}
         return self._guard(read)
 
+    def get_task_log_path(self, identifier: str) -> dict[str, Any]:
+        def read():
+            row = feedback.log_location(self._task_logs_root(), identifier)
+            return row["log_path"] if row else ""
+        return self._guard(read)
+
     def open_task_log_location(self, identifier: str) -> dict[str, Any]:
         def reveal():
             root = self._task_logs_root()
-            rows = {row["id"]: row for row in feedback.log_catalog(root)}
-            if identifier not in rows:
+            row = feedback.log_location(root, identifier)
+            if row is None:
                 raise ValueError("Task directory not found; refresh the list")
-            folder = feedback.safe_path(root, identifier)
-            log_path = rows[identifier]["log_path"]
-            target = feedback.safe_path(root, Path(log_path).relative_to(root).as_posix()) if log_path else folder
+            relative = Path(row["log_path"]).relative_to(root).as_posix() if row["log_path"] else identifier
+            target = feedback.safe_path(root, relative)
             self.output_opener(target)
             return {"path": str(target)}
         return self._guard(reveal)

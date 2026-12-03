@@ -87,7 +87,16 @@ def test_empty_proposal_is_not_reported_as_update(tmp_path, monkeypatch):
     assert workflow.apply_draft(root, draft["draft_id"])["status"] == "no_change"
 
 
-def test_commit_receipt_recovers_after_desktop_exit(tmp_path, monkeypatch):
+@pytest.mark.parametrize("legacy_note", [False, True])
+def test_commit_receipt_recovers_after_desktop_exit(tmp_path, monkeypatch, legacy_note):
+    if legacy_note:
+        from finesub.llm.knowledge.node import proposals
+
+        original_apply = proposals.apply_envelope
+        def apply_with_old_note(*args, **kwargs):
+            kwargs["note"] = kwargs["note"].replace("write:", "proposal_text:", 1)
+            return original_apply(*args, **kwargs)
+        monkeypatch.setattr(proposals, "apply_envelope", apply_with_old_note)
     root = setup_root(tmp_path, monkeypatch)
     proposal = json.dumps({"op": "append_lines", "category": "common", "entry": "作品", "section": "档案", "content": "[译名] 初音未来"}, ensure_ascii=False)
     draft = workflow._draft(root, [{"read_rev": 1, "bindings": [], "proposal_text": proposal, "allow_categories": ["common"]}], {})

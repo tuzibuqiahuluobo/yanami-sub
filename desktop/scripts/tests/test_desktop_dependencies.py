@@ -151,6 +151,8 @@ def test_candidate_runtime_locks_keep_the_approved_gpu_stack_together() -> None:
         lock = tomllib.loads(package.joinpath(filename).read_text(encoding="utf-8"))
         rows = {row["name"]: row for row in lock["packages"]}
         assert {name: rows[name]["version"] for name in expected} == expected
+        assert rows["nagisa"]["version"] == "0.3.2"
+        assert rows["dynet38"]["version"] == "2.2"
         ct2 = rows["ctranslate2"]["archive"]
         assert ct2["url"].endswith("ctranslate2-4.8.1+finesub0.6.0.cu128-cp312-cp312-win_amd64.whl")
         assert ct2["hashes"]["sha256"] == "7567ef160cccea178c4b0accdb18ff35812b7a198b60419208ce8567b392c63b"

@@ -17,6 +17,14 @@ export interface UpdateHistoryEntry {
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.3-rc.1",
+    title: { zh: "0.3.3 RC1.0 · FineSub 0.7.2 与性能优化", en: "0.3.3 RC1.0 · FineSub 0.7.2 and performance" },
+    notes: {
+      zh: ["新增云端出字幕、本地 MOSS 分说话人的混合模式。长音频转写、日语断行和说话人合并跟进上游。", "减少批处理通知、历史刷新和打开任务日志的重复工作。", "新依赖锁会重建一次运行环境，保留任务、知识库和模型缓存。"],
+      en: ["Cloud transcription with local MOSS speaker labels, plus upstream long-audio, Japanese line splitting and speaker fixes.", "Reduce repeated work when polling batch completion, refreshing history and opening task logs.", "The new dependency lock rebuilds the runtime once, keeping tasks, knowledge and model caches."],
+    },
+  },
+  {
     version: "0.3.2",
     title: { zh: "0.3.2 · 反馈附件、诊断与动效", en: "0.3.2 · Feedback attachments, diagnostics and motion" },
     notes: {

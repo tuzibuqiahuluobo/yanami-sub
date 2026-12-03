@@ -41,9 +41,10 @@ export function CompletedView({
   const [logPath, setLogPath] = useState("");
   const [error, setError] = useState("");
   useEffect(() => {
+    if (!task.taskId) return;
     let active = true;
-    void desktopApi.listTaskLogs(task.taskId ?? "").then((result) => {
-      if (active) setLogPath(result.items.find((row) => row.id === task.taskId)?.log_path ?? "");
+    void desktopApi.getTaskLogPath(task.taskId).then((path) => {
+      if (active) setLogPath(path);
     }).catch((caught) => { if (active) setError(String(caught)); });
     return () => { active = false; };
   }, [task.taskId]);

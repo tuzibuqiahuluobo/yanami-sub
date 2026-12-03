@@ -86,6 +86,12 @@ test("browser preview exposes the batch scheduler contract", async () => {
   assert.equal(started.items.length, 2);
   assert.equal((await api.getBatchSnapshot())?.batch_id, started.batch_id);
   assert.equal((await api.listBatches()).length, 1);
+  assert.equal(await api.getBatchCompletion(0), null);
+  await api.cancelBatch(started.batch_id);
+  const completion = await api.getBatchCompletion(0);
+  assert.equal(completion?.state, "cancelled");
+  assert.equal(completion?.skipped, 2);
+  assert.equal(await api.getBatchCompletion(completion!.run_id), null);
 });
 
 test("browser preview keeps custom Agent paths separate by tier", async () => {

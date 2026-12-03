@@ -270,7 +270,8 @@ def apply_draft(root: Path, draft_id: str) -> dict:
             chunk = saved["chunks"][next_index]
             digest = hashlib.sha256(chunk["proposal_text"].encode()).hexdigest()
             recovered = [repo.store.revision(rev) for rev in range(expected + 1, repo.rev + 1)]
-            if len(recovered) == 1 and recovered[0].task_id == f"desktop-{draft_id}-{next_index}" and recovered[0].note == f"proposal_text:{digest}":
+            if (len(recovered) == 1 and recovered[0].task_id == f"desktop-{draft_id}-{next_index}"
+                    and recovered[0].note in {f"write:{digest}", f"proposal_text:{digest}"}):
                 reports.append({"rev": recovered[0].rev, "recovered": True, "applied": [], "skipped": []})
                 expected = repo.rev
         if repo.rev != expected:
@@ -289,7 +290,7 @@ def apply_draft(root: Path, draft_id: str) -> dict:
             handles.seed(chunk["bindings"])
             report = apply_model_proposals(chunk["proposal_text"], repo=repo, handles=handles,
                 allow_categories=chunk["allow_categories"], task_id=f"desktop-{draft_id}-{index}",
-                knowledge_read_rev=chunk["read_rev"], proposal_text_hash=hashlib.sha256(chunk["proposal_text"].encode()).hexdigest()).to_dict()
+                knowledge_read_rev=chunk["read_rev"], write_id=hashlib.sha256(chunk["proposal_text"].encode()).hexdigest()).to_dict()
             if chunk.get("style_evidence"):
                 report["style_marks"] = book_style_evidence(repo, chunk, saved["evidence_task_id"])
             reports.append(report)

@@ -292,6 +292,24 @@ def test_task_log_pages_are_ten_records_and_filter_before_slicing(tmp_path, monk
         assert not bridge.list_task_logs("", invalid)["ok"]
 
 
+def test_task_log_path_and_open_are_exact_and_preserve_the_missing_log_fallback(tmp_path, monkeypatch):
+    bridge, _ = _bridge(tmp_path)
+    monkeypatch.setattr(bridge, "_task_logs_root", lambda: tmp_path)
+    monkeypatch.setattr("desktop.backend.launcher.bridge.feedback.log_catalog", lambda root: pytest.fail("unexpected scan"))
+    opened = []
+    bridge.output_opener = opened.append
+    folder = tmp_path / "task"
+    folder.mkdir()
+    assert bridge.get_task_log_path("task")["data"] == ""
+    assert bridge.open_task_log_location("task")["ok"]
+    log = folder / "task-log.txt"
+    log.touch()
+    assert bridge.get_task_log_path("task")["data"] == str(log)
+    assert bridge.open_task_log_location("task")["ok"]
+    assert not bridge.open_task_log_location("../task")["ok"]
+    assert opened == [folder, log]
+
+
 def test_agent_paths_are_saved_per_tier_and_invalid_choices_are_rejected(tmp_path: Path) -> None:
     bridge, _jobs = _bridge(tmp_path)
     cli = tmp_path / "codex.exe"
@@ -912,6 +930,12 @@ def test_bootstrap_state_reports_resources_and_optional_capabilities(
     tmp_path: Path,
 ) -> None:
     bridge, _ = _bridge(tmp_path)
+    class OnDemandBatches:
+        def snapshot(self):
+            pytest.fail("Do not load a batch snapshot on launch")
+        def history(self):
+            pytest.fail("Do not load batch history on launch")
+    bridge.batches = OnDemandBatches()
 
     result = bridge.get_bootstrap_state()
 

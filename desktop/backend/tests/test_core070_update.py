@@ -6,6 +6,7 @@ import pytest
 from desktop.backend.common.models import BatchItemRequest, BatchRequest, TaskRequest
 from desktop.backend.common.core_compat import speech_call_options
 from desktop.backend.settings import core_migration
+from desktop.backend.settings.store import SettingsStore
 from desktop.backend.worker.batch_main import _item_options
 from desktop.backend.worker.main import WorkerReporter
 from desktop.backend.worker.main import speech_model_provenance
@@ -23,6 +24,34 @@ def test_joint_asr_options_reach_single_and_batch_without_desktop_payment_flag(b
 def test_batch_cannot_mix_payment_consent():
     with pytest.raises(ValueError, match="payment"):
         BatchRequest(items=[BatchItemRequest(input="a", moss_pro_paid=False), BatchItemRequest(input="b", moss_pro_paid=True)])
+
+
+@pytest.mark.parametrize("provider,key", [
+    ("mai2", "FINESUB_KEY_VERCEL_STT"), ("scribe", "ELEVENLABS"), ("gemini-35t", "GEMINI_FREE"),
+])
+def test_hybrid_asr_forwards_cloud_rows_and_checks_the_selected_provider(tmp_path, monkeypatch, provider, key):
+    from inspect import signature
+    from finesub.stages import run_pipeline
+
+    row = BatchItemRequest(input="a.wav", asr="moss-diarization-aligner", asr_rows=provider)
+    options = speech_call_options(row)
+    assert options["asr_rows"] == provider
+    signature(run_pipeline).bind_partial(**options)
+    assert _item_options(row, {}, task_id="task")["asr_rows"] == provider
+    assert "asr_rows" not in speech_call_options(TaskRequest(input="a.wav"))
+    assert "asr_rows" not in TaskRequest(input="a.wav").model_dump()
+    settings = SettingsStore(tmp_path)
+    monkeypatch.setattr(settings, "_read_keys", lambda: {})
+    assert settings.validate_request(row).code == "asr_credentials_required"
+    monkeypatch.setattr(settings, "_read_keys", lambda: {key: "fixture"})
+    assert settings.validate_request(row) is None
+
+
+def test_hybrid_cloud_rows_are_required_and_not_sent_for_other_engines():
+    with pytest.raises(ValueError, match="Choose a cloud source"):
+        TaskRequest(input="a.wav", asr="moss-diarization-aligner")
+    with pytest.raises(ValueError, match="only for hybrid"):
+        BatchItemRequest(input="a.wav", asr="local", asr_rows="scribe")
 
 
 def test_saved_speech_model_is_not_claimed_as_a_fresh_call(tmp_path):

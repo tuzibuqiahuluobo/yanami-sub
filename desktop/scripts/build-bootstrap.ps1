@@ -247,6 +247,8 @@ try {
         "--clean",
         "--onedir",
         "--windowed",
+        # NumPy is used by speech workers and tests, not the frozen bootstrap.
+        "--exclude-module=numpy",
         "--distpath=$DistDirectory",
         "--specpath=$SpecDirectory",
         "--paths=$StageDirectory"

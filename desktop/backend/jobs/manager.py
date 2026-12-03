@@ -114,6 +114,7 @@ class JobManager:
         self._events: deque[WorkerEvent] = deque(maxlen=self.event_limit)
         self._event_base_cursor = 0
         self._history: list[JobSnapshot] = []
+        self._history_stamp: tuple[Path | None, int, int, int, int] | None = None
         # Old UI payloads may still carry a managed output after a relocation.
         # Keep the observed path rewrites so clicking one maps to the current
         # owned file instead of either reopening the old root or being rejected.
@@ -601,8 +602,20 @@ class JobManager:
         cannot later resurrect pre-migration absolute paths.
         """
 
+        if self.history_path is None:
+            return
+        try:
+            metadata = self.history_path.stat()
+        except OSError:
+            self._history_stamp = None
+            return
+        # Replacements and relocations can retain the semantic task timestamps.
+        stamp = (self.output_root, metadata.st_dev, metadata.st_ino, metadata.st_mtime_ns, metadata.st_size)
+        if stamp == self._history_stamp:
+            return
         disk = read_history_file(self.history_path, self.output_root)
         if not disk:
+            self._history_stamp = None
             return
         by_id = {snapshot.task_id: snapshot for snapshot in self._history}
         for snapshot in disk:
@@ -618,6 +631,7 @@ class JobManager:
                     snapshot.events = existing.events
                 by_id[snapshot.task_id] = snapshot
         self._history = sorted(by_id.values(), key=lambda item: item.updated_at)
+        self._history_stamp = stamp
         if self._snapshot is not None:
             current = by_id.get(self._snapshot.task_id)
             if current is not None and not (

@@ -190,6 +190,10 @@ class LocalAgentStatus(DesktopModel):
     detected_path: str = ""
 
 
+AsrBackend = Literal["local", "mai2", "moss-pro", "gemini-35t", "moss-local", "scribe", "moss-diarization-aligner"]
+AsrRowsBackend = Literal["mai2", "scribe", "gemini-35t"]
+
+
 class TaskDefaults(BaseModel):
     """What the task form should start with, i.e. "what I picked last time".
 
@@ -205,7 +209,8 @@ class TaskDefaults(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     model_name: str | None = None
-    asr: Literal["local", "mai2", "moss-pro", "gemini-35t", "moss-local", "scribe"] | None = None
+    asr: AsrBackend | None = None
+    asr_rows: AsrRowsBackend | None = None
     asr_aligner: Literal["auto", "on", "off"] | bool | None = None
     asr_repair: Literal["on", "off", "quota"] | None = None
     squeeze_repair: Literal["auto", "on", "off"] | None = None
@@ -389,7 +394,8 @@ class TaskRequest(DesktopModel):
     lang_redecode: Literal["auto", "on", "off"] = "auto"
     asr_decode_batch: AsrDecodeBatch = "auto"
     asr_context: Literal["off", "terms", "full"] = "terms"
-    asr: Literal["local", "mai2", "moss-pro", "gemini-35t", "moss-local", "scribe"] = "local"
+    asr: AsrBackend = "local"
+    asr_rows: AsrRowsBackend | None = None
     asr_aligner: Literal["auto", "on", "off"] | bool = "auto"
     asr_repair: Literal["on", "off", "quota"] = "on"
     squeeze_repair: Literal["auto", "on", "off"] = "auto"
@@ -452,6 +458,8 @@ class TaskRequest(DesktopModel):
             data.pop("programme_reference", None)
         if self.link_format is None:
             data.pop("link_format", None)
+        if self.asr_rows is None:
+            data.pop("asr_rows", None)
         return data
 
     @field_validator("input")
@@ -463,11 +471,15 @@ class TaskRequest(DesktopModel):
         return normalized
 
     @model_validator(mode="after")
-    def validate_speaker_exports(self):
+    def validate_related_options(self):
         if self.link_format and (not self.download_video_source or not self.input.lower().startswith(("http://", "https://"))):
             raise ValueError("视频格式只适用于保留视频源的链接任务 / A video format requires a link and keep-video enabled")
         if self.speaker_tracks != "off" and self.diarize == "off" and self.asr == "local":
             raise ValueError("分轨导出需要开启说话人分离 / Speaker exports require diarization")
+        if self.asr == "moss-diarization-aligner" and self.asr_rows is None:
+            raise ValueError("请选择混合转写的云端服务 / Choose a cloud source for hybrid transcription")
+        if self.asr != "moss-diarization-aligner" and self.asr_rows is not None:
+            raise ValueError("云端字幕来源仅用于混合转写 / Cloud ASR rows are only for hybrid transcription")
         return self
 
     @field_validator("name")

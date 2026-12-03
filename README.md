@@ -4,6 +4,8 @@
 
 当前正式版：**0.3.2**，使用 [FineSub v0.7.1](https://github.com/caca2331/finesub/releases/tag/v0.7.1)。0.3.2 RC1.2 可直接升级至正式版。
 
+预览版 **0.3.3 RC1.0** 跟进 [FineSub v0.7.2](https://github.com/caca2331/finesub/releases/tag/v0.7.2)，更换依赖锁后需要重建一次运行环境。[预览版更新说明](docs/release-notes-v0.3.3-rc.1.md) · [桌面性能检查](desktop/docs/performance-072.md)
+
 0.3.2 新增结构化反馈、清理后可用的产物诊断、说明气泡和控件动效，并重新整理反馈附件区。[查看 0.3.2 更新公告](docs/release-notes-v0.3.2.md)
 
 ## 安装与开始
@@ -24,6 +26,7 @@ URL 下载还需要 yt-dlp。首次准备运行环境、模型、URL 下载和�
 | --- | --- | --- |
 | Whisper（默认） | 本地分离、识别、稳定化 | 不把音频交给云端识别服务；GPU 推荐，部分计算可回退 CPU |
 | 本地 MOSS | 本地一体转写与说话人标注 | NVIDIA RTX 30 系列或更新，至少 8 GB 显存；首用额外下载约 1.7 GB 模型并编译内核 |
+| 混合转写（0.3.3 预览版） | MAI2、Scribe 或 Gemini 3.5 Transcribe 生成文字与时间轴，本地 MOSS 标记说话人 | 同时需要所选云端凭据和可运行本地 MOSS 的 NVIDIA 显卡 |
 | Gemini 3.5 Transcribe | 云端一体转写 | 使用 Gemini 免费 key，消耗服务方额度 |
 | MOSS Pro | 云端一体转写 | 配置 MOSS_PRO；超免费额度使用余额须在本次任务中明确开启，默认关闭 |
 | MAI-Transcribe-2 | 云端一体转写 | 支持 Vercel AI Gateway、OpenRouter 或 Azure，额度随账号 |

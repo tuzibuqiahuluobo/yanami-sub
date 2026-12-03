@@ -68,14 +68,9 @@ def capture_materials(paths, refined_srt):
     materials = build_knowledge_materials(stable_json=paths["stable_json"],
         annotated_csv=paths["annotated_csv"], final_srt=paths["final_srt"],
         research_context=paths["research_context"], artifact_dirs=[paths["artifact_dir"]],
-        refined_srt=refined_srt, count_tokens=lambda _text: 0)
-    windows = {}
-    for chunk in materials.chunks:
-        for window in chunk.windows:
-            row = asdict(window)
-            if hasattr(window, "raw_text"):
-                row.update(raw_text=window.raw_text, product_text=window.product_text)
-            windows[window.chunk_id] = row
+        refined_srt=refined_srt)
+    windows = {window.chunk_id: {**asdict(window), "raw_text": window.raw_text, "product_text": window.product_text}
+               for window in materials.windows}
     semantic = {"mode": materials.mode, "windows": windows,
                 "context": materials.general_context, "feedback": asdict(materials.feedback)}
     digest = hashlib.sha256(json.dumps(semantic, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")).hexdigest()

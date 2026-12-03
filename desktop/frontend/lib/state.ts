@@ -106,7 +106,7 @@ export type AppAction =
  * remembered too, but by processingDevice, which writes the fields it becomes.
  */
 export const REMEMBERED_TASK_FIELDS = [
-  "asr", "asr_aligner", "asr_repair", "squeeze_repair", "gap_fill", "row_fill",
+  "asr", "asr_rows", "asr_aligner", "asr_repair", "squeeze_repair", "gap_fill", "row_fill",
   "stage",
   "model_name",
   "language",
@@ -480,6 +480,8 @@ export function reduceAppState(
             output: previous.output,
             programme_reference: null,
             link_format: previous.link_format ?? null,
+            asr: previous.asr ?? "local",
+            asr_rows: previous.asr_rows ?? null,
             download_video_source: previous.download_video_source,
             extra_info:
               state.task.request.extra_info || previous.extra_info || "",

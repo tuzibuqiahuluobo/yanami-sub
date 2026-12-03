@@ -31,6 +31,35 @@ class FakeProcess:
         return self.return_code
 
 
+def test_completion_poll_skips_history_and_reports_each_finished_run_once(tmp_path, monkeypatch):
+    history = tmp_path / "batches.json"
+    manager = BatchManager(python_executable="unused", worker_env={}, history_path=history, output_root=tmp_path)
+    monkeypatch.setattr(manager, "_spawn", lambda *_: FakeProcess(""))
+    monkeypatch.setattr(manager, "_start_reader", lambda *_: None)
+    batch = manager.start(BatchRequest(items=[
+        {"input": "a.wav"}, {"input": "b.wav"}, {"input": "c.wav"},
+    ]))
+    assert manager.completion(0) is None
+    snapshot = manager._snapshot
+    snapshot.items[0].state = "done"
+    snapshot.items[1].state = "done"
+    snapshot.items[1].correction_skipped = True
+    snapshot.items[2].state = "failed"
+    snapshot.state = "completed"
+    completion = manager.completion(0)
+    assert completion == {"run_id": 1, "batch_id": batch.batch_id, "state": "completed",
+                          "log_path": batch.log_path, "done": 1, "failed": 1, "skipped": 1}
+    snapshot.updated_at += 1
+    assert manager.completion(1) is None
+    manager._persist_history()
+    assert BatchManager(python_executable="unused", worker_env={}, history_path=history,
+                        output_root=tmp_path).completion(0) is None
+    manager.resume(batch.batch_id)
+    snapshot.state = "cancelled"
+    assert manager.completion(1)["run_id"] == 2
+    assert manager.completion(2) is None
+
+
 def test_batch_keeps_legacy_records_but_blocks_duplicate_reference_files(tmp_path):
     history = tmp_path / "batches.json"
     request = {"items": [

@@ -76,6 +76,8 @@ def speech_call_options(request: Any) -> dict[str, Any]:
         options = {key: getattr(request, key) for key in keys}
         aligner = options["asr_aligner"]
         options["asr_aligner"] = ("on" if aligner else "off") if isinstance(aligner, bool) else aligner
+        if request.asr == "moss-diarization-aligner":
+            options["asr_rows"] = request.asr_rows
         return options
     if request.diarize != "off" or request.speaker_tracks != "off":
         raise ValueError("说话人功能需要 FineSub 0.6.0 / Diarization requires FineSub 0.6.0")

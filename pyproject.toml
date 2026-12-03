@@ -15,7 +15,7 @@ authors = [
   { name = "回不去的星光" },
 ]
 maintainers = [{ name = "tuzibuqiahuluobo" }]
-dependencies = ["finesub==0.7.1"]
+dependencies = ["finesub==0.7.2"]
 
 [project.urls]
 Homepage = "https://github.com/tuzibuqiahuluobo/yanami-sub"
@@ -37,6 +37,8 @@ desktop = [
 ]
 dev = [
   "Pillow",
+  # FineSub's joint speech pipeline imports NumPy even in mocked contract tests.
+  "numpy==2.4.6",
   "pyinstaller>=6,<7",
   "pyinstaller-hooks-contrib>=2026.6",
   "pytest",

@@ -132,6 +132,7 @@ class BatchManager:
         self._runtime_activities = {}
         self._process: Any | None = None
         self._snapshot: BatchSnapshot | None = None
+        self._run_id = 0
         self._history: list[BatchSnapshot] = []
         self._load_history()
 
@@ -166,6 +167,7 @@ class BatchManager:
             )
             self._process = process
             self._snapshot = snapshot
+            self._run_id += 1
             self._history.append(snapshot)
             self._persist_history()
             self._start_reader(batch_id, process)
@@ -187,6 +189,7 @@ class BatchManager:
             snapshot.items = self._initial_items(snapshot.request)
             self._process = process
             self._snapshot = snapshot
+            self._run_id += 1
             self._history.remove(snapshot)
             self._history.append(snapshot)
             self._persist_history()
@@ -269,6 +272,20 @@ class BatchManager:
     def snapshot(self) -> BatchSnapshot | None:
         with self._lock:
             return self._snapshot.model_copy(deep=True) if self._snapshot else None
+
+    def completion(self, after_run: int) -> dict[str, Any] | None:
+        """Report a new completion without copying or serializing the request."""
+        with self._lock:
+            snapshot = self._snapshot
+            if snapshot is None or snapshot.state == "running" or self._run_id <= after_run:
+                return None
+            done = sum(item.state == "done" and not item.correction_skipped for item in snapshot.items)
+            failed = sum(item.state == "failed" for item in snapshot.items)
+            return {
+                "run_id": self._run_id, "batch_id": snapshot.batch_id, "state": snapshot.state,
+                "log_path": snapshot.log_path, "done": done, "failed": failed,
+                "skipped": len(snapshot.items) - done - failed,
+            }
 
     def history(self) -> list[BatchSnapshot]:
         with self._lock:

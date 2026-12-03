@@ -270,7 +270,8 @@ export interface TaskRequest {
   lang_redecode: "auto" | "on" | "off";
   asr_decode_batch: number | "auto";
   asr_context: "off" | "terms" | "full";
-  asr?: "local" | "mai2" | "moss-pro" | "gemini-35t" | "moss-local" | "scribe";
+  asr?: "local" | "mai2" | "moss-pro" | "gemini-35t" | "moss-local" | "scribe" | "moss-diarization-aligner";
+  asr_rows?: "mai2" | "scribe" | "gemini-35t" | null;
   asr_aligner?: "auto" | "on" | "off" | boolean;
   asr_repair?: "on" | "off" | "quota";
   squeeze_repair?: "auto" | "on" | "off";
@@ -401,6 +402,16 @@ export interface BatchSnapshot {
   error: string;
   log_path: string;
   status_path: string;
+}
+
+export interface BatchCompletion {
+  run_id: number;
+  batch_id: string;
+  state: Exclude<BatchSnapshot["state"], "running">;
+  log_path: string;
+  done: number;
+  failed: number;
+  skipped: number;
 }
 
 export interface KnowledgeEntrySummary {
@@ -660,8 +671,6 @@ export interface BootstrapState {
   gpus?: GpuSnapshot;
   task: JobSnapshot | null;
   tasks?: JobSnapshot[];
-  batch?: BatchSnapshot | null;
-  batches?: BatchSnapshot[];
 }
 
 export interface PollResult {
@@ -759,6 +768,7 @@ export interface DesktopApi {
   runBilingualKnowledgeUpdate(request: BilingualKnowledgeRequest): Promise<RefinedKnowledgeUpdateReport>;
   applyKnowledgeProposal(draftId: string): Promise<RefinedKnowledgeUpdateReport>;
   listTaskLogs(query?: string, offset?: number): Promise<{ items: TaskLogLocation[]; total: number }>;
+  getTaskLogPath(identifier: string): Promise<string>;
   openTaskLogLocation(identifier: string): Promise<{ path: string }>;
   collectFeedbackLogs(selected: string[], fields?: FeedbackFields, attachments?: FeedbackAttachment[], includeSystem?: boolean): Promise<DiagnosticPackage>;
   feedbackCliStatus(): Promise<{ mode: "missing" | "signed_out" | "text" | "screenshots" }>;
@@ -793,6 +803,7 @@ export interface DesktopApi {
   resumeBatch(batchId: string): Promise<BatchSnapshot>;
   prepareBatchTranslation(batchId: string, index: number): Promise<TaskRequest>;
   getBatchSnapshot(): Promise<BatchSnapshot | null>;
+  getBatchCompletion(afterRun: number): Promise<BatchCompletion | null>;
   listBatches(): Promise<BatchSnapshot[]>;
   openBatchDirectory(batchId: string): Promise<{ path: string }>;
   openBatchOutput(batchId: string, path: string): Promise<{ path: string }>;
