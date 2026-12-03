@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 import threading
 import time
+from time import monotonic
 from typing import Any
 
 from finesub_bootstrap.locks import TASK_ACTIVITY_ROOT_VARIABLE, holding_activity
@@ -101,6 +102,7 @@ class BatchManager:
     """Own one isolated core scheduler process and its durable GUI view."""
 
     HISTORY_LIMIT = 50
+    PROGRESS_SAVE_INTERVAL = 2.0
 
     def __init__(
         self,
@@ -134,6 +136,8 @@ class BatchManager:
         self._snapshot: BatchSnapshot | None = None
         self._run_id = 0
         self._history: list[BatchSnapshot] = []
+        self._history_dirty = False
+        self._next_progress_save = 0.0
         self._load_history()
 
     def set_worker_context(self, context: WorkerLaunchContext) -> None:
@@ -557,9 +561,21 @@ class BatchManager:
                 snapshot = self._snapshot
                 if snapshot is None or snapshot.batch_id != batch_id or self._process is not process:
                     continue
+                previous_items = snapshot.items
                 self._apply_event(snapshot, event)
-                snapshot.updated_at = time.time()
-                self._persist_history()
+                outcome = event.type in {"completed", "failed"}
+                if event.type == "snapshot" and previous_items != snapshot.items:
+                    self._history_dirty = True
+                    snapshot.updated_at = time.time()
+                    outcome = [item for item in previous_items if item.state not in {"queued", "running"}] != [
+                        item for item in snapshot.items if item.state not in {"queued", "running"}
+                    ]
+                if outcome:
+                    snapshot.updated_at = time.time()
+                    # Preserve item outcomes and their output paths without waiting for the batch to finish.
+                    self._persist_history()
+                elif self._history_dirty and monotonic() >= self._next_progress_save:
+                    self._persist_history()
         return_code = process.wait()
         with self._lock:
             snapshot = self._snapshot
@@ -578,6 +594,11 @@ class BatchManager:
         return False
 
     def _apply_event(self, snapshot: BatchSnapshot, event: BatchWorkerEvent) -> None:
+        if event.type == "log":
+            self._append_log(snapshot, event)
+            return
+        if event.type == "started":
+            return
         previously_done = {item.index for item in snapshot.items if item.state == "done"}
         if event.type == "snapshot":
             rows = event.payload.get("items", [])
@@ -590,8 +611,6 @@ class BatchManager:
         elif event.type == "failed":
             snapshot.state = "failed"
             snapshot.error = str(event.payload.get("message") or "批处理失败。")
-            self._append_log(snapshot, event)
-        elif event.type == "log":
             self._append_log(snapshot, event)
         if event.type in {"snapshot", "completed"} and len(snapshot.items) < len(snapshot.request.items):
             snapshot.items.extend(self._initial_items(snapshot.request)[len(snapshot.items):])
@@ -655,6 +674,8 @@ class BatchManager:
                 self._persist_history()
 
     def _persist_history(self, *, strict: bool = False) -> None:
+        self._history_dirty = True
+        self._next_progress_save = monotonic() + self.PROGRESS_SAVE_INTERVAL
         temporary = self.history_path.with_name(
             f".{self.history_path.name}.{os.getpid()}.{threading.get_ident()}.tmp"
         )
@@ -670,6 +691,7 @@ class BatchManager:
                 encoding="utf-8",
             )
             os.replace(temporary, self.history_path)
+            self._history_dirty = False
         except OSError:
             # State publication is ancillary to the run. A transient antivirus
             # or filesystem lock must not kill the reader thread and turn a

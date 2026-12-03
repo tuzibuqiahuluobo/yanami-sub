@@ -17,6 +17,14 @@ export interface UpdateHistoryEntry {
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.3-rc.1.post1",
+    title: { zh: "0.3.3 RC1.1 · 减少资源检查与批次写盘", en: "0.3.3 RC1.1 · Fewer resource checks and batch writes" },
+    notes: {
+      zh: ["资源页空闲时每 5 秒检查一次，下载中仍快速刷新，慢请求不会堆积。", "批处理合并普通进度写盘，追加、结果和中断照常保存，日志不丢行。", "核心仍为 FineSub 0.7.2；RC1.0 的正常运行环境可继续使用。"],
+      en: ["Idle resource checks run every five seconds, with fast, non-overlapping refreshes during installs.", "Ordinary batch progress writes are coalesced; appends, results, interruptions and logs are still saved.", "FineSub remains on 0.7.2. A healthy RC1.0 runtime can be reused."],
+    },
+  },
+  {
     version: "0.3.3-rc.1",
     title: { zh: "0.3.3 RC1.0 · FineSub 0.7.2 与性能优化", en: "0.3.3 RC1.0 · FineSub 0.7.2 and performance" },
     notes: {

@@ -4,7 +4,7 @@
 
 当前正式版：**0.3.2**，使用 [FineSub v0.7.1](https://github.com/caca2331/finesub/releases/tag/v0.7.1)。0.3.2 RC1.2 可直接升级至正式版。
 
-预览版 **0.3.3 RC1.0** 跟进 [FineSub v0.7.2](https://github.com/caca2331/finesub/releases/tag/v0.7.2)，更换依赖锁后需要重建一次运行环境。[预览版更新说明](docs/release-notes-v0.3.3-rc.1.md) · [桌面性能检查](desktop/docs/performance-072.md)
+预览版 **0.3.3 RC1.1** 使用 [FineSub v0.7.2](https://github.com/caca2331/finesub/releases/tag/v0.7.2)，减少空闲资源检查和批处理写盘。从 RC1.0 升级可继续使用正常的运行环境；首次从 0.7.1 升级仍会按新依赖锁重建一次。[预览版更新说明](docs/release-notes-v0.3.3-rc.1.post1.md) · [桌面性能检查](desktop/docs/performance-072.md)
 
 0.3.2 新增结构化反馈、清理后可用的产物诊断、说明气泡和控件动效，并重新整理反馈附件区。[查看 0.3.2 更新公告](docs/release-notes-v0.3.2.md)
 
