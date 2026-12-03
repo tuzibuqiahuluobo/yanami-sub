@@ -443,7 +443,7 @@ export function reduceAppState(
           // A pinned output belongs to the previous file: a cancelled task
           // leaves its directory here (so restarting it is cheap), and a new
           // file must not write into it.
-          request: { ...state.task.request, output: null, programme_reference: null, link_format: null },
+          request: { ...state.task.request, output: null, link_format: null },
           error: null,
           outputs: {},
           logs: [],
@@ -478,7 +478,6 @@ export function reduceAppState(
             ...state.task.request,
             stage: "final-srt",
             output: previous.output,
-            programme_reference: null,
             link_format: previous.link_format ?? null,
             asr: previous.asr ?? "local",
             asr_rows: previous.asr_rows ?? null,

@@ -128,9 +128,12 @@ class CapturingClient:
 def generate_refined(root: Path, payload: dict) -> dict:
     from finesub.llm.client import RoleClient
     from finesub.llm.knowledge.update import derive_task_paths, ensure_research_context_path, run_knowledge_update
+    from finesub_bootstrap.artifacts import deliverable
 
     paths = derive_task_paths(payload["final_srt"])
-    source = Path(payload.get("source_srt") or paths["final_srt"])
+    values = dict(payload.get("request") or {"input": payload["final_srt"], "llm_model": payload.get("llm_model", [])})
+    original = deliverable(paths["final_srt"], "translated-srt") if values.get("stage") == "translated-srt" else paths["final_srt"]
+    source = Path(payload.get("source_srt") or original)
     if not payload.get("source_srt") and not source.is_file() and payload.get("exported_srt"):
         source = Path(payload["exported_srt"])
     if not source.is_file():
@@ -140,7 +143,9 @@ def generate_refined(root: Path, payload: dict) -> dict:
         )
     _read_srt(str(source), "auto")
     _read_srt(payload["refined_srt"], "auto")
-    values = dict(payload.get("request") or {"input": payload["final_srt"], "llm_model": payload.get("llm_model", [])})
+    if not all(paths[role].is_file() for role in ("stable_json", "annotated_csv")):
+        raise ValueError("缺少原任务的识别或纠错记录。请尝试用两份字幕走‘导入双语字幕’ / "
+                         "Task evidence is missing. Use bilingual subtitle import with a matching pair.")
     if payload.get("llm_model"):
         values["llm_model"] = payload["llm_model"]
     with _route(values) as (request, route):

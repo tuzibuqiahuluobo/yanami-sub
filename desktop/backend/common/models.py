@@ -12,8 +12,9 @@ from pydantic import (
     model_validator,
     model_serializer,
 )
+from pydantic_core import PydanticCustomError
 
-from desktop.backend.common.programme_reference import ProgrammeReference
+from desktop.backend.batches.item_settings import batch_source_key
 
 
 PipelineStage = Literal[
@@ -435,7 +436,6 @@ class TaskRequest(DesktopModel):
     llm_model: list[str] = Field(default_factory=list)
     llm_video: str | None = None
     extra_info: str = ""
-    programme_reference: ProgrammeReference | None = None
     extra_style: str = ""
     task_summary: str = ""
     style: str | None = None
@@ -454,13 +454,19 @@ class TaskRequest(DesktopModel):
     @model_serializer(mode="wrap")
     def serialize_task(self, handler):
         data = handler(self)
-        if self.programme_reference is None:
-            data.pop("programme_reference", None)
         if self.link_format is None:
             data.pop("link_format", None)
         if self.asr_rows is None:
             data.pop("asr_rows", None)
         return data
+
+    @model_validator(mode="before")
+    @classmethod
+    def ignore_retired_programme_reference(cls, value: Any) -> Any:
+        # Old history and resume requests still open, but cannot use this feature.
+        if isinstance(value, dict) and "programme_reference" in value:
+            return {key: item for key, item in value.items() if key != "programme_reference"}
+        return value
 
     @field_validator("input")
     @classmethod
@@ -677,8 +683,27 @@ class BatchRequest(DesktopModel):
     asr_queue_size: int = Field(default=4, ge=1, le=32)
     retry_failed: int = Field(default=1, ge=0, le=10)
 
+    def validate_shared_media(self) -> None:
+        # One worker installs one model route for the entire batch. Preserve
+        # each row's consent instead of applying the first row's modality to it.
+        first = None
+        labels = {"text": "纯文本", "audio": "音频", "video": "视频"}
+        for index, item in enumerate(self.items, 1):
+            if item.stage not in {"translated-srt", "final-srt"} or item.llm_preset_defaults:
+                continue  # every row that follows the same preset inherits the same media
+            media = item.llm_correction_media or item.llm_media
+            if first is None:
+                first = index, media
+            elif first[1] != media:
+                raise PydanticCustomError("mixed_batch_media", (
+                    f"第 {first[0]} 项（{labels[first[1]]}）和第 {index} 项（{labels[media]}）的纠错翻译媒体不同。"
+                    "请统一使用纯文本、音频或视频，或将它们分成不同批次。"
+                    f" / Items {first[0]} ({first[1]}) and {index} ({media}) use different correction media. "
+                    "Use the same media or run separate batches."
+                ))
+
     @model_validator(mode="after")
-    def unique_sources(self) -> "BatchRequest":
+    def unique_sources(self, info: ValidationInfo) -> "BatchRequest":
         seen: set[str] = set()
         devices: set[tuple[str | None, int | None, str]] = set()
         model_routes: set[tuple[str, ...]] = set()
@@ -689,9 +714,7 @@ class BatchRequest(DesktopModel):
         if len(moss_payment) > 1:
             raise ValueError("同一批次须使用相同的 MOSS 付费许可 / Use the same MOSS payment choice in a batch")
         for item in self.items:
-            if item.programme_reference:
-                raise ValueError("节目参考仅支持单任务 / Programme reference is only available for single tasks")
-            source = item.input.casefold()
+            source = batch_source_key(item.input)
             if source in seen:
                 raise ValueError(f"batch source is listed twice: {item.input}")
             seen.add(source)
@@ -710,6 +733,8 @@ class BatchRequest(DesktopModel):
             raise ValueError("all items in one batch must use the same selected Agent")
         if len(presets) > 1:
             raise ValueError("同一批次必须使用相同任务预设 / Batch items must use the same preset")
+        if not (info.context or {}).get("archive"):
+            self.validate_shared_media()
         return self
 
 

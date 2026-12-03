@@ -72,8 +72,6 @@ def _item_options(
     options.pop("llm_preset", None)
     options.pop("llm_preset_defaults", None)
     options.pop("link_format", None)
-    if options.pop("programme_reference", None):
-        raise ValueError("节目参考暂仅支持新建单任务 / Programme reference is available for single tasks only")
     options["task_id"] = task_id
     options["_batch_workers"] = workers
     return options
@@ -134,10 +132,11 @@ def run_batch_request(
     claims=None,
 ) -> list[BatchItemSnapshot]:
     if build_item is None or claims is None:
-        from finesub.pipeline import OutputClaims, build_item as core_build_item
+        from finesub.pipeline import build_item as core_build_item
+        from desktop.backend.worker.batch_claims import BatchOutputClaims
 
         build_item = build_item or core_build_item
-        claims = claims or OutputClaims()
+        claims = claims or BatchOutputClaims()
     if run_batch is None:
         from finesub.scheduler import run_batch as core_run_batch
 
@@ -147,9 +146,10 @@ def run_batch_request(
 
         default_pipeline_paths = core_pipeline_paths
 
-    batch_root.mkdir(parents=True, exist_ok=True)
     request = request.model_copy(update={"items": [effective_task_request(item) for item in request.items]})
+    request.validate_shared_media()
     validate_item_materials(request.items)
+    batch_root.mkdir(parents=True, exist_ok=True)
     workers = request.workers.model_dump(mode="python")
     items = []
     route_item = next(

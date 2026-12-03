@@ -11,6 +11,8 @@ import time
 from time import monotonic
 from typing import Any
 
+from pydantic import ValidationError
+
 from finesub_bootstrap.locks import TASK_ACTIVITY_ROOT_VARIABLE, holding_activity
 from finesub_bootstrap.processes import terminate_process_tree
 from finesub_bootstrap import task_output
@@ -50,6 +52,7 @@ _DESKTOP_TO_MANIFEST = {value: key for key, value in _MANIFEST_TO_DESKTOP.items(
 _MANAGED_MANIFEST_FIELDS = {
     "knowledge_root",
     "output",
+    "programme_reference",
     "task_artifact_dir",
     "task_id",
     "test_profile",
@@ -154,6 +157,7 @@ class BatchManager:
     def start(self, request: BatchRequest) -> BatchSnapshot:
         with self._lock:
             self._ensure_idle()
+            request.validate_shared_media()
             validate_item_materials(request.items)
             batch_id = task_output.new_task_id("batch")
             resolved = self._resolve_outputs(batch_id, request)
@@ -185,6 +189,7 @@ class BatchManager:
                 item.state == "done" for item in snapshot.items
             ):
                 raise ValueError("这个批次已经全部完成。")
+            snapshot.request.validate_shared_media()
             validate_item_materials(snapshot.request.items)
             process = self._spawn(batch_id, snapshot.request)
             snapshot.state = "running"
@@ -299,6 +304,52 @@ class BatchManager:
         with self._lock:
             return self._find(batch_id).request.model_copy(deep=True)
 
+    @staticmethod
+    def _knowledge_output(snapshot: BatchSnapshot, row: BatchItemSnapshot) -> str:
+        if snapshot.state == "running" or row.state != "done" or row.correction_skipped:
+            return ""
+        if not 0 <= row.index < len(snapshot.request.items):
+            return ""
+        item = snapshot.request.items[row.index]
+        if item.input != row.input or not item.output:
+            return ""
+        return row.outputs.get("finalSrt") or row.outputs.get("translatedSrt", "")
+
+    def knowledge_sources(self, offset: int = 0) -> dict[str, Any]:
+        """List finished subtitles without copying full batch requests or logs."""
+        if type(offset) is not int or not 0 <= offset <= self.HISTORY_LIMIT * 500:
+            raise ValueError("无效的批次项目页码 / Invalid batch subtitle page")
+        rows: list[dict[str, str]] = []
+        with self._lock:
+            for snapshot in reversed(self._history):
+                for row in snapshot.items:
+                    output = self._knowledge_output(snapshot, row)
+                    if not output:
+                        continue
+                    if offset:
+                        offset -= 1
+                        continue
+                    if len(rows) == 100:
+                        return {"items": rows, "has_more": True}
+                    rows.append({"task_id": f"batch/{snapshot.batch_id}/{row.index}",
+                                 "label": f"{row.label} · {snapshot.batch_id} #{row.index + 1}",
+                                 "subtitle": output})
+        return {"items": rows, "has_more": False}
+
+    def knowledge_request(self, batch_id: str, index: int) -> tuple[TaskRequest, str, str]:
+        with self._lock:
+            snapshot = self._find(batch_id)
+            result = next((row for row in snapshot.items if row.index == index), None)
+            output = self._knowledge_output(snapshot, result) if result is not None else ""
+            if not output:
+                raise ValueError("请选择已完成纠错翻译的批次项目 / Select a translated batch item")
+            item = snapshot.request.items[index]
+            managed = Path(item.output).expanduser().resolve()
+            if not managed.is_relative_to(self._batch_dir(batch_id).resolve()):
+                raise ValueError("批次材料不在当前任务目录中 / Batch evidence is outside the current task folder")
+            request = TaskRequest.model_validate(item.model_dump(exclude={"group", "priority"}))
+            return request, f"{batch_id}-{index + 1}", output
+
     def translation_request(self, batch_id: str, index: int) -> TaskRequest:
         with self._lock:
             self._ensure_idle()
@@ -362,7 +413,11 @@ class BatchManager:
                 BatchRequest.model_validate({**batch_options, "items": items}),
                 sorted(ignored),
             )
-        except ValueError as error:
+        except ValidationError as error:
+            mixed = next((entry["msg"] for entry in error.errors(include_input=False)
+                          if entry["type"] == "mixed_batch_media"), "")
+            if mixed:
+                raise ValueError(mixed) from error
             raise ValueError(f"批次清单无效：{error}") from error
 
     def export_manifest(self, path: str | Path, request: BatchRequest) -> dict[str, Any]:

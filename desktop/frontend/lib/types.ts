@@ -205,13 +205,6 @@ export type GpuTier =
   | "standard_large_vram"
   | "high";
 
-export interface ProgrammeReference {
-  clip: string;
-  subtitle: string;
-  subtitle_offset_ms: number;
-  spans: { clip_ms: number; reaction_ms: number; length_ms: number }[];
-}
-
 export interface LinkFormat {
   format_id: string;
   container: "mp4" | "webm" | "mkv";
@@ -223,20 +216,6 @@ export interface LinkMedia { title: string; formats: LinkVideoFormat[]; tracks: 
 export interface CoreToolResult {
   games?: { name: string; installed: boolean }[];
   rows?: { id: string; spent: boolean; until?: string; seconds?: number; calls?: number }[];
-}
-
-export interface ProgrammeReferencePreview {
-  duration_ms: number;
-  count: number;
-  sample: { start_ms: number; end_ms: number; text: string }[];
-}
-
-export interface SubtitleRoleTrack { track: string; count: number; sample_ms: number; sample: string }
-export interface SubtitleRoleResult {
-  tracks?: SubtitleRoleTrack[];
-  total?: number;
-  directory?: string;
-  counts?: Record<"host" | "programme" | "review", number>;
 }
 
 export interface TaskRequest {
@@ -303,7 +282,6 @@ export interface TaskRequest {
   llm_model: string[];
   llm_video?: string | null;
   extra_info: string;
-  programme_reference?: ProgrammeReference | null;
   extra_style: string;
   task_summary?: string;
   style?: string | null;
@@ -515,6 +493,12 @@ export interface KnowledgeCommandResult {
   command: string;
   exit_code: number;
   output: string;
+}
+
+export interface KnowledgeTaskSource {
+  task_id: string;
+  label: string;
+  subtitle: string;
 }
 
 export interface KnowledgeFeedbackHint {
@@ -758,13 +742,10 @@ export interface KnowledgeRecoveryResult {
 
 export interface DesktopApi {
   selectSubtitleFile(): Promise<{ path: string | null }>;
-  previewProgrammeReference(reaction: string, reference: ProgrammeReference): Promise<ProgrammeReferencePreview>;
-  programmeFrameRate(path: string): Promise<{ fps: number | null }>;
   inspectLinkMedia(url: string, captions?: boolean): Promise<LinkMedia>;
   saveLinkSubtitle(url: string, track: LinkSubtitleTrack, extension: string, title?: string): Promise<{ path: string | null }>;
   coreTool(action: "glossaries" | "fetch_glossary" | "quota" | "thaw_quota", item?: string): Promise<CoreToolResult>;
   openCodexLogin(): Promise<{ opened: boolean }>;
-  programmeSubtitleRoles(taskId: string, assignment?: Record<string, string>): Promise<SubtitleRoleResult>;
   runBilingualKnowledgeUpdate(request: BilingualKnowledgeRequest): Promise<RefinedKnowledgeUpdateReport>;
   applyKnowledgeProposal(draftId: string): Promise<RefinedKnowledgeUpdateReport>;
   listTaskLogs(query?: string, offset?: number): Promise<{ items: TaskLogLocation[]; total: number }>;
@@ -875,6 +856,7 @@ export interface DesktopApi {
   }): Promise<KnowledgeCommandResult>;
   selectKnowledgeDocument(): Promise<{ path: string | null; text: string }>;
   exportKnowledgeEntry(name: string): Promise<{ path: string | null }>;
+  listBatchKnowledgeSources(offset?: number): Promise<{ items: KnowledgeTaskSource[]; has_more: boolean }>;
   getTaskKnowledgeFeedback(taskId: string): Promise<KnowledgeFeedback>;
   runRefinedKnowledgeUpdate(
     request: RefinedKnowledgeUpdateRequest,

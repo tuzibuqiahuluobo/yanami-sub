@@ -826,6 +826,7 @@ function previewApi(): DesktopApi {
         output: `preview: share ${request.command} completed`,
       };
     },
+    async listBatchKnowledgeSources() { return { items: [], has_more: false }; },
     async getTaskKnowledgeFeedback(): Promise<KnowledgeFeedback> {
       return {
         artifact_dir: String.raw`C:\Yanami Sub\tasks\preview.llm-artifacts`,
@@ -895,13 +896,10 @@ function previewApi(): DesktopApi {
       return { path: "C:\\Yanami Sub\\tasks" };
     },
     async selectSubtitleFile() { return { path: String.raw`D:\subtitles\refined.srt` }; },
-    async previewProgrammeReference() { throw new Error("时间对齐预览需要桌面应用 / Alignment preview requires the desktop app"); },
-    async programmeFrameRate() { return { fps: null }; },
     async inspectLinkMedia() { return { title: "", formats: [], tracks: [] }; },
     async saveLinkSubtitle() { return { path: null }; },
     async coreTool() { return {}; },
     async openCodexLogin() { return { opened: false }; },
-    async programmeSubtitleRoles() { throw new Error("按角色导出需要桌面应用 / Role export requires the desktop app"); },
     async runBilingualKnowledgeUpdate(request) {
       return { status: "generated" as const, count: 48, pairs: [],
         ...(request.execute ? { draft_id: "00000000000000000000000000000002", proposal_count: 1,
@@ -1124,19 +1122,16 @@ function nativeApi(): DesktopApi {
     runKnowledgeShare: (request) => call("run_knowledge_share", request),
     selectKnowledgeDocument: () => call("select_knowledge_document"),
     exportKnowledgeEntry: (name) => call("export_knowledge_entry", name),
+    listBatchKnowledgeSources: (offset = 0) => call("list_batch_knowledge_sources", offset),
     getTaskKnowledgeFeedback: (taskId) =>
       call("get_task_knowledge_feedback", taskId),
     runRefinedKnowledgeUpdate: (request) =>
       call("run_refined_knowledge_update", request),
     selectSubtitleFile: () => call("select_subtitle_file"),
-    previewProgrammeReference: (reaction, reference) => call("preview_programme_reference", reaction, reference),
-    programmeFrameRate: (path) => call("programme_frame_rate", path),
     inspectLinkMedia: (url, captions = false) => call("inspect_link_media", url, captions),
     saveLinkSubtitle: (url, track, extension, title) => call("save_link_subtitle", url, track.language, track.automatic, extension, title ?? null),
     coreTool: (action, item = "") => call("core_tool", action, item),
     openCodexLogin: () => call("open_codex_login"),
-    programmeSubtitleRoles: (taskId, assignment) => assignment === undefined
-      ? call("programme_subtitle_roles", taskId) : call("programme_subtitle_roles", taskId, assignment),
     runBilingualKnowledgeUpdate: (request) => call("run_bilingual_knowledge_update", request),
     applyKnowledgeProposal: (draftId) => call("apply_knowledge_proposal", draftId),
     openKnowledgeDirectory: () => call("open_knowledge_directory"),

@@ -17,6 +17,14 @@ export interface UpdateHistoryEntry {
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.3-rc.1.post2",
+    title: { zh: "0.3.3 RC1.2 · 批处理修复", en: "0.3.3 RC1.2 · Batch fixes" },
+    notes: {
+      zh: ["批次保留链接大小写；翻译媒体冲突时在开始前提示。仅识别的回退与完整完成分开统计。", "知识库可从已完成翻译的批次项目学习。", "移除节目切片与 SRT 的时间轴对齐及主播/节目角色导出，保留普通说话人分轨和既有文件。"],
+      en: ["Batch URLs keep their case. Conflicting correction media are reported before a run, and raw fallback is counted separately from full results.", "The knowledge base can learn from translated batch items.", "Removes programme clip/SRT alignment and host/programme role export. Ordinary speaker tracks and existing files are kept."],
+    },
+  },
+  {
     version: "0.3.3-rc.1.post1",
     title: { zh: "0.3.3 RC1.1 · 减少资源检查与批次写盘", en: "0.3.3 RC1.1 · Fewer resource checks and batch writes" },
     notes: {

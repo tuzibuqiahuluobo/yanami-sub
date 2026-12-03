@@ -615,36 +615,14 @@
   margin: 22px 0;
 }
 
-.programme-reference, .speaker-output-group {
+.speaker-output-group {
   min-width: 0;
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
   background: var(--panel-subtle);
 }
-.programme-reference summary, .speaker-output-group summary { cursor: pointer; color: var(--text); font-weight: 650; }
-.programme-reference-tools, .programme-reference-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-block: 12px;
-}
-.programme-reference-tools span, .programme-reference-preview li { overflow-wrap: anywhere; }
-.programme-reference .button { min-height: 44px; white-space: normal; }
-.programme-span { min-width: 0; padding: 8px; margin: 12px 0; border: 1px solid var(--border); border-radius: var(--radius-control); }
-.programme-span > button { margin-top: 8px; }
-.programme-time-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 236px), 1fr)); gap: 12px; }
-.programme-timecode-parts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.programme-timecode-parts .field { text-align: center; }
-.programme-timecode .programme-timecode-parts input {
-  min-height: 44px;
-  padding-inline: 2px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-  font-family: ui-monospace, Consolas, monospace;
-}
-.programme-timecode code { font-variant-numeric: tabular-nums; }
+.speaker-output-group summary { cursor: pointer; color: var(--text); font-weight: 650; }
 .link-download-options, .subtitle-tool-results { display: grid; gap: 12px; min-width: 0; }
 .link-download-options { margin-top: 14px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-control); }
 .link-format-heading, .link-format-heading > span:first-child, .link-format-status { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
@@ -658,10 +636,7 @@
 .subtitle-tool-results { margin-top: 16px; }
 .subtitle-tool-results > .button { justify-self: start; }
 .core-tool-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 10px; overflow-wrap: anywhere; }
-.programme-reference-preview { padding: 12px; border-radius: var(--radius-control); background: var(--panel); }
-.programme-reference-preview code { display: block; font-variant-numeric: tabular-nums; }
-.programme-reference-preview li + li, .speaker-output-group .output-row { margin-top: 8px; }
-.programme-role-track { margin-block: 12px; overflow-wrap: anywhere; }
+.speaker-output-group .output-row { margin-top: 8px; }
 .speaker-output-group p { overflow-wrap: anywhere; }
 
 .output-row {

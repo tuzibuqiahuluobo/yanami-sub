@@ -4,7 +4,6 @@ import argparse
 from collections.abc import Callable
 from contextlib import ExitStack, contextmanager, redirect_stderr, redirect_stdout
 import hashlib
-from functools import partial
 import json
 import logging
 import os
@@ -406,12 +405,6 @@ def speech_model_provenance(paths: Any) -> str:
 
 def _publish_output(paths: Any, request: TaskRequest, *, task_id: str) -> dict[str, str]:
     outputs = _publish_primary_output(paths, request, task_id=task_id)
-    if request.programme_reference and (outputs.get("finalSrt") or outputs.get("translatedSrt")):
-        from desktop.backend.worker.programme_reference import reference_output
-
-        reference = reference_output(paths.final_srt)
-        if reference.is_file() and not reference.is_symlink():
-            outputs["programmeReference"] = str(reference)
     if request.diarize == "off" and request.asr == "local":
         return outputs
     for key, attribute in (("speakerTimeline", "diar_json"), ("speakerRows", "diar_rows_json"), ("speakerJudge", "speaker_judge_json")):
@@ -518,12 +511,12 @@ def _execute_pipeline(
 ) -> Any:
     _prepare_task_knowledge(request, stage=stage, knowledge=knowledge,
         config_files=getattr(route, "backup_files", None))
-    from desktop.backend.worker.programme_reference import run_with_reference
     from desktop.backend.worker.url_input import run_after_url_download
 
-    return run_with_reference(
-        partial(run_after_url_download, pipeline, link_format=request.link_format), request,
+    return run_after_url_download(
+        pipeline,
         request.input,
+        link_format=request.link_format,
         output_path=_resolve_output_path(request),
         stage=stage,
         model_name=request.model_name,
@@ -834,6 +827,13 @@ def run_request(
     emit: Emit,
 ) -> dict[str, str]:
     emit(WorkerEvent.started(task_id))
+    output = _resolve_output_path(request)
+    if output and request.stage in {"translated-srt", "final-srt"}:
+        target = Path(output)
+        legacy = target.with_name(f"{target.stem}-programme-reference.srt")
+        if legacy.exists() or legacy.is_symlink():
+            raise ValueError("这个任务用过已移除的节目参考，不能复用原纠错断点。请新建任务，旧字幕不会删除。 / "
+                             "This task used retired programme references. Start a new task; existing subtitles are kept.")
     if request.llm_preset_defaults:
         emit(WorkerEvent.log(task_id, f"使用预设默认参数 / Preset defaults: {request.llm_preset or 'settings'}"))
     request = effective_task_request(request)

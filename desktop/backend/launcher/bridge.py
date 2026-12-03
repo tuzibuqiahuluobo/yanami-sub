@@ -320,14 +320,6 @@ class DesktopBridge:
             return _failure(BridgeError(code="unavailable", message="字幕选择窗口不可用"))
         return self._guard(lambda: {"path": self.subtitle_file_selector()})
 
-    def preview_programme_reference(self, reaction: str, payload: dict[str, Any]) -> dict[str, Any]:
-        return self._guard(lambda: self._programme_worker({
-            "action": "preview", "reference": payload, "reaction": reaction,
-        }))
-
-    def programme_frame_rate(self, path: str) -> dict[str, Any]:
-        return self._guard(lambda: self._programme_worker({"action": "frame_rate", "path": path}))
-
     def inspect_link_media(self, url: str, captions: bool = False) -> dict[str, Any]:
         return self._guard(lambda: self._media_tool({"action": "inspect", "url": url, "captions": captions}))
 
@@ -368,31 +360,6 @@ class DesktopBridge:
                 raise ValueError("无效的核心工具请求 / Invalid core tool request")
             return invoke_worker(self.jobs.worker_context, "desktop.backend.worker.core_tools",
                                  {"action": action, "game": item, "row": item}, timeout=120)
-
-        return self._guard(run)
-
-    def _programme_worker(self, payload: dict[str, Any]) -> dict[str, Any]:
-        from desktop.backend.jobs.cooperation import invoke_worker
-
-        return invoke_worker(self.jobs.worker_context, "desktop.backend.worker.programme_tools", payload)
-
-    def programme_subtitle_roles(
-        self, task_id: str, assignment: dict[str, str] | None = None
-    ) -> dict[str, Any]:
-        from finesub_bootstrap.artifacts import deliverable
-
-        def run() -> dict[str, Any]:
-            task = next((item for item in self.jobs.history() if item.task_id == task_id), None)
-            if (not task or task.state != "completed" or not task.request.output
-                    or not (task.outputs.get("finalSrt") or task.outputs.get("translatedSrt"))):
-                raise ValueError("请先完成纠错翻译 / Complete correction and translation first")
-            output = deliverable(task.request.output, "final-srt")
-            root = self.jobs.output_root
-            if output is None or root is None or not output.resolve().is_relative_to(Path(root).resolve()):
-                raise ValueError("只能操作应用任务目录下的字幕 / Select subtitles in the app task directory")
-            return self._programme_worker({
-                "action": "roles", "output": str(output), "assignment": assignment,
-            })
 
         return self._guard(run)
 
@@ -534,11 +501,12 @@ class DesktopBridge:
         try:
             request = BatchRequest.model_validate(payload)
         except ValidationError as error:
+            mixed = next((entry["msg"] for entry in error.errors(include_input=False)
+                          if entry["type"] == "mixed_batch_media"), "")
             return _failure(
                 BridgeError(
                     code="invalid_request",
-                    message="批处理参数无效。",
-                    action=str(error.errors(include_url=False)),
+                    message=mixed or "批处理参数无效。",
                 )
             )
         active = self.jobs.snapshot()
@@ -630,6 +598,7 @@ class DesktopBridge:
             )
         try:
             request = self.batches.request_for(batch_id)
+            request.validate_shared_media()
             for item in request.items:
                 capability_error = self.settings.validate_request(item)
                 if capability_error is not None:
@@ -1561,11 +1530,24 @@ class DesktopBridge:
             return {"path": str(path)}
         return self._knowledge_guard(export_document)
 
+    def list_batch_knowledge_sources(self, offset: int = 0) -> dict[str, Any]:
+        return self._guard(lambda: self.batches.knowledge_sources(offset) if self.batches else {"items": [], "has_more": False})
+
+    def _knowledge_task(self, task_id: str) -> tuple[TaskRequest, str, str]:
+        if task_id.startswith("batch/"):
+            batch_id, separator, row = task_id.removeprefix("batch/").partition("/")
+            if not self.batches or not separator or not batch_id or not (row.isascii() and row.isdecimal()) or len(row) > 3:
+                raise ValueError("没有找到该批次项目 / Batch item not found")
+            return self.batches.knowledge_request(batch_id, int(row))
+        request = self.jobs.request_for(task_id)
+        if not request.output:
+            raise ValueError("该任务没有可定位的字幕路径 / Task subtitle path is unavailable")
+        outputs = next((task.outputs for task in self.jobs.history() if task.task_id == task_id), {})
+        return request, task_id, outputs.get("finalSrt") or outputs.get("translatedSrt", "")
+
     def get_task_knowledge_feedback(self, task_id: str) -> dict[str, Any]:
-        def read_feedback() -> dict[str, Any]:
-            request = self.jobs.request_for(task_id)
-            if not request.output:
-                raise ValueError("该任务没有可定位的最终字幕路径。")
+        def read_feedback():
+            request, _, _ = self._knowledge_task(task_id)
             return self.knowledge.feedback(request.output)
 
         return self._knowledge_guard(read_feedback)
@@ -1581,15 +1563,11 @@ class DesktopBridge:
             )
 
         def update() -> dict[str, Any]:
-            request = self.jobs.request_for(values.task_id)
-            if not request.output:
-                raise ValueError("该任务没有可定位的最终字幕路径。")
-            exported_srt = next((task.outputs.get("finalSrt", "") for task in self.jobs.history()
-                                 if task.task_id == values.task_id), "")
+            request, task_id, exported_srt = self._knowledge_task(values.task_id)
             return self.knowledge.refined_update(
                 final_srt=request.output,
                 refined_srt=values.refined_srt,
-                task_id=values.task_id,
+                task_id=task_id,
                 task_summary=values.task_summary or request.task_summary,
                 llm_model=values.llm_model,
                 apply=values.apply,

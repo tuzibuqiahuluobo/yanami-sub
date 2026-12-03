@@ -13,7 +13,6 @@ const TASK_OUTPUT_KEYS = [
   "vocalAudio",
   "speakerTimeline",
   "speakerJudge",
-  "programmeReference",
 ] as const;
 
 
