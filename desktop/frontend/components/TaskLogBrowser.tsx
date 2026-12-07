@@ -4,6 +4,7 @@ import { FolderOpen, ScrollText } from "lucide-react";
 import { desktopApi } from "@/lib/bridge";
 import type { TaskLogLocation } from "@/lib/types";
 import { useLanguage } from "./LanguageProvider";
+import { SakugaText } from "./SakugaControls";
 
 const PAGE_SIZE = 10;
 
@@ -45,7 +46,7 @@ export function TaskLogBrowser({ tasksPath }: { tasksPath: string }) {
     <details className="task-log-disclosure" onToggle={(event) => { if (event.currentTarget.open) void refresh(); }}>
       <summary><ScrollText size={16} aria-hidden="true" />{en ? "Browse task and batch logs · 10 per page" : "查看各任务与批次日志 · 每页 10 条"}</summary>
       <form className="log-browser-filter" onSubmit={(event) => { event.preventDefault(); void refresh(); }}>
-        <label className="field"><span>{en ? "Task or batch name" : "任务或批次名称"}</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={en ? "Search logs" : "输入名称后搜索"} /></label>
+        <label className="field"><span>{en ? "Task or batch name" : "任务或批次名称"}</span><SakugaText label={en ? "Task or batch name" : "任务或批次名称"} type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={en ? "Search logs" : "输入名称后搜索"} /></label>
         <button type="submit" className="button button-secondary" disabled={busy}>{en ? "Search / refresh" : "搜索 / 刷新"}</button>
       </form>
       <div className="log-location-list" aria-busy={busy}>

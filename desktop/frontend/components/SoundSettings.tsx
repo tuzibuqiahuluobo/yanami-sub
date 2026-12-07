@@ -1,9 +1,10 @@
 "use client";
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import { Volume2 } from "lucide-react";
 import { saveUi } from "@/lib/preferences";
 import { playNotification, soundSettings, type SoundSettings as SoundPreferences } from "@/lib/notificationSound";
 import { useLanguage } from "./LanguageProvider";
+import { SakugaRange } from "./SakugaControls";
 
 export function SoundSettings() {
   const { language } = useLanguage();
@@ -40,11 +41,10 @@ export function SoundSettings() {
         <div className="sound-volume-control">
           <div className="sound-volume-label">
             <label htmlFor="notification-volume">{en ? "Volume" : "音量"}</label>
-            <output htmlFor="notification-volume">{value.volume}%</output>
           </div>
-          <input id="notification-volume" className="sound-range" type="range" min="0" max="100" value={value.volume}
-            style={{ "--sound-volume": `${value.volume}%` } as CSSProperties}
-            onChange={(event) => update({ volume: Number(event.target.value) })} />
+          <SakugaRange id="notification-volume" className="sound-range" label={en ? "Volume" : "音量"}
+            min={0} max={100} value={value.volume} onValue={volume => setValue(current => ({ ...current, volume }))}
+            onCommit={volume => update({ volume })} />
         </div>
         <button type="button" className="button button-secondary button-compact" disabled={testing} aria-busy={testing} onClick={async () => {
           setTesting(true);

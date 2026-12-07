@@ -17,6 +17,14 @@ export interface UpdateHistoryEntry {
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.4-rc.1.post1",
+    title: { zh: "0.3.4 RC1.1 · Sakuga 表单与动画开关", en: "0.3.4 RC1.1 · Sakuga form controls" },
+    notes: {
+      zh: ["帮助图标简化为单个问号，关闭动画后立即显示说明。", "常用文本框、滑条和复选框换用 Sakuga 原版组件；保留系统减少动态效果设置。"],
+      en: ["Tooltips use a single question mark and open instantly with animations off.", "Sakuga text inputs, sliders, and checkboxes respect the app and system motion preferences."],
+    },
+  },
+  {
     version: "0.3.4-rc.1",
     title: { zh: "0.3.4 RC1.0 · FlowOCR 与工具提示", en: "0.3.4 RC1.0 · FlowOCR and tooltips" },
     notes: {

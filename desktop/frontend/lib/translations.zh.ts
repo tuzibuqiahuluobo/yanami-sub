@@ -74,8 +74,8 @@ export const zh = {
       glass: "毛玻璃效果",
       glassOpacity: "背景不透明度",
       glassOpacityHint: "拖动调节面板背景透明度，数值越小越透明",
-      animations: "界面动画",
-      animationsHint: "切换页面、选项或展开内容时显示平滑过渡；关闭后立即切换。",
+      animations: "动画效果",
+      animationsHint: "一键开启或关闭界面和控件动效。关闭后，提示文字立即显示。",
     },
     theme: {
       light: "浅色",

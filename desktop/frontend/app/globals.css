@@ -28,5 +28,6 @@
 @import "./styles/themes.css";
 @import "./styles/settings-extras.css";
 @import "./styles/sakuga.css";
+@import "./styles/sakuga-controls.css";
 @import "./styles/flowocr.css";
 @import "./styles/fallbacks.css";

@@ -1,0 +1,41 @@
+/* Sakuga layout and theme belong here; the four upstream scripts stay unchanged. */
+.sakuga-text, .sakuga-check, .sakuga-range {
+  --sk-card: var(--panel);
+  --sk-ink: var(--text-secondary);
+  --sk-dim: var(--muted);
+  --sk-soft: var(--border);
+  --sk-pri: var(--accent);
+  --sk-tick: var(--accent);
+  --sk-acc: var(--accent);
+  --sk-bw: 1px;
+  --sk-r: var(--radius-control);
+  --sk-sh: 0 2px 0 var(--border);
+  min-width: 0;
+  font: inherit;
+}
+.sakuga-text { --sk-input-width: 100%; display: block; width: 100%; }
+.sakuga-text::part(input) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  font: inherit;
+  color: var(--text);
+}
+.sakuga-text::part(input):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sakuga-text[aria-invalid="true"]::part(input) { border-color: var(--danger, #d53b40); }
+.sakuga-range { --sk-slider-width: 100%; width: 100%; padding-inline: 8px; box-sizing: border-box; }
+.sakuga-range.sound-range, .sakuga-range.glass-opacity-slider { height: auto; background: none; margin-top: 30px; }
+.sakuga-range-fallback { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 76px; }
+.sakuga-range-fallback input { min-width: 0; flex: 1; }
+.sakuga-range-fallback input:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
+.sakuga-range-fallback output { font-variant-numeric: tabular-nums; font-size: .8rem; }
+.sakuga-check::part(label) { gap: 9px; min-width: 0; align-items: flex-start; }
+.sakuga-check::part(box) { width: 27px; height: 27px; border-radius: 7px; }
+.sakuga-check > span { min-width: 0; }
+.sakuga-check-static { gap: 9px; }
+.sakuga-check-static > input[type="checkbox"] { flex: none; width: 23px; height: 23px; accent-color: var(--accent); }
+.url-row > .sakuga-text, .knowledge-file-row > .sakuga-text, .flowocr-file-row > .sakuga-text { flex: 1; }
+.secret-input > .sakuga-text::part(input) { padding-inline-end: 38px; }
+:root[data-motion="off"] canvas.sakuga-fx { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { canvas.sakuga-fx { visibility: hidden; } }

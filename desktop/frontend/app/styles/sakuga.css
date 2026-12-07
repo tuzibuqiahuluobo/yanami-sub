@@ -1,12 +1,8 @@
-/* Motion stays inside the control; no shared canvas, global tick or layout animation. */
+/* App-local motion for controls not covered by the vendored Sakuga components. */
 h2 > .field-with-help,
 .download-route-title .field-with-help { color: inherit; }
 
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion="off"]) .field-help-tooltip:popover-open {
-    animation: sakuga-bubble var(--motion-fast) var(--motion-ease-spring) both;
-  }
-
   :root:not([data-motion="off"]) .sound-switch-track::before,
   :root:not([data-motion="off"]) .motion-toggle > span {
     transition: transform var(--motion-normal) var(--motion-ease-spring), scale var(--motion-fast) var(--motion-ease-out);
@@ -79,10 +75,6 @@ h2 > .field-with-help,
   }
 }
 
-@keyframes sakuga-bubble {
-  from { opacity: .35; transform: translateY(1px) scale(.98, .95); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
 @keyframes sakuga-track {
   0%, 100% { scale: 1; }
   55% { scale: 1.1 .94; }

@@ -7,6 +7,7 @@ import { fileName, isUrlSource } from "@/lib/formatters";
 import { nativeDropPaths } from "@/lib/fileDrop";
 import { useLanguage } from "./LanguageProvider";
 import { Hint } from "./FieldHelp";
+import { SakugaText } from "./SakugaControls";
 
 
 interface DropZoneProps {
@@ -130,7 +131,8 @@ export function DropZone({
         <label className="url-field">
           <span>{t.newTask.dropZone.pasteUrl}</span>
           <div className="url-row">
-            <input
+            <SakugaText
+              label={t.newTask.dropZone.pasteUrl}
               type="url"
               value={url}
               disabled={disabled}
@@ -142,7 +144,7 @@ export function DropZone({
                 }
               }}
               onKeyDown={(event) => {
-                if (event.key === "Enter") {
+                if (event.key === "Enter" && !event.nativeEvent.isComposing) {
                   event.preventDefault();
                   submitUrl();
                 }

@@ -76,8 +76,8 @@ export const en: Translations = {
       glass: "Glass Effect",
       glassOpacity: "Background Opacity",
       glassOpacityHint: "Drag to adjust panel opacity, lower values are more transparent",
-      animations: "Interface Animation",
-      animationsHint: "Use smooth transitions for pages, options, and expanding content; turn off for instant changes.",
+      animations: "Animation effects",
+      animationsHint: "Turn interface and control animations on or off. With effects off, tooltip text appears instantly.",
     },
     theme: {
       light: "Light",

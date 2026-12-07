@@ -37,6 +37,7 @@ import type {
 } from "@/lib/types";
 
 import { useLanguage } from "./LanguageProvider";
+import { SakugaText } from "./SakugaControls";
 import { Hint } from "./FieldHelp";
 import { TaskSettings } from "./TaskSettings";
 import { LinkDownloadOptions } from "./LinkDownloadOptions";
@@ -494,7 +495,7 @@ export function BatchQueue({
                       <small className="field-help">{language === "en" ? "Applies only to this item." : "下列选项只对这一条生效。"}</small>
                       <label className="field">
                         <span>{t.newTask.settings.outputName}</span>
-                        <input value={item.name} disabled={busy} aria-invalid={invalidOutputName(item.name)}
+                        <SakugaText label={t.newTask.settings.outputName} value={item.name} disabled={busy} aria-invalid={invalidOutputName(item.name)}
                           placeholder={language === "en" ? "Leave blank to name automatically" : "留空则自动命名"}
                           onChange={(event) => changeItem(item.input, { name: event.target.value })} />
                         {invalidOutputName(item.name) ? <small className="field-error">{t.newTask.settings.outputNameError}</small> : null}
@@ -506,7 +507,7 @@ export function BatchQueue({
                         <div className="batch-row-file" key={field}>
                           <label className="field">
                             <span>{field === "llm_video" ? t.newTask.settings.llmVideo : t.newTask.settings.refinedSrt}</span>
-                            <input value={item[field] ?? ""} disabled={busy} placeholder={t.newTask.settings.optionalPath}
+                            <SakugaText label={field === "llm_video" ? t.newTask.settings.llmVideo : t.newTask.settings.refinedSrt} value={item[field] ?? ""} disabled={busy} placeholder={t.newTask.settings.optionalPath}
                               onChange={(event) => changeItem(item.input, { [field]: event.target.value || null })} />
                           </label>
                           <button className="button button-secondary button-compact" type="button" disabled={busy}

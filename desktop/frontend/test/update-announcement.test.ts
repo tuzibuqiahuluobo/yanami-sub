@@ -37,7 +37,7 @@ test("do not show again controls the same automatic-check preference as Settings
   assert.match(page, /changeAutoUpdateCheck\(false\)/);
   assert.match(page, /saveUi\(\{ autoUpdateCheck: enabled \}\)/);
   assert.match(section, /checked=\{autoCheck\}/);
-  assert.match(section, /onAutoCheckChange\(event\.target\.checked\)/);
+  assert.match(section, /onChecked=\{onAutoCheckChange\}/);
   assert.doesNotMatch(section, /uiValue<boolean>\("autoUpdateCheck"/);
 });
 

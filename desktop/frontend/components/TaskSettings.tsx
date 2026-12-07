@@ -16,6 +16,7 @@ import type {
 
 import { CustomSelect } from "./CustomSelect";
 import { FieldHelp, Hint } from "./FieldHelp";
+import { SakugaCheck, SakugaText } from "./SakugaControls";
 import { SpeakerSettings } from "./SpeakerSettings";
 import { useLanguage } from "./LanguageProvider";
 
@@ -273,7 +274,7 @@ export function TaskSettings({
             </div> : null}
             {request.asr && !["local", "moss-local"].includes(request.asr) ? <div className="inline-note" role="note">
               <p>{language === "en" ? "Starting uploads this task’s audio to the selected provider. Quota and charges follow your account. Configure credentials in Settings first." : "开始后会将本次音频上传到对应服务商，额度和费用取决于你的账号。请先在设置中配置凭据。"}</p>
-              {request.asr === "moss-pro" ? <label className="checkbox-row"><input type="checkbox" checked={request.moss_pro_paid ?? false} disabled={disabled} onChange={(event) => onChange({ moss_pro_paid: event.target.checked })} />{language === "en" ? "Allow MOSS Pro prepaid balance after free quota (this task only)" : "免费额度用完后允许使用 MOSS Pro 预付余额（仅本次，不记忆）"}</label> : null}
+              {request.asr === "moss-pro" ? <SakugaCheck className="checkbox-row" checked={request.moss_pro_paid ?? false} disabled={disabled} onChecked={(moss_pro_paid) => onChange({ moss_pro_paid })}>{language === "en" ? "Allow MOSS Pro prepaid balance after free quota (this task only)" : "免费额度用完后允许使用 MOSS Pro 预付余额（仅本次，不记忆）"}</SakugaCheck> : null}
               <button type="button" className="button button-secondary button-compact" onClick={() => onOpenSettings?.("routing")}>{language === "en" ? "Configure cloud credentials" : "配置云端凭据"}</button>
             </div> : null}
           </div>
@@ -467,7 +468,7 @@ export function TaskSettings({
         {!batchMode ? (
           <label className="field">
             <span>{t.newTask.settings.outputName}</span>
-            <input
+            <SakugaText label={t.newTask.settings.outputName}
               value={request.name}
               placeholder={request.stage === "final-srt"
                 ? t.newTask.settings.outputNamePlaceholder
@@ -490,20 +491,13 @@ export function TaskSettings({
             {nameError ? <small className="field-error">{nameError}</small> : null}
           </label>
         ) : null}
-        <label className="switch-row">
-          <input
-            type="checkbox"
-            checked={request.cleanup_intermediate}
-            disabled={disabled}
-            onChange={(event) =>
-              onChange({ cleanup_intermediate: event.target.checked })
-            }
-          />
+        <SakugaCheck className="switch-row" checked={request.cleanup_intermediate} disabled={disabled}
+          onChecked={(cleanup_intermediate) => onChange({ cleanup_intermediate })}>
           <span>
             <strong>{t.newTask.settings.cleanup}</strong>
             <small>{t.newTask.settings.cleanupHint}</small>
           </span>
-        </label>
+        </SakugaCheck>
       </div>
 
       <button
@@ -723,18 +717,13 @@ export function TaskSettings({
                   }
                 />
               </label>
-              <label className="switch-row switch-row-compact">
-                <input
-                  type="checkbox"
-                  checked={request.word}
-                  disabled={disabled || request.stage !== "raw-srt"}
-                  onChange={(event) => onChange({ word: event.target.checked })}
-                />
+              <SakugaCheck className="switch-row switch-row-compact" checked={request.word}
+                disabled={disabled || request.stage !== "raw-srt"} onChecked={(word) => onChange({ word })}>
                 <span>
                   <strong>{t.newTask.settings.wordTimestamps}</strong>
                   <small>{t.newTask.settings.wordTimestampsHint}</small>
                 </span>
-              </label>
+              </SakugaCheck>
             </>
           ) : (
             <>
@@ -944,7 +933,7 @@ export function TaskSettings({
               </label>
               <label className="field">
                 <span>{t.newTask.settings.namedStyle}</span>
-                <input
+                <SakugaText label={t.newTask.settings.namedStyle}
                   value={request.style ?? ""}
                   disabled={disabled || !translationSelected}
                   placeholder={t.newTask.settings.namedStylePlaceholder}
@@ -973,7 +962,7 @@ export function TaskSettings({
               {!batchMode ? <>
               <label className="field">
                 <span>{t.newTask.settings.llmVideo}</span>
-                <input
+                <SakugaText label={t.newTask.settings.llmVideo}
                   value={request.llm_video ?? ""}
                   disabled={disabled || !translationSelected}
                   placeholder={t.newTask.settings.optionalPath}
@@ -982,7 +971,7 @@ export function TaskSettings({
               </label>
               <label className="field field-wide">
                 <span>{t.newTask.settings.refinedSrt}</span>
-                <input
+                <SakugaText label={t.newTask.settings.refinedSrt}
                   value={request.refined_srt ?? ""}
                   disabled={disabled || !translationSelected}
                   placeholder={t.newTask.settings.refinedSrtPlaceholder}
@@ -1018,32 +1007,21 @@ export function TaskSettings({
                   }
                 />
               </label>
-              <label className="switch-row switch-row-compact">
-                <input
-                  type="checkbox"
-                  checked={request.download_video_source}
-                  disabled={disabled || !translationSelected}
-                  onChange={(event) =>
-                    onChange({ download_video_source: event.target.checked, ...(event.target.checked ? {} : { link_format: null }) })
-                  }
-                />
+              <SakugaCheck className="switch-row switch-row-compact" checked={request.download_video_source}
+                disabled={disabled || !translationSelected}
+                onChecked={(checked) => onChange({ download_video_source: checked, ...(checked ? {} : { link_format: null }) })}>
                 <span>
                   <strong>{t.newTask.settings.downloadVideo}</strong>
                   <small>{t.newTask.settings.downloadVideoHint}</small>
                 </span>
-              </label>
-              <label className="switch-row switch-row-compact">
-                <input
-                  type="checkbox"
-                  checked={request.resume}
-                  disabled={disabled || !translationSelected}
-                  onChange={(event) => onChange({ resume: event.target.checked })}
-                />
+              </SakugaCheck>
+              <SakugaCheck className="switch-row switch-row-compact" checked={request.resume}
+                disabled={disabled || !translationSelected} onChecked={(resume) => onChange({ resume })}>
                 <span>
                   <strong>{t.newTask.settings.resume}</strong>
                   <small>{t.newTask.settings.resumeHint}</small>
                 </span>
-              </label>
+              </SakugaCheck>
             </>
           )}
         </div>

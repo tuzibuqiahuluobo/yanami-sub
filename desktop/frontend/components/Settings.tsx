@@ -29,6 +29,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { desktopApi } from "@/lib/bridge";
 import { AgentCooperation } from "./AgentCooperation";
 import { AgentConfigDialog } from "./AgentConfigDialog";
+import { SakugaCheck, SakugaRange } from "./SakugaControls";
 import { agentNames, AgentInstallGuide } from "./AgentInstallGuide";
 
 import {
@@ -404,17 +405,14 @@ export function Settings({
               <FieldHelp label={t.settings.appearance.glassOpacity} hint={t.settings.appearance.glassOpacityHint} />
             </div>
             <div className="glass-opacity-control">
-              <input
-                type="range"
-                min="40"
-                max="100"
-                step="1"
+              <SakugaRange
+                min={40}
+                max={100}
                 value={appearance.glassOpacity}
-                onChange={(e) => onAppearanceChange({ glassOpacity: Number(e.target.value) })}
+                onValue={(glassOpacity) => onAppearanceChange({ glassOpacity })}
                 className="glass-opacity-slider"
-                aria-label={t.settings.appearance.glassOpacity}
+                label={t.settings.appearance.glassOpacity}
               />
-              <span className="glass-opacity-value">{appearance.glassOpacity}%</span>
             </div>
           </div>
 
@@ -832,21 +830,17 @@ export function Settings({
               </label>
             </div>
 
-            <label className="switch-row routing-isolation">
-              <input
-                type="checkbox"
-                checked={routingDraft.local_agent_allow_unisolated_user_config}
-                disabled={routingBusy}
-                onChange={(event) => setRoutingDraft((current) => ({
+            <SakugaCheck className="switch-row routing-isolation"
+                checked={routingDraft.local_agent_allow_unisolated_user_config} disabled={routingBusy}
+                onChecked={(checked) => setRoutingDraft((current) => ({
                   ...current,
-                  local_agent_allow_unisolated_user_config: event.target.checked,
-                }))}
-              />
+                  local_agent_allow_unisolated_user_config: checked,
+                }))}>
               <span>
                 <strong>{t.settings.routing.unisolated}</strong>
                 <small>{t.settings.routing.unisolatedHint}</small>
               </span>
-            </label>
+            </SakugaCheck>
 
             <div className="routing-actions">
               <span>{t.settings.routing.configPath}: <code>{routing.config_path}</code></span>
@@ -976,10 +970,10 @@ export function Settings({
       <section className="settings-section">
         <h2><FieldHelp label={language === "en" ? "Remember task options" : "记住上次使用的设置"}
           hint={language === "en" ? "Input files, notes, credentials and confirmations are not remembered. Turning this off stops restoring and updating saved choices." : "不会记忆输入文件、任务备注、凭据或操作确认。关闭后不再恢复或更新已保存的选项。"} /></h2>
-        <label className="switch-row"><input type="checkbox" checked={rememberLast} onChange={(event) => {
-          setRememberLast(event.target.checked);
-          saveUi({ rememberLastSettings: event.target.checked });
-        }} /><span>{language === "en" ? "Restore options for new tasks, batches and knowledge workflows" : "下次新建任务、批处理与知识库操作时沿用上次选项"}</span></label>
+        <SakugaCheck className="switch-row" checked={rememberLast} onChecked={(checked) => {
+          setRememberLast(checked);
+          saveUi({ rememberLastSettings: checked });
+        }}><span>{language === "en" ? "Restore options for new tasks, batches and knowledge workflows" : "下次新建任务、批处理与知识库操作时沿用上次选项"}</span></SakugaCheck>
       </section>
 
       <section className="settings-section">
