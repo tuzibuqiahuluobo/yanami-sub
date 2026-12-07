@@ -1,7 +1,7 @@
 # FineSub core compatibility
 
-Yanami Sub 0.3.3 RC1.0 targets the exact upstream
-[FineSub `v0.7.2`](https://github.com/caca2331/finesub/tree/12c46354892d167a65192791c90d3900f6f41ddb)
+Yanami Sub 0.3.3 targets the exact upstream
+[FineSub `v0.7.3`](https://github.com/caca2331/finesub/tree/889cb7e1908680f2ecab58af7306935159aa581e)
 source snapshot in `desktop/resources/core-source.json`.
 The desktop repository owns presentation, Windows integration,
 resource installation, and update delivery; FineSub core remains the only owner
@@ -53,6 +53,9 @@ spending quota. Importing provider transcript caches (`--asr-transcript`) and
 tuning overlap cues remain CLI-only. The new Windows locks include Nagisa and
 DyNet; managed installations rebuild the Python environment once without
 removing tasks or model caches.
+
+0.7.3 updates the managed Windows FFmpeg asset from 9.0 to 9.1 after the
+old asset URL stopped working. The 0.7.2 Python dependency locks are unchanged.
 
 These boundaries remain intentional:
 
