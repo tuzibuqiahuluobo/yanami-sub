@@ -62,6 +62,7 @@ export function FlowOcrTool({ initialVideo, onOpenResources }: { initialVideo: s
   const [values, setValues] = useState<Record<string, string>>({ video: initialVideo });
   const [error, setError] = useState("");
   const [requesting, setRequesting] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [confirmInstall, setConfirmInstall] = useState(false);
   const [trusted, setTrusted] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -83,7 +84,7 @@ export function FlowOcrTool({ initialVideo, onOpenResources }: { initialVideo: s
   const currentStatus = status?.backend === backend ? status : undefined;
   const schema = currentStatus?.schema;
   const ready = currentStatus?.installed.includes(backend) && schema?.ocr;
-  const busy = requesting || op?.state === "running";
+  const busy = requesting || checking || op?.state === "running";
   const command = schema?.[action];
   const fields = action === "quick" ? (schema?.ocr?.fields ?? []).filter(field => ["video", "--quality", "--ocr-lang", "--start", "--end"].includes(field.key))
     : [...(command?.fields ?? []), ...(command?.subcommands.find(row => row.name === sub)?.fields ?? [])];
@@ -93,6 +94,15 @@ export function FlowOcrTool({ initialVideo, onOpenResources }: { initialVideo: s
     (action === "trt" && ["remove", "install"].includes(sub));
   const missing = primary.some(field => field.required && !["--outdir", "--out"].includes(field.key) && !values[field.key]?.trim())
     && !(action === "tracks" && values["--print-defaults"]);
+  async function checkBeforeInstall() {
+    setChecking(true); setError("");
+    try {
+      const next = await desktopApi.flowOcrStatus(backend, true);
+      setStatus(next); setOp(next.operation);
+      setConfirmInstall(!next.installed.includes(backend) && next.operation?.state !== "running");
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    finally { setChecking(false); }
+  }
   async function submit(start: () => Promise<FlowOcrOperation | null>) {
     setRequesting(true); setError("");
     try {
@@ -134,15 +144,17 @@ export function FlowOcrTool({ initialVideo, onOpenResources }: { initialVideo: s
         onClick={() => void submit(() => desktopApi.selectFlowOcrEnvironment(backend))}>
         <FolderOpen size={15} aria-hidden="true" />{zh ? "选择已有环境" : "Use an existing runtime"}
       </button>
-      {!ready && <p className="field-help">{zh ? "选一个可信的 FlowOCR 环境目录（含 python.exe），或安装独立环境。安装会先用资源里的缓存，只下载缺少的依赖。"
-        : "Choose a trusted FlowOCR folder with python.exe, or install a separate runtime. Cached packages are reused before downloading anything missing."}</p>}
+      {!ready && <p className="field-help">{zh ? "点击安装会先检测本机，找到兼容环境就直接使用。也可以手动选择可信的 FlowOCR 环境目录。"
+        : "Install checks for a compatible local runtime first. You can also choose a trusted FlowOCR environment folder manually."}</p>}
     </div>}
     {!currentStatus && !error && <p className="field-help" role="status">{zh ? "正在检查本机环境…" : "Checking local runtimes…"}</p>}
     {!ready && currentStatus && <div className="flowocr-block">
       {confirmInstall ? <div className="agent-path-actions">
         <button type="button" className="button button-primary" disabled={Boolean(busy)} onClick={() => void submit(() => desktopApi.installFlowOcr(backend, true))}>{zh ? "确认安装，缺了再下载" : "Install, downloading only what's missing"}</button>
         <button type="button" className="button button-secondary" disabled={Boolean(busy)} onClick={() => setConfirmInstall(false)}>{zh ? "取消" : "Cancel"}</button>
-      </div> : <button type="button" className="button button-primary" disabled={Boolean(busy)} onClick={() => setConfirmInstall(true)}>{zh ? `安装 ${backend.toUpperCase()} 环境` : `Install ${backend.toUpperCase()} runtime`}</button>}
+      </div> : <button type="button" className="button button-primary" aria-busy={checking} disabled={Boolean(busy)} onClick={() => void checkBeforeInstall()}>
+        {checking ? (zh ? "正在检测本机环境…" : "Checking for an existing runtime…") : zh ? `安装 ${backend.toUpperCase()} 环境` : `Install ${backend.toUpperCase()} runtime`}
+      </button>}
     </div>}
     {ready && <div className="flowocr-block">
       {action === "quick" && <p className="field-help">{zh ? "选择视频 → 本地识别画面文字 → 输出带时间轴的 SRT。画面上不同位置的文字可能会分成多条字幕轨。" : "Select a video, recognize text locally, and export timestamped SRT. Text in different regions can produce multiple tracks."}</p>}

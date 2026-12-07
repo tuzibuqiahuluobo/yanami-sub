@@ -3,18 +3,22 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import hashlib
+from itertools import chain, islice
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
 import threading
+import time
 import uuid
 
 from finesub_bootstrap.downloader import download_asset
+from finesub_bootstrap.fsops import write_atomic
 from finesub_bootstrap.models import DownloadAsset
 from finesub_bootstrap.processes import terminate_process_tree
 
+from desktop.backend.resources.python_interpreter import common_install_locations, load_configured_interpreter
 
 VERSION = "1.0.1"
 WHEEL_NAME = f"flowocr-{VERSION}-py3-none-any.whl"
@@ -28,6 +32,34 @@ ADVANCED_CODE = frozenset(("--matcher", "--preset", "--fx", "--ort-server-extra"
 EMPTY_CHOICE = "__flowocr_empty__"
 OUTPUT_NAMES = {"ocr": "observation.jsonl", "gamescript": "script.json", "match": "matched.json",
                 "typeset": "overlay.ass", "burn": "burned.mp4"}
+
+
+def _installed_pythons(user_data: Path, backend: str):
+    """Enumerate known locations, then let the FlowOCR probe check compatibility."""
+    preferred = load_configured_interpreter(user_data)
+    if preferred:
+        yield preferred
+    profile = Path.home()
+    roots = [Path(os.environ[name]) for name in ("VIRTUAL_ENV", "CONDA_PREFIX") if os.environ.get(name)]
+    roots.extend((profile / "FlowOCR/.venv", profile / f"FlowOCR/env-{backend}",
+                  profile / ".venvs/flowocr", profile / f".venvs/flowocr-{backend}",
+                  profile / ".virtualenvs/flowocr", profile / ".local/share/pipx/venvs/flowocr"))
+    if os.environ.get("UV_TOOL_DIR"):
+        roots.append(Path(os.environ["UV_TOOL_DIR"]) / "flowocr")
+    if os.environ.get("APPDATA"):
+        roots.append(Path(os.environ["APPDATA"]) / "uv/data/tools/flowocr")
+    try:
+        with (profile / ".conda/environments.txt").open(encoding="utf-8", errors="replace") as registry:
+            roots.extend(Path(line.strip()) for line in registry.read(32_768).splitlines())
+    except OSError:
+        pass
+    roots.extend(Path(value.strip().strip('"')) for value in os.environ.get("PATH", "").split(os.pathsep))
+    for root in roots:
+        if root.is_absolute() and not root.drive.startswith("\\\\"):
+            yield root / "python.exe"
+            if root.name.lower() != "scripts":
+                yield root / "Scripts/python.exe"
+    yield from common_install_locations()
 
 
 def _inside(job_dir: Path, value: str) -> Path:
@@ -164,7 +196,8 @@ class FlowOcrTool:
     def _scripts(python: Path) -> Path:
         return python.parent if python.parent.name.lower() == "scripts" else python.parent / "Scripts"
 
-    def _inspect(self, backend: str, python: Path, *, refresh: bool = False, probe: bool = True) -> dict:
+    def _inspect(self, backend: str, python: Path, *, refresh: bool = False, probe: bool = True,
+                 timeout: float = 25) -> dict:
         scripts = self._scripts(python)
         site = scripts.parent / "Lib" / "site-packages"
         stamp = (python.stat().st_mtime_ns, site.stat().st_mtime_ns)
@@ -185,7 +218,7 @@ class FlowOcrTool:
         try:
             result = subprocess.run(
                 [str(python), "-I", "-B", "-X", "utf8", str(script), backend, VERSION],
-                cwd=scripts, env=self._env(), capture_output=True, timeout=25,
+                cwd=scripts, env=self._env(), capture_output=True, timeout=timeout,
                 encoding="utf-8", errors="replace",
                 creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
             )
@@ -203,29 +236,49 @@ class FlowOcrTool:
         self.schemas[key] = (stamp, doc)
         return doc
 
-    def _ready(self, backend: str, *, probe: bool = True) -> tuple[Path, dict] | None:
+    def _remember(self, backend: str, python: Path) -> None:
+        marker = self._venv(backend).with_suffix(".path")
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        write_atomic(marker, str(python))
+
+    def _ready(self, backend: str, *, probe: bool = True, discover: bool = False) -> tuple[Path, dict] | None:
         home = self._venv(backend)
-        candidates = [home / "Scripts/python.exe", self.resources.runtime.python_executable]
+        runtime = self.resources.runtime
+        candidates = [home / "Scripts/python.exe", runtime.python_executable]
         try:
             selected = Path(home.with_suffix(".path").read_text(encoding="utf-8").strip())
             if selected.is_absolute():
                 candidates.insert(0, selected)
         except (OSError, ValueError):
             pass
-        for python in dict.fromkeys(candidates):
+        extras = islice(_installed_pythons(runtime.paths.user_data, backend), 256) if discover else ()
+        deadline = time.monotonic() + 25 if discover else None
+        seen: set[Path] = set()
+        for python in chain(candidates, extras):
+            if not python.is_absolute() or python in seen:
+                continue
+            if discover and python not in candidates and python.drive.startswith("\\\\"):
+                continue
+            seen.add(python)
+            remaining = deadline - time.monotonic() if deadline is not None else 25
+            if remaining <= 0:
+                break
             try:
-                schema = self._inspect(backend, python, probe=probe)
+                schema = self._inspect(backend, python, probe=probe, timeout=remaining)
             except (OSError, ValueError):
                 continue
             if schema:
+                if python not in candidates:
+                    self._remember(backend, python)
                 return python, schema
         return None
 
-    def status(self, backend: str = "cpu") -> dict:
+    def status(self, backend: str = "cpu", *, discover: bool = False) -> dict:
         with self.lock:
             self._venv(backend)
             probe = not (self.operation and self.operation.state == "running")
-            runtimes = {name: self._ready(name, probe=probe and backend == name) for name in BACKENDS}
+            runtimes = {name: self._ready(name, probe=probe and backend == name,
+                                         discover=discover and probe and backend == name) for name in BACKENDS}
             ready = runtimes[backend]
             return {"version": VERSION, "backend": backend, "schema": ready[1] if ready else {},
                     "runtime_path": str(ready[0]) if ready else "",
@@ -233,7 +286,7 @@ class FlowOcrTool:
                     "operation": self.operation.snapshot() if self.operation else None}
 
     def use_environment(self, backend: str, directory: str) -> dict:
-        marker = self._venv(backend).with_suffix(".path")
+        self._venv(backend)
         folder = Path(directory)
         if not folder.is_absolute() or not folder.is_dir():
             raise ValueError("请选择现有环境目录 / Choose an existing runtime folder")
@@ -248,10 +301,7 @@ class FlowOcrTool:
             with self.lock:
                 if op.stopped:
                     return
-                marker.parent.mkdir(parents=True, exist_ok=True)
-                temporary = marker.with_suffix(f".{op.id}.tmp")
-                temporary.write_text(str(python), encoding="utf-8")
-                temporary.replace(marker)
+                self._remember(backend, python)
 
         return self._start(f"reuse-{backend}", work)
 
@@ -301,8 +351,11 @@ class FlowOcrTool:
         home = self._venv(backend)
         runtime = self.resources.runtime
         def work(op):
-            if self._ready(backend):
+            op.step = "Check existing FlowOCR environments"
+            if self._ready(backend, discover=True):
                 op.step = "Use existing FlowOCR environment"
+                return
+            if op.stopped:
                 return
             conflict = "onnxruntime_gpu" if backend == "cpu" else "onnxruntime"
             if any((home / "Lib/site-packages").glob(f"{conflict}-*.dist-info")):

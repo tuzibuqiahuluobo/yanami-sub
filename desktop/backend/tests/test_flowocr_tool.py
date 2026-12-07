@@ -84,7 +84,7 @@ def test_installs_require_explicit_yes(tmp_path):
 
 def _tool_fixture(tmp_path, monkeypatch):
     paths = SimpleNamespace(runtime=tmp_path / "runtime", cache=tmp_path / "cache",
-                            models=tmp_path / "models", tasks=tmp_path / "tasks")
+                            models=tmp_path / "models", tasks=tmp_path / "tasks", user_data=tmp_path / "user-data")
     py = paths.runtime / "python/Scripts/python.exe"
     runtime = SimpleNamespace(paths=paths, python_executable=py, app_source=tmp_path,
                               uv_executable=lambda: tmp_path / "uv.exe")
@@ -150,6 +150,48 @@ def test_wrong_backend_does_not_save_or_download_prepared_runtime(tmp_path, monk
         tool.use_environment("nvidia", str(folder))
     assert not tool._venv("nvidia").with_suffix(".path").exists()
     assert not tool.status("nvidia")["installed"]
+
+
+@pytest.mark.parametrize(("backend", "source"), (("cpu", "active"), ("cpu", "path"), ("nvidia", "conda")))
+def test_discovers_compatible_runtime_before_download(tmp_path, monkeypatch, backend, source):
+    tool, runtime = _tool_fixture(tmp_path, monkeypatch)
+    found = _prepared(tmp_path / "existing" / backend)
+    home = tmp_path / "profile"
+    monkeypatch.setattr(flowocr_tool.Path, "home", lambda: home)
+    for name in ("VIRTUAL_ENV", "CONDA_PREFIX", "UV_TOOL_DIR", "APPDATA"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("PATH", str(found.parent) if source == "path" else "")
+    monkeypatch.setattr(flowocr_tool, "common_install_locations", lambda: [])
+    probes = []
+    if source == "active":
+        monkeypatch.setenv("VIRTUAL_ENV", str(found.parent.parent))
+    if source == "conda":
+        wrong_backend = _prepared(tmp_path / "existing" / "cpu")
+        monkeypatch.setenv("VIRTUAL_ENV", str(wrong_backend.parent.parent))
+        registry = home / ".conda/environments.txt"
+        registry.parent.mkdir(parents=True)
+        registry.write_text(str(found.parent.parent) + "\n", encoding="utf-8")
+
+    def probe(cmd, **kwargs):
+        probes.append(cmd[0])
+        assert cmd[-2] == backend
+        assert 0 < kwargs["timeout"] <= 25
+        if cmd[0] != str(found):
+            return SimpleNamespace(returncode=1, stderr="Wrong backend", stdout="")
+        return SimpleNamespace(returncode=0, stderr="", stdout=json.dumps({name: {} for name in flowocr_tool.ENTRIES}))
+
+    monkeypatch.setattr(flowocr_tool.subprocess, "run", probe)
+    monkeypatch.setattr(flowocr_tool, "download_asset", lambda *_a, **_kw: pytest.fail("download on reuse"))
+    monkeypatch.setattr(runtime, "uv_executable", lambda: pytest.fail("uv started on reuse"))
+    assert not tool.status(backend)["installed"]
+    assert not probes
+    # PATH also exercises install callers that did not run the UI preflight.
+    if source != "path":
+        assert tool.status(backend, discover=True)["runtime_path"] == str(found)
+    assert tool.install(backend)["step"] == "Use existing FlowOCR environment"
+    assert tool.status(backend)["runtime_path"] == str(found)
+    assert tool._venv(backend).with_suffix(".path").read_text(encoding="utf-8") == str(found)
+    assert probes == ([str(wrong_backend)] if source == "conda" else []) + [str(found)]
 
 
 @pytest.mark.parametrize("fallback", ("none", "previous-cache", "online"))

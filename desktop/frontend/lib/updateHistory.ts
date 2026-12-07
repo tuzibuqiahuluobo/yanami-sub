@@ -17,6 +17,14 @@ export interface UpdateHistoryEntry {
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.4-rc.1.post5",
+    title: { zh: "0.3.4 RC1.5 · 安装前自动查找 FlowOCR", en: "0.3.4 RC1.5 · Find FlowOCR before installing" },
+    notes: {
+      zh: ["点击安装 CPU 或 NVIDIA 环境时，先查找并复用兼容的本机环境。只有没找到时才提示确认安装。"],
+      en: ["Installing the CPU or NVIDIA runtime first searches for a compatible local environment. Confirm an install only if none is found."],
+    },
+  },
+  {
     version: "0.3.4-rc.1.post4",
     title: { zh: "0.3.4 RC1.4 · 复用 FlowOCR 环境", en: "0.3.4 RC1.4 · Reuse FlowOCR runtimes" },
     notes: {

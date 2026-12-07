@@ -1131,7 +1131,7 @@ function nativeApi(): DesktopApi {
     inspectLinkMedia: (url, captions = false) => call("inspect_link_media", url, captions),
     saveLinkSubtitle: (url, track, extension, title) => call("save_link_subtitle", url, track.language, track.automatic, extension, title ?? null),
     coreTool: (action, item = "") => call("core_tool", action, item),
-    flowOcrStatus: (backend) => call("flowocr_status", backend),
+    flowOcrStatus: (backend, discover = false) => call("flowocr_status", backend, discover),
     selectFlowOcrEnvironment: (backend) => call("select_flowocr_environment", backend),
     installFlowOcr: (backend, confirmed) => call("install_flowocr", backend, confirmed),
     runFlowOcr: (backend, action, subcommand, values, trusted) => call("run_flowocr", backend, action, subcommand, values, trusted),

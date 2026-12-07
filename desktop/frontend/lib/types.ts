@@ -743,7 +743,7 @@ export type FlowOcrStatus = { version: string; backend: string; runtime_path: st
   operation: FlowOcrOperation | null };
 
 export interface DesktopApi {
-  flowOcrStatus(backend: string): Promise<FlowOcrStatus>;
+  flowOcrStatus(backend: string, discover?: boolean): Promise<FlowOcrStatus>;
   selectFlowOcrEnvironment(backend: string): Promise<FlowOcrOperation | null>;
   installFlowOcr(backend: string, confirmed: boolean): Promise<FlowOcrOperation>;
   runFlowOcr(backend: string, action: string, subcommand: string, values: Record<string, string>, trusted: boolean): Promise<FlowOcrOperation>;

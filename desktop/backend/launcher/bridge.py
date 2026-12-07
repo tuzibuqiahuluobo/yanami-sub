@@ -367,8 +367,8 @@ class DesktopBridge:
 
         return self._guard(run)
 
-    def flowocr_status(self, backend: str = "cpu") -> dict[str, Any]:
-        return self._guard(lambda: self.flowocr.status(backend))
+    def flowocr_status(self, backend: str = "cpu", discover: bool = False) -> dict[str, Any]:
+        return self._guard(lambda: self.flowocr.status(backend, discover=discover is True))
 
     def select_flowocr_environment(self, backend: str) -> dict[str, Any]:
         def choose():
