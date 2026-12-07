@@ -378,21 +378,17 @@ def test_agent_picker_unavailable_and_native_error_are_visible(tmp_path):
     assert bridge.select_agent_path("LOCAL_CODEX")["ok"] is False
 
 
-def test_workbuddy_login_opens_only_the_selected_official_gui(tmp_path, monkeypatch):
+def test_cli_install_requires_confirmation_and_serializes_requests(tmp_path, monkeypatch):
     bridge, _ = _bridge(tmp_path)
-    install = tmp_path / "WorkBuddy"
-    entry = install / "resources/app.asar.unpacked/cli/bin/codebuddy"
-    entry.parent.mkdir(parents=True)
-    entry.write_text("", encoding="utf-8")
-    executable = install / "WorkBuddy.exe"
-    executable.write_bytes(b"gui")
-    monkeypatch.setattr(bridge, "get_agent_paths", lambda: {"data": {"paths": {"LOCAL_WORKBUDDY": str(entry)}}})
     calls = []
-    monkeypatch.setattr("desktop.backend.launcher.bridge.subprocess.Popen", lambda command, **kwargs: calls.append((command, kwargs)))
-    result = bridge.open_workbuddy_login()
-    assert result["ok"] is True
-    assert result["data"]["path"] == str(executable.resolve())
-    assert calls == [([str(executable.resolve())], {"cwd": str(install.resolve()), "close_fds": True})]
+    monkeypatch.setattr("desktop.backend.settings.local_agents.install_agent_cli",
+                        lambda tier, cwd: calls.append((tier, cwd)) or {"installed": True})
+    assert not bridge.install_agent_cli("LOCAL_CODEX")["ok"]
+    with bridge._agent_install_lock:
+        assert not bridge.install_agent_cli("LOCAL_DSH", True)["ok"]
+    assert calls == []
+    assert bridge.install_agent_cli("LOCAL_CODEX", True) == {"ok": True, "data": {"installed": True}}
+    assert calls == [("LOCAL_CODEX", bridge.settings.user_data)]
 
 
 @pytest.mark.parametrize("legacy_browser", [None, False, True])
