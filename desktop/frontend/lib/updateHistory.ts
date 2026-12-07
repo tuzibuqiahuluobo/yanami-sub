@@ -17,6 +17,14 @@ export interface UpdateHistoryEntry {
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.3",
+    title: { zh: "0.3.3 · 修复 FFmpeg 下载与批处理改进", en: "0.3.3 · FFmpeg download fix and batch improvements" },
+    notes: {
+      zh: ["核心升级到 FineSub 0.7.3，内置 FFmpeg 下载改为 9.1，修复安装时的 404。", "支持云端转写配合本地 MOSS 说话人分离；批处理状态更准确，已翻译的批次项目可用于知识库学习。", "减少空闲轮询和批处理中不必要的写盘；移除实验性节目对齐与角色分组，保留普通说话人分轨。"],
+      en: ["FineSub 0.7.3 switches bundled FFmpeg downloads to 9.1 and fixes the install-time 404.", "Cloud transcription with local MOSS speaker labels; clearer batch results and knowledge learning from translated items.", "Fewer idle polls and batch writes. Removes experimental programme alignment and role grouping; ordinary speaker tracks remain."],
+    },
+  },
+  {
     version: "0.3.3-rc.1.post2",
     title: { zh: "0.3.3 RC1.2 · 批处理修复", en: "0.3.3 RC1.2 · Batch fixes" },
     notes: {

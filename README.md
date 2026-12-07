@@ -2,9 +2,7 @@
 
 基于 [FineSub](https://github.com/caca2331/finesub) 的 Windows 桌面字幕工作台，提供单任务、批处理、本地 Agent / API 路由、知识库、资源管理和应用内更新。
 
-当前正式版：**0.3.2**，使用 [FineSub v0.7.1](https://github.com/caca2331/finesub/releases/tag/v0.7.1)。0.3.2 RC1.2 可直接升级至正式版。
-
-预览版 **0.3.3 RC1.2** 使用 [FineSub v0.7.2](https://github.com/caca2331/finesub/releases/tag/v0.7.2)，修复批次链接、翻译媒体和结果统计，支持从已翻译的批次项目学习。在 0.3.3 RC1 系列中升级可继续使用正常的运行环境；首次从 0.7.1 升级仍会按新依赖锁重建一次。[预览版更新说明](docs/release-notes-v0.3.3-rc.1.post2.md) · [桌面性能检查](desktop/docs/performance-072.md)
+当前正式版：**0.3.3**，使用 [FineSub v0.7.3](https://github.com/caca2331/finesub/releases/tag/v0.7.3)。修复应用管理的 FFmpeg 首次下载失败，并合入 0.3.3 系列预览中的混合转写、批处理修复与性能改进。0.3.2 正式版和 0.3.3 RC 系列可直接升级。[0.3.3 更新说明](docs/release-notes-v0.3.3.md) · [桌面性能检查](desktop/docs/performance-072.md)
 
 0.3.2 新增结构化反馈、清理后可用的产物诊断、说明气泡和控件动效，并重新整理反馈附件区。[查看 0.3.2 更新公告](docs/release-notes-v0.3.2.md)
 

@@ -3,7 +3,7 @@
 #endif
 
 #ifndef AppVersion
-  #define AppVersion "0.3.3-rc.1.post2"
+  #define AppVersion "0.3.3"
 #endif
 
 #ifndef OutputDir
