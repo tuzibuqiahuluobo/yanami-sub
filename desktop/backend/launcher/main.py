@@ -63,6 +63,12 @@ PUBLIC_BRIDGE_METHODS = (
     "inspect_link_media",
     "save_link_subtitle",
     "core_tool",
+    "flowocr_status",
+    "select_flowocr_environment",
+    "install_flowocr",
+    "run_flowocr",
+    "cancel_flowocr",
+    "open_flowocr_result",
     "select_batch_files",
     "import_batch_manifest",
     "export_batch_manifest",
@@ -79,7 +85,6 @@ PUBLIC_BRIDGE_METHODS = (
     "poll_events",
     "start_batch",
     "append_batch",
-    "agent_cooperation",
     "cancel_batch",
     "resume_batch",
     "prepare_batch_translation",
@@ -115,8 +120,8 @@ PUBLIC_BRIDGE_METHODS = (
     "save_provider_key",
     "delete_provider_key",
     "probe_local_agents",
-    "open_workbuddy_login",
     "open_codebuddy_login",
+    "install_agent_cli",
     "open_codex_login",
     "get_dsh_path",
     "set_dsh_path",
@@ -609,6 +614,12 @@ def resolve_application_root() -> Path:
     return Path(__file__).resolve().parents[3]
 
 
+def app_icon_path(root: Path) -> Path:
+    if getattr(sys, "frozen", False):
+        return Path(sys._MEIPASS) / "yanami-sub.ico"
+    return root / "desktop" / "assets" / "yanami-sub.ico"
+
+
 def resolve_application_paths(root: Path) -> AppPaths:
     return load_app_paths(root)
 
@@ -984,12 +995,7 @@ def create_application(
     })
     bridge.window = window
     bridge.relauncher = lambda: relaunch_application(window)
-    tray_icon_path = (
-        Path(getattr(sys, "_MEIPASS")) / "yanami-sub.png"
-        if getattr(sys, "frozen", False)
-        else root / "desktop" / "assets" / "source" / "yanami-sub.png"
-    )
-    tray = TrayController(window, tray_icon_path)
+    tray = TrayController(window, app_icon_path(root))
     bridge.tray = tray
     expose_bridge(window, bridge)
 
@@ -1025,6 +1031,7 @@ def create_application(
         # pause and wait before the launcher disappears, or Windows leaves the
         # child downloading/model-loading with no interface able to stop it.
         resources.install_manager.shutdown()
+        bridge.flowocr.cancel()
         # Quitting means quitting. The worker is its own process group, so
         # without this it outlived the window: still holding the GPU, still
         # writing into the tasks tree, still committing to the knowledge git,
@@ -1198,6 +1205,7 @@ def _run_application(instance: InstanceGuard, *, startup_prepared: bool = False,
             window,
             gui="edgechromium",
             debug=development,
+            icon=str(app_icon_path(resolve_application_root())),
         )
     except StartupCancelled:
         session.finish("startup cancelled")

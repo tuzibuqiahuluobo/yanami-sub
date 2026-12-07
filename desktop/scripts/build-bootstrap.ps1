@@ -23,13 +23,11 @@ $CoreSource = Get-VerifiedCoreSource -RepoRoot $RepoRoot -CoreRoot $UpstreamDire
 $CoreRoot = $CoreSource.Root
 Get-CleanSourceCommit -Path $RepoRoot | Out-Null
 $IconPath = Join-Path $RepoRoot "desktop\assets\yanami-sub.ico"
-$TrayIconPath = Join-Path $RepoRoot "desktop\assets\source\yanami-sub.png"
 $LauncherVersionTemplate = Join-Path $RepoRoot "desktop\assets\yanami-sub-version.txt"
 $UpdaterVersionTemplate = Join-Path $RepoRoot "desktop\assets\yanami-sub-updater-version.txt"
 foreach (
     $BrandAsset in @(
         $IconPath,
-        $TrayIconPath,
         $LauncherVersionTemplate,
         $UpdaterVersionTemplate
     )
@@ -261,7 +259,7 @@ try {
         "--workpath=$(Join-Path $WorkDirectory 'Yanami Sub')",
         "--icon=$IconPath",
         "--version-file=$LauncherVersionFile",
-        "--add-data=$TrayIconPath;.",
+        "--add-data=$IconPath;.",
         # yt-dlp is tested in the build venv, but only the managed worker runtime should load it.
         "--exclude-module=yt_dlp",
         "--hidden-import=pystray._win32",

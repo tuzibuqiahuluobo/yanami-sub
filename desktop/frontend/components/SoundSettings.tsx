@@ -1,9 +1,10 @@
 "use client";
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import { Volume2 } from "lucide-react";
 import { saveUi } from "@/lib/preferences";
 import { playNotification, soundSettings, type SoundSettings as SoundPreferences } from "@/lib/notificationSound";
 import { useLanguage } from "./LanguageProvider";
+import { SakugaButton, SakugaRange, SakugaToggle } from "./SakugaControls";
 
 export function SoundSettings() {
   const { language } = useLanguage();
@@ -23,7 +24,7 @@ export function SoundSettings() {
           <h3 id="settings-sounds-title">{en ? "Notification sound" : "提示音"}</h3>
           <p className="field-help">{en ? "Built-in: you ピロリン · Default volume 50%. App volume only." : "内置：you ピロリン · 默认音量 50%，仅调整本应用音量。"}</p>
         </div>
-        <SoundToggle label={en ? "Enable sounds" : "启用提示音"} checked={value.enabled} onChange={(enabled) => update({ enabled })} />
+        <SakugaToggle label={en ? "Enable sounds" : "启用提示音"} checked={value.enabled} onChecked={(enabled) => update({ enabled })} />
       </div>
       <div className="sound-events">
         {(["task", "batch", "download"] as const).map((key) => {
@@ -31,7 +32,7 @@ export function SoundSettings() {
           return (
             <div key={key} className={`sound-event${value.enabled ? "" : " is-disabled"}`}>
               <span>{label}</span>
-              <SoundToggle label={label} checked={value[key]} disabled={!value.enabled} onChange={(checked) => update({ [key]: checked })} />
+              <SakugaToggle label={label} checked={value[key]} disabled={!value.enabled} onChecked={(checked) => update({ [key]: checked })} />
             </div>
           );
         })}
@@ -40,13 +41,12 @@ export function SoundSettings() {
         <div className="sound-volume-control">
           <div className="sound-volume-label">
             <label htmlFor="notification-volume">{en ? "Volume" : "音量"}</label>
-            <output htmlFor="notification-volume">{value.volume}%</output>
           </div>
-          <input id="notification-volume" className="sound-range" type="range" min="0" max="100" value={value.volume}
-            style={{ "--sound-volume": `${value.volume}%` } as CSSProperties}
-            onChange={(event) => update({ volume: Number(event.target.value) })} />
+          <SakugaRange id="notification-volume" className="sound-range" label={en ? "Volume" : "音量"}
+            min={0} max={100} value={value.volume} onValue={volume => setValue(current => ({ ...current, volume }))}
+            onCommit={volume => update({ volume })} />
         </div>
-        <button type="button" className="button button-secondary button-compact" disabled={testing} aria-busy={testing} onClick={async () => {
+        <SakugaButton variant="secondary" compact disabled={testing} busy={testing} onClick={async () => {
           setTesting(true);
           setError("");
           try {
@@ -54,20 +54,9 @@ export function SoundSettings() {
           } finally {
             setTesting(false);
           }
-        }}><Volume2 size={15} aria-hidden="true" />{en ? "Test sound" : "试听音效"}</button>
+        }}><Volume2 size={15} aria-hidden="true" />{en ? "Test sound" : "试听音效"}</SakugaButton>
       </div>
       {error ? <p role="status" className="field-help">{error}</p> : null}
     </section>
-  );
-}
-
-function SoundToggle({ label, checked, disabled = false, onChange }: {
-  label: string; checked: boolean; disabled?: boolean; onChange: (checked: boolean) => void;
-}) {
-  return (
-    <label className="sound-switch">
-      <input type="checkbox" role="switch" aria-label={label} checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
-      <span className="sound-switch-track" aria-hidden="true" />
-    </label>
   );
 }

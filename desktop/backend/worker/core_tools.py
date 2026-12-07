@@ -20,23 +20,6 @@ def run(body):
         return {"games": [
             {"name": item.game, "installed": item.game in installed} for item in published
         ]}
-    if action in {"quota", "thaw_quota"}:
-        from finesub import key_freeze
-        from finesub.speech.joint import quota
-
-        frozen, account = key_freeze.listing(), quota.today_rows()
-        rows = {item.row: {"id": item.row, "until": item.until.isoformat(), "spent": True} for item in frozen}
-        for row, usage in account:
-            entry = rows.setdefault(row, {"id": row, "spent": bool(usage["exhausted"])})
-            entry.update(seconds=usage["seconds"], calls=usage["calls"])
-        if action == "thaw_quota":
-            key = body["row"]
-            if key not in rows or not rows[key]["spent"]:
-                raise ValueError("该条目未暂停或已更新 / The selected quota entry is no longer paused")
-            key_freeze.thaw([key])
-            quota.clear_spent([key])
-            return run({"action": "quota"})
-        return {"rows": list(rows.values())}
     raise ValueError("Unknown core tool")
 
 

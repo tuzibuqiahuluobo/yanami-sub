@@ -132,6 +132,11 @@
   z-index: 50;
 }
 
+/* An open help hint must paint over the preceding card, even if that
+   card still owns focus from an earlier checkbox click. */
+.settings-section:has(sakuga-tooltip:focus-within) { z-index: 51; }
+.settings-section:has(sakuga-tooltip:hover) { z-index: 52; }
+
 .primary-panel {
   padding: 26px;
 }

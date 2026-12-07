@@ -330,11 +330,11 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion="off"]) .task-generate {
+  :root:not([data-motion="off"]) button.task-generate {
     transition-timing-function: ease, ease, ease, ease, var(--motion-ease-spring);
   }
 
-  :root:not([data-motion="off"]) .task-generate:active:not(:disabled) {
+  :root:not([data-motion="off"]) button.task-generate:active:not(:disabled) {
     transform: scale(1.02, 0.94);
     transition-duration: 160ms, 160ms, 160ms, 160ms, 65ms;
   }
@@ -634,7 +634,7 @@
 .subtitle-tool-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
 .subtitle-tool-form .field { flex: 1 1 260px; }
 .subtitle-tool-results { margin-top: 16px; }
-.subtitle-tool-results > .button { justify-self: start; }
+.subtitle-tool-results > :is(.button, .sakuga-action) { justify-self: start; }
 .core-tool-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 10px; overflow-wrap: anywhere; }
 .speaker-output-group .output-row { margin-top: 8px; }
 .speaker-output-group p { overflow-wrap: anywhere; }

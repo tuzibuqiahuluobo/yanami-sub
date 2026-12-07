@@ -2,7 +2,6 @@
 
 import {
   Check,
-  CircleHelp,
   ExternalLink,
   Eye,
   EyeOff,
@@ -14,7 +13,9 @@ import {
 import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLanguage } from "./LanguageProvider";
+import { SakugaText } from "./SakugaControls";
 import { useToast } from "./ToastProvider";
+import { Hint } from "./FieldHelp";
 
 
 interface ApiKeyFieldProps {
@@ -115,7 +116,7 @@ export function ApiKeyField({
       </div>
       <div className="api-key-controls">
         <div className="secret-input">
-          <input
+          <SakugaText label={label}
             id={inputId}
             type={visible ? "text" : "password"}
             value={value}
@@ -194,13 +195,13 @@ export function ApiKeyField({
             </button>
             <button
               type="button"
-              className="api-key-guide-help"
+              className="api-key-link"
               aria-label={`${label} ${t.settings.translation.guideTooltip}`}
-              data-tooltip={t.settings.translation.guideTooltip}
               onClick={() => setGuideOpen(true)}
             >
-              <CircleHelp size={15} />
+              {t.settings.translation.guideTooltip}
             </button>
+            <Hint label={`${label} ${t.settings.translation.guideTooltip}`} hint={t.settings.translation.guideTooltip} />
           </>
         ) : null}
       </div>

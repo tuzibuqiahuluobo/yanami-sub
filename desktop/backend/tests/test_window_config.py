@@ -2,15 +2,20 @@ from __future__ import annotations
 
 from pathlib import Path
 import re
+import sys
+from types import SimpleNamespace
 
 import pytest
+from PIL import Image
 
+from desktop.backend.launcher import tray
 from desktop.backend.launcher.main import (
     DARK_WINDOW_COLORS,
     LIGHT_WINDOW_COLORS,
     TITLEBAR_HEIGHT_DP,
     WINDOW_CONTROLS_WIDTH_DP,
     _rgb,
+    app_icon_path,
     window_options,
 )
 
@@ -59,6 +64,24 @@ def test_the_window_lets_its_text_be_selected() -> None:
 
     assert options["text_select"] is True
     assert options["frameless"] is True
+
+
+def test_native_window_and_tray_share_the_packaged_transparent_icon(tmp_path, monkeypatch) -> None:
+    source = FRONTEND.parents[1]
+    path = app_icon_path(source)
+    assert path == source / "desktop" / "assets" / "yanami-sub.ico"
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "_MEIPASS", str(path.parent), raising=False)
+    assert app_icon_path(tmp_path) == path
+    with Image.open(path) as artwork:
+        assert (16, 16) in artwork.ico.sizes()
+        assert (0, 255) == artwork.getchannel("A").getextrema()
+    monkeypatch.setattr(tray.pystray, "Icon", lambda _name, image, *_a, **_k: SimpleNamespace(image=image, run=lambda: None))
+    monkeypatch.setattr(tray, "Thread", lambda **_kwargs: SimpleNamespace(start=lambda: None))
+    controller = tray.TrayController(object(), app_icon_path(tmp_path))
+    controller.start()
+    assert controller._icon.image.mode == "RGBA"
+    assert controller._icon.image.getchannel("A").getextrema() == (0, 255)
 
 
 def test_the_startup_frame_colors_are_the_themes_own() -> None:

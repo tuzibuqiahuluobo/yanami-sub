@@ -17,6 +17,7 @@ import { fileName, summarizeTaskError } from "@/lib/formatters";
 import { preferredTaskOutput } from "@/lib/subtitleOutputs";
 import type { JobSnapshot } from "@/lib/types";
 import { useLanguage } from "./LanguageProvider";
+import { Hint } from "./FieldHelp";
 
 
 interface TaskHistoryProps {
@@ -68,7 +69,7 @@ export function TaskHistory({
   onDeleteIntermediates,
   onDeleteRecord,
 }: TaskHistoryProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [revealedId, setRevealedId] = useState("");
   const hold = useRef<number | null>(null);
   const holdStart = useRef({ x: 0, y: 0 });
@@ -145,8 +146,9 @@ export function TaskHistory({
                     {taskTime(snapshot) ? ` · ${taskTime(snapshot)}` : ""}
                   </span>
                   {snapshot.error ? (
-                    <small title={snapshot.error}>
-                      {summarizeTaskError(snapshot.error)}
+                    <small className="field-with-help">
+                      <span>{summarizeTaskError(snapshot.error)}</span>
+                      <Hint label={language === "en" ? "Error details" : "错误详情"} hint={snapshot.error} />
                     </small>
                   ) : null}
                 </div>

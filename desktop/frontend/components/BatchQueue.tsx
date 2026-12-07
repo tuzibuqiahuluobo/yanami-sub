@@ -37,9 +37,10 @@ import type {
 } from "@/lib/types";
 
 import { useLanguage } from "./LanguageProvider";
+import { SakugaText } from "./SakugaControls";
+import { Hint } from "./FieldHelp";
 import { TaskSettings } from "./TaskSettings";
 import { LinkDownloadOptions } from "./LinkDownloadOptions";
-import { AgentCooperation } from "./AgentCooperation";
 import { useToast } from "./ToastProvider";
 
 
@@ -471,11 +472,12 @@ export function BatchQueue({
                 {items.map((item, index) => (
                   <li key={item.input}>
                     <span className="batch-source-index">{index + 1}</span>
-                    <span className="batch-source-name" title={item.input}>
+                    <span className="batch-source-name">
                       <strong>{sourceLabel(item.input)}</strong>
                       <small>{item.input}</small>
                     </span>
                     <span className="batch-source-actions">
+                      <Hint label={language === "en" ? "Full source path" : "完整输入路径"} hint={item.input} />
                       <button type="button" className="batch-row-toggle" disabled={busy}
                         aria-expanded={editingSource === item.input} aria-controls={`batch-item-settings-${index}`}
                         onClick={() => setEditingSource(editingSource === item.input ? null : item.input)}>
@@ -492,7 +494,7 @@ export function BatchQueue({
                       <small className="field-help">{language === "en" ? "Applies only to this item." : "下列选项只对这一条生效。"}</small>
                       <label className="field">
                         <span>{t.newTask.settings.outputName}</span>
-                        <input value={item.name} disabled={busy} aria-invalid={invalidOutputName(item.name)}
+                        <SakugaText label={t.newTask.settings.outputName} value={item.name} disabled={busy} aria-invalid={invalidOutputName(item.name)}
                           placeholder={language === "en" ? "Leave blank to name automatically" : "留空则自动命名"}
                           onChange={(event) => changeItem(item.input, { name: event.target.value })} />
                         {invalidOutputName(item.name) ? <small className="field-error">{t.newTask.settings.outputNameError}</small> : null}
@@ -504,7 +506,7 @@ export function BatchQueue({
                         <div className="batch-row-file" key={field}>
                           <label className="field">
                             <span>{field === "llm_video" ? t.newTask.settings.llmVideo : t.newTask.settings.refinedSrt}</span>
-                            <input value={item[field] ?? ""} disabled={busy} placeholder={t.newTask.settings.optionalPath}
+                            <SakugaText label={field === "llm_video" ? t.newTask.settings.llmVideo : t.newTask.settings.refinedSrt} value={item[field] ?? ""} disabled={busy} placeholder={t.newTask.settings.optionalPath}
                               onChange={(event) => changeItem(item.input, { [field]: event.target.value || null })} />
                           </label>
                           <button className="button button-secondary button-compact" type="button" disabled={busy}
@@ -612,7 +614,7 @@ export function BatchQueue({
                 <span className="batch-source-index">{item.index + 1}</span>
                 <div className="batch-item-main">
                   <strong>{item.label}</strong>
-                  <small title={item.skip_reason || item.input}>{item.error || item.skip_reason || (item.stage ? `${t.batch.stage}: ${item.stage}` : item.input)}</small>
+                  <small>{item.error || item.skip_reason || (item.stage ? `${t.batch.stage}: ${item.stage}` : item.input)}</small>
                   {item.state === "done" && snapshot.request.items[item.index]?.diarize && snapshot.request.items[item.index]?.diarize !== "off" && !item.outputs.speakerTimeline ? <small>{language === "en" ? "Speaker labels were not produced; see the shared log. Ordinary subtitles remain available." : "说话人标签未生成，请查看共享日志；普通字幕仍可使用。"}</small> : null}
                   {item.state === "done" ? <><code className="result-path">{Object.values(item.outputs).join("\n")}</code><code className="result-path">{snapshot.log_path}</code><button type="button" className="button button-secondary button-compact" onClick={() => void desktopApi.openBatchLog(snapshot.batch_id)}>{language === "en" ? "Shared batch log" : "共享批次日志"}</button></> : null}
                   {snapshot.state !== "running" && item.state === "done" && item.outputs.rawSrt &&
@@ -626,7 +628,7 @@ export function BatchQueue({
                   {item.correction_skipped ? <><X size={12} />{t.batch.correctionSkipped}</> : t.batch.itemStates[item.state]}
                 </span>
                 {Object.entries(item.outputs).map(([name, path]) => (
-                  <button type="button" className="icon-button" title={`${name}: ${path}`} key={name} onClick={() => void desktopApi.openBatchOutput(snapshot.batch_id, path)}><ExternalLink size={14} /></button>
+                  <button type="button" className="icon-button" aria-label={`${name}: ${path}`} key={name} onClick={() => void desktopApi.openBatchOutput(snapshot.batch_id, path)}><ExternalLink size={14} /></button>
                 ))}
               </article>
             ))}
@@ -637,7 +639,6 @@ export function BatchQueue({
               <FilePlus2 size={15} />{t.batch.newBatch}
             </button>
           </div>
-          {snapshot.state === "running" && snapshot.request.items.some((item) => item.llm_model.some((value) => value.includes("conversational"))) ? <AgentCooperation /> : null}
         </section>
       ) : null}
 

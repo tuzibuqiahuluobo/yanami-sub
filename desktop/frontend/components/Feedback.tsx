@@ -8,6 +8,7 @@ import { saveUi, uiValue } from "@/lib/preferences";
 import type { DiagnosticPackage, FeedbackAttachment, TaskLogLocation } from "@/lib/types";
 import { FieldHelp } from "./FieldHelp";
 import { useLanguage } from "./LanguageProvider";
+import { SakugaCheck, SakugaText } from "./SakugaControls";
 
 const LOG_PAGE_SIZE = 10;
 const ATTACHMENT_LIMIT = 5;
@@ -122,7 +123,7 @@ export function Feedback() {
       <section className="settings-section">
         <h2>{text("1. 描述问题", "1. Describe the issue")}</h2>
         <label className="field"><span>{text("标题（可自动拟定）", "Title (optional, generated if blank)")}</span>
-          <input maxLength={100} value={draft.title} onChange={(event) => update({ title: event.target.value })} placeholder={text("一句话概括遇到的问题", "Summarize the problem in one sentence")} /></label>
+          <SakugaText label={text("标题", "Title")} maxLength={100} value={draft.title} onChange={(event) => update({ title: event.target.value })} placeholder={text("一句话概括遇到的问题", "Summarize the problem in one sentence")} /></label>
         <label className="field"><span>{text("实际发生了什么", "What happened?")}</span>
           <textarea rows={3} maxLength={6000} value={draft.actual} onChange={(event) => update({ actual: event.target.value })} /></label>
         <div className="feedback-description-grid">
@@ -191,11 +192,11 @@ export function Feedback() {
             <span className="feedback-log-count">{selected.length ? text(`已选 ${selected.length} 条`, `${selected.length} selected`) : text("未选择", "None selected")}</span>
             <ChevronDown className="feedback-log-chevron" size={16} aria-hidden="true" />
           </summary>
-          <div className="feedback-log-list">{rows.map((row) => <label className="switch-row" key={row.id}>
-            <input type="checkbox" disabled={!row.log_path} checked={selected.includes(row.id)}
-              onChange={(event) => { invalidate(); setSelected((current) => event.target.checked ? [...current, row.id].slice(0, 30) : current.filter((id) => id !== row.id)); }} />
+          <div className="feedback-log-list">{rows.map((row) => <SakugaCheck className="switch-row" key={row.id}
+            disabled={!row.log_path} checked={selected.includes(row.id)}
+            onChecked={(checked) => { invalidate(); setSelected((current) => checked ? [...current, row.id].slice(0, 30) : current.filter((id) => id !== row.id)); }}>
             <span>{row.name}{row.batch ? text(" · 批次", " · Batch") : ""}{!row.log_path ? text(" · 无日志", " · No log") : ""}</span>
-          </label>)}</div>
+          </SakugaCheck>)}</div>
           <div className="feedback-actions">
             <button type="button" className="button button-secondary button-compact" disabled={offset === 0}
               onClick={() => void loadPage(offset - LOG_PAGE_SIZE)}>{text("上一页", "Previous")}</button>
@@ -204,10 +205,10 @@ export function Feedback() {
               onClick={() => void loadPage(offset + LOG_PAGE_SIZE)}>{text("下一页", "Next")}</button>
           </div>
           </details>
-          <label className="feedback-system-option"><input type="checkbox" checked={systemLogs}
-          onChange={(event) => { invalidate(); setSystemLogs(event.target.checked); }} />
+          <SakugaCheck className="feedback-system-option" checked={systemLogs}
+            onChecked={(checked) => { invalidate(); setSystemLogs(checked); }}>
             <span>{text("附带近期应用、安装和更新日志", "Include recent app, install and update logs")}</span>
-          </label>
+          </SakugaCheck>
         </div>
         <div className="feedback-package-footer">
           <div>
@@ -239,8 +240,8 @@ export function Feedback() {
           <div className="feedback-actions">
             <button type="button" className="button button-primary" onClick={() => void browser()}>{text("打开 GitHub 提交", "Continue on GitHub")}</button>
             {canPublish && report.review_id ? <>
-              <label className="switch-row"><input type="checkbox" checked={reviewed} onChange={(event) => setReviewed(event.target.checked)} />
-                <span>{text("我已检查正文和截图，同意公开", "I reviewed the body and screenshots and agree to publish")}</span></label>
+              <SakugaCheck className="switch-row" checked={reviewed} onChecked={setReviewed}>
+                <span>{text("我已检查正文和截图，同意公开", "I reviewed the body and screenshots and agree to publish")}</span></SakugaCheck>
               <button type="button" className="button button-secondary" disabled={!reviewed} onClick={() => void publish()}>
                 {text("直接提交 Issue", "Publish issue directly")}</button>
             </> : null}

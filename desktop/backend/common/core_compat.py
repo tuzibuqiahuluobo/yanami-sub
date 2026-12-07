@@ -103,6 +103,9 @@ def profile_for_request(request: Any):
 
 def check_retired_route_choices(request: Any) -> None:
     """An archived choice may be displayed, but never silently rebound."""
+    if any(row.rsplit("=", 1)[-1].strip() in {"conversational-agent", "target:conversational-agent"}
+           for row in request.llm_model):
+        raise ValueError("桌面版已移除 Agent 协作，请在纠错翻译中选择普通 Agent 或 API。 / Agent cooperation was removed; choose a local CLI or an API.")
     if not unified_llm_contract():
         return
     if request.llm_source == "agent" and request.llm_agent == "LOCAL_WORKBUDDY":

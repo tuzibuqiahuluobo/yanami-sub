@@ -1,0 +1,116 @@
+/* App layout and theme. Slider and checkbox expose parts for compact sizing. */
+.sakuga-text, .sakuga-check, .sakuga-range, .sakuga-options, .sakuga-toast {
+  --sk-card: var(--panel);
+  --sk-ink: var(--text-secondary);
+  --sk-dim: var(--muted);
+  --sk-soft: var(--border);
+  --sk-pri: var(--accent);
+  --sk-tick: var(--accent);
+  --sk-acc: var(--accent);
+  --sk-bw: 1px;
+  --sk-r: var(--radius-control);
+  --sk-sh: 0 2px 0 var(--border);
+  min-width: 0;
+  font: inherit;
+}
+.sakuga-text { --sk-input-width: 100%; display: block; width: 100%; }
+.sakuga-text::part(input) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  font: inherit;
+  color: var(--text);
+}
+.sakuga-text::part(input):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sakuga-text[aria-invalid="true"]::part(input) { border-color: var(--danger, #d53b40); }
+.sakuga-range { --sk-slider-width: 100%; width: 100%; padding-inline: 8px; box-sizing: border-box; }
+.sakuga-range.sound-range, .sakuga-range.glass-opacity-slider { height: auto; background: none; margin-top: 14px; }
+.glass-opacity-control { max-width: 440px; }
+.sakuga-range::part(slider) { height: 30px; }
+.sakuga-range::part(track) { top: 12px; height: 6px; border-radius: 999px; border-color: var(--border); }
+.sakuga-range::part(thumb) { box-sizing: border-box; top: 7px; width: 16px; height: 16px; background: var(--panel); }
+.sakuga-range::part(value) { box-sizing: border-box; top: -15px; min-width: 32px; padding: 2px 4px; border-width: 1px; border-radius: 5px; font: 650 .75rem/1.1 var(--font-sans, system-ui); font-variant-numeric: tabular-nums; }
+.sakuga-range-fallback { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; }
+.sakuga-range-fallback input { min-width: 0; flex: 1; }
+.sakuga-range-fallback input:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
+.sakuga-range-fallback output { font-variant-numeric: tabular-nums; font-size: .8rem; }
+.sakuga-check::part(label) { gap: 9px; min-width: 0; align-items: flex-start; }
+.sakuga-check::part(box) { box-sizing: border-box; width: 17px; height: 17px; margin-block-start: 2px; border-radius: 4px; }
+.sakuga-check::part(tick) { width: 13px; height: 13px; stroke-width: 3.6; }
+.sakuga-check > span { min-width: 0; }
+.sakuga-check-static { gap: 9px; }
+.sakuga-check-static > input[type="checkbox"] { flex: none; width: 17px; height: 17px; margin-block-start: 2px; accent-color: var(--accent); }
+.url-row > .sakuga-text, .knowledge-file-row > .sakuga-text, .flowocr-file-row > .sakuga-text { flex: 1; }
+.secret-input > .sakuga-text::part(input) { padding-inline-end: 38px; }
+
+.sakuga-action, .sakuga-action.button-compact {
+  display: inline-flex;
+  min-height: 0;
+  max-width: 100%;
+  padding: 0;
+  --sk-r: 999px;
+  --sk-bw: 1px;
+  --sk-card: var(--accent);
+  --sk-ink: var(--accent-contrast);
+  --sk-acc: var(--accent-contrast);
+  --sk-btn-line: transparent;
+  --sk-btn-sh: 0 2px 8px rgb(26 26 30 / 18%);
+}
+.sakuga-action[variant="secondary"] {
+  --sk-card: var(--panel);
+  --sk-ink: var(--text);
+  --sk-alt-line: var(--border);
+  --sk-alt-sh: none;
+}
+.sakuga-action::part(button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--action-height);
+  padding: 0 var(--action-padding);
+  max-width: 100%;
+  font: 600 var(--action-font)/1.35 var(--font-sans, system-ui);
+  letter-spacing: normal;
+}
+.sakuga-action::part(button):focus-visible,
+.sakuga-switch::part(switch):focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+.sakuga-action[variant="secondary"]::part(button):hover:not(:disabled) { background: var(--panel-subtle); }
+.sakuga-action-label { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.sakuga-action-label svg { flex: none; }
+.task-footer .sakuga-action { flex: none; }
+
+.sakuga-switch {
+  display: inline-grid;
+  place-items: center;
+  width: 49px;
+  height: 34px;
+  margin: 0;
+  flex: none;
+}
+.sakuga-switch::part(switch) { zoom: .44; }
+.sakuga-options::part(group) { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.sakuga-options::part(option) { min-height: 40px; gap: 5px; }
+.sakuga-options::part(dot) { zoom: .65; }
+.sakuga-options-static { color: var(--text); }
+
+.sakuga-toast {
+  display: block;
+  width: 100%;
+  height: auto;
+  --sk-pri: var(--success);
+  --sk-on-pri: #fff;
+  --sk-sh: var(--shadow-float);
+  --sk-ink: var(--text);
+}
+.sakuga-toast::part(toast) {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 54px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font: 650 .8667rem/1.4 var(--font-sans, system-ui);
+}
+.sakuga-toast::part(close) { pointer-events: auto; color: var(--text); }
+:root[data-motion="off"] canvas.sakuga-fx { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { canvas.sakuga-fx { visibility: hidden; } }

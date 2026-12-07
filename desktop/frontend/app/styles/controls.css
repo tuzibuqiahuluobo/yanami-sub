@@ -89,16 +89,22 @@
   font-size: 0.8rem;
 }
 
+.button, .sakuga-action {
+  --action-height: 34px;
+  --action-padding: 15px;
+  --action-font: .8667rem;
+}
+
 .button {
   display: inline-flex;
-  min-height: 40px;
+  min-height: var(--action-height);
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 0 18px;
+  padding: 0 var(--action-padding);
   border: 1px solid transparent;
   border-radius: 20px;
-  font-size: 0.9333rem;
+  font-size: var(--action-font);
   font-weight: 600;
   transition:
     background 160ms ease,
@@ -140,10 +146,14 @@
 }
 
 .button-compact {
-  min-height: 34px;
-  padding: 0 14px;
+  --action-height: 30px;
+  --action-padding: 11px;
+  --action-font: .83rem;
   border-radius: 17px;
-  font-size: 0.8667rem;
+}
+
+@media (pointer: coarse) {
+  :is(.button, .sakuga-action) { --action-height: 44px; }
 }
 
 .button-danger-quiet {
@@ -306,40 +316,40 @@
   color: var(--text-secondary);
 }
 
-.field-help-anchor { display: inline-flex; }
-
-.field-help-trigger {
-  display: grid;
-  width: 24px;
-  height: 22px;
+/* Fit the unmodified Sakuga control into dense labels. Only layout and theme. */
+.sakuga-help {
+  --hint-size: .95;
+  margin-top: 0;
   flex: none;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  color: var(--text-secondary);
-  background: transparent;
-  cursor: help;
+  --sk-card: var(--panel);
+  --sk-ink: var(--text);
+  --sk-soft: var(--border);
+  --sk-bw: 1px;
 }
-
-.field-help-trigger:hover,
-.field-help-trigger:focus-visible { color: var(--text); background: var(--accent-soft); }
-
-.field-help-tooltip {
-  position: fixed;
-  inset: auto;
-  margin: 0;
-  width: max-content;
-  max-width: min(286px, calc(100vw - 16px));
-  padding: 9px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--panel);
+.sakuga-help:hover, .sakuga-help:focus-within { z-index: 5; }
+.sakuga-help::part(button), .static-help > button {
+  width: calc(21px * var(--hint-size));
+  height: calc(21px * var(--hint-size));
+  padding: 0;
   color: var(--text);
-  box-shadow: var(--shadow-float);
-  font-size: 0.85rem;
-  font-weight: 400;
-  line-height: 1.5;
+  font: 650 calc(16px * var(--hint-size))/1 var(--font-sans, system-ui);
+  box-shadow: none;
+}
+.static-help { display: inline-flex; align-items: center; }
+.static-help > button { border: 1px solid currentColor; border-radius: 50%; background: var(--panel); cursor: help; }
+.static-help-tip {
+  position: fixed; inset: auto; margin: 0; padding: 8.55px 11.4px;
+  width: max-content; max-width: min(256.5px, calc(100vw - 32px));
+  border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-float);
+  background: var(--panel); color: var(--text); font-size: .7885rem; overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.sakuga-help::part(tip) {
+  box-sizing: border-box;
+  min-width: 114px;
+  max-width: min(256.5px, calc(100vw - 32px));
+  padding: 10.45px 13.3px;
+  font-size: calc(.83rem * var(--hint-size));
   overflow-wrap: anywhere;
 }
 

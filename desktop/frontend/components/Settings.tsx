@@ -1,6 +1,5 @@
 "use client";
 
-import { CoreToolsPanel } from "./CoreToolsPanel";
 import { presetLabel, policyLabel } from "../lib/routingLabels";
 
 import {
@@ -27,8 +26,9 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { desktopApi } from "@/lib/bridge";
-import { AgentCooperation } from "./AgentCooperation";
 import { AgentConfigDialog } from "./AgentConfigDialog";
+import { SakugaButton, SakugaCheck, SakugaRange } from "./SakugaControls";
+import { agentNames, AgentInstallGuide } from "./AgentInstallGuide";
 
 import {
   isStale,
@@ -59,7 +59,6 @@ import { runInterfaceTransition } from "@/lib/viewTransition";
 
 import { ApiKeyField } from "./ApiKeyField";
 import { ConfigMigration } from "./ConfigMigration";
-import { WorkBuddyRepairDialog } from "./WorkBuddyRepairDialog";
 import { SoundSettings } from "./SoundSettings";
 import { TaskLogBrowser } from "./TaskLogBrowser";
 import { CustomSelect } from "./CustomSelect";
@@ -198,7 +197,6 @@ export function Settings({
   const [routingBusy, setRoutingBusy] = useState(false);
   const [routingError, setRoutingError] = useState("");
   const [agentProbeBusy, setAgentProbeBusy] = useState(false);
-  const [workBuddyRepairOpen, setWorkBuddyRepairOpen] = useState(false);
   const [agentPaths, setAgentPaths] = useState<Record<string, string>>({});
   const savedAgentPaths = useRef<Record<string, string>>({});
   const [agentPathBusy, setAgentPathBusy] = useState("");
@@ -403,17 +401,14 @@ export function Settings({
               <FieldHelp label={t.settings.appearance.glassOpacity} hint={t.settings.appearance.glassOpacityHint} />
             </div>
             <div className="glass-opacity-control">
-              <input
-                type="range"
-                min="40"
-                max="100"
-                step="1"
+              <SakugaRange
+                min={40}
+                max={100}
                 value={appearance.glassOpacity}
-                onChange={(e) => onAppearanceChange({ glassOpacity: Number(e.target.value) })}
+                onValue={(glassOpacity) => onAppearanceChange({ glassOpacity })}
                 className="glass-opacity-slider"
-                aria-label={t.settings.appearance.glassOpacity}
+                label={t.settings.appearance.glassOpacity}
               />
-              <span className="glass-opacity-value">{appearance.glassOpacity}%</span>
             </div>
           </div>
 
@@ -831,33 +826,29 @@ export function Settings({
               </label>
             </div>
 
-            <label className="switch-row routing-isolation">
-              <input
-                type="checkbox"
-                checked={routingDraft.local_agent_allow_unisolated_user_config}
-                disabled={routingBusy}
-                onChange={(event) => setRoutingDraft((current) => ({
+            <SakugaCheck className="switch-row routing-isolation"
+                checked={routingDraft.local_agent_allow_unisolated_user_config} disabled={routingBusy}
+                onChecked={(checked) => setRoutingDraft((current) => ({
                   ...current,
-                  local_agent_allow_unisolated_user_config: event.target.checked,
-                }))}
-              />
+                  local_agent_allow_unisolated_user_config: checked,
+                }))}>
               <span>
                 <strong>{t.settings.routing.unisolated}</strong>
                 <small>{t.settings.routing.unisolatedHint}</small>
               </span>
-            </label>
+            </SakugaCheck>
 
             <div className="routing-actions">
               <span>{t.settings.routing.configPath}: <code>{routing.config_path}</code></span>
-              <button
-                type="button"
-                className="button button-primary button-compact"
+              <SakugaButton
+                compact
                 disabled={routingBusy || !routingDraft.preset || !routingDraft.execution_policy}
-                onClick={async () => {
+                onClick={async done => {
                   setRoutingBusy(true);
                   setRoutingError("");
                   try {
                     await onSaveRouting(routingDraft);
+                    done();
                     showSuccess(t.toast.saved, "routing-settings-saved");
                   } catch (error) {
                     setRoutingError(error instanceof Error ? error.message : t.settings.routing.saveFailed);
@@ -867,7 +858,7 @@ export function Settings({
                 }}
               >
                 {routingBusy ? t.settings.routing.saving : t.settings.routing.save}
-              </button>
+              </SakugaButton>
             </div>
             {routingError ? <p className="routing-error" role="alert">{routingError}</p> : null}
 
@@ -911,19 +902,19 @@ export function Settings({
               <div id="agent-path-list" className="agent-path-list">
               <p className="field-help" id="agent-path-selection-hint">{language === "en" ? "Select a supported CLI file or its installation folder, then save. Only your selected CLI is checked; no other drives are scanned." : "选择受支持的 CLI 文件或安装目录后保存。仅检查选定的 CLI，不扫描其他磁盘。"}</p>
               {agentStatuses?.some((agent) => agent.detected_path) ? <p className="field-help">{t.settings.routing.detectedPathHint}</p> : null}
-              {agentTiers.map((tier) => <AgentConfigDialog name={tier.replace(/^LOCAL_/, "")} key={tier}
+              {agentTiers.map((tier) => <AgentConfigDialog name={agentNames[tier] ?? tier} key={tier}
               status={(() => { const agent = agentStatuses?.find((item) => item.provider_tier === tier); return agent ? <span className={`resource-label is-${agent.status === "ready" ? "ready" : agent.status === "missing" ? "neutral" : "failed"}`}>{agent.status === "ready" ? (language === "en" ? "CLI ready" : "CLI 就绪") : t.settings.routing.agentStatus[agent.status]}</span> : <span className="field-help">{language === "en" ? "Not checked" : "未检测"}</span>; })()}
               detail={agentStatuses?.find((agent) => agent.provider_tier === tier)?.version}
               onDismiss={() => {
                 setAgentPaths((current) => ({ ...current, [tier]: savedAgentPaths.current[tier] ?? "" }));
                 if (tier === "LOCAL_CODEX") setRoutingDraft((current) => ({ ...current, local_agent_service_tier: routing.local_agent_service_tier }));
               }}><div className="agent-path-card">
+                <AgentInstallGuide tier={tier} onInstalled={onProbeLocalAgents} />
                 <label className="field">
-                  <span>{tier.replace(/^LOCAL_/, "")}</span>
+                  <span>{language === "en" ? "CLI installation path" : "CLI 安装路径"}</span>
                   <input
                     value={agentPaths[tier] ?? ""}
                     readOnly
-                    title={agentPaths[tier] ?? ""}
                     aria-describedby="agent-path-selection-hint"
                     placeholder={language === "en" ? "Select a CLI file or installation folder below" : "点击下方按钮选择 CLI 文件或安装目录"}
                     spellCheck={false}
@@ -960,9 +951,6 @@ export function Settings({
                 {tier === "LOCAL_CODEX" ? <button type="button" className="button button-secondary" onClick={() => void desktopApi.openCodexLogin().catch((error) => setAgentPathError((current) => ({ ...current, [tier]: String(error) })))}>{language === "en" ? "Sign in to Codex for FineSub" : "登录 FineSub 专用 Codex"}</button> : null}
               </div></AgentConfigDialog>)}
               </div>
-              <button type="button" className="button button-secondary button-compact" onClick={() => setWorkBuddyRepairOpen(true)}>{codeBuddy ? (language === "en" ? "CodeBuddy sign-in repair" : "CodeBuddy 登录修复") : (language === "en" ? "WorkBuddy sign-in repair" : "WorkBuddy 登录修复")}</button>
-              <WorkBuddyRepairDialog open={workBuddyRepairOpen} onClose={() => setWorkBuddyRepairOpen(false)} onProbe={onProbeLocalAgents} codeBuddy={codeBuddy} />
-              {codeBuddy ? <AgentCooperation /> : null}
             </div>
 
           </>
@@ -975,10 +963,10 @@ export function Settings({
       <section className="settings-section">
         <h2><FieldHelp label={language === "en" ? "Remember task options" : "记住上次使用的设置"}
           hint={language === "en" ? "Input files, notes, credentials and confirmations are not remembered. Turning this off stops restoring and updating saved choices." : "不会记忆输入文件、任务备注、凭据或操作确认。关闭后不再恢复或更新已保存的选项。"} /></h2>
-        <label className="switch-row"><input type="checkbox" checked={rememberLast} onChange={(event) => {
-          setRememberLast(event.target.checked);
-          saveUi({ rememberLastSettings: event.target.checked });
-        }} /><span>{language === "en" ? "Restore options for new tasks, batches and knowledge workflows" : "下次新建任务、批处理与知识库操作时沿用上次选项"}</span></label>
+        <SakugaCheck className="switch-row" checked={rememberLast} onChecked={(checked) => {
+          setRememberLast(checked);
+          saveUi({ rememberLastSettings: checked });
+        }}><span>{language === "en" ? "Restore options for new tasks, batches and knowledge workflows" : "下次新建任务、批处理与知识库操作时沿用上次选项"}</span></SakugaCheck>
       </section>
 
       <section className="settings-section">
@@ -1106,7 +1094,6 @@ export function Settings({
         </div>
       </section>
 
-      <CoreToolsPanel mode="quota" />
       <section className="settings-section system-logs-section">
         <div className="settings-section-heading">
           <div>

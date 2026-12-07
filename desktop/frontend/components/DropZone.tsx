@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 import { fileName, isUrlSource } from "@/lib/formatters";
 import { nativeDropPaths } from "@/lib/fileDrop";
 import { useLanguage } from "./LanguageProvider";
+import { Hint } from "./FieldHelp";
+import { SakugaText } from "./SakugaControls";
 
 
 interface DropZoneProps {
@@ -22,7 +24,7 @@ export function DropZone({
   onSelect,
   onDropPath,
 }: DropZoneProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [dragging, setDragging] = useState(false);
   const [url, setUrl] = useState("");
   const [urlError, setUrlError] = useState("");
@@ -65,11 +67,12 @@ export function DropZone({
           )}
         </div>
         <div className="file-copy">
-          <strong title={selectedFile}>
+          <strong>
             {fromWeb ? t.newTask.dropZone.urlSource : fileName(selectedFile)}
           </strong>
-          <span title={selectedFile}>{selectedFile}</span>
+          <span>{selectedFile}</span>
         </div>
+        <Hint label={language === "en" ? "Full source path" : "完整输入路径"} hint={selectedFile} />
         <button
           type="button"
           className="button button-secondary button-compact"
@@ -128,7 +131,8 @@ export function DropZone({
         <label className="url-field">
           <span>{t.newTask.dropZone.pasteUrl}</span>
           <div className="url-row">
-            <input
+            <SakugaText
+              label={t.newTask.dropZone.pasteUrl}
               type="url"
               value={url}
               disabled={disabled}
@@ -140,7 +144,7 @@ export function DropZone({
                 }
               }}
               onKeyDown={(event) => {
-                if (event.key === "Enter") {
+                if (event.key === "Enter" && !event.nativeEvent.isComposing) {
                   event.preventDefault();
                   submitUrl();
                 }

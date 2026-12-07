@@ -108,6 +108,7 @@ export default function Home() {
 function HomeContent() {
   const [state, dispatch] = useReducer(reduceAppState, initialState);
   const [busy, setBusy] = useState(false);
+  const [ocrVideo, setOcrVideo] = useState("");
   const [bootstrapError, setBootstrapError] = useState<BridgeError | null>(null);
   const [agentStatuses, setAgentStatuses] = useState<LocalAgentStatus[] | null>(null);
   const startupAgentProbeFired = useRef(false);
@@ -767,7 +768,7 @@ function HomeContent() {
       />
     );
   } else if (state.route === "tools") {
-    content = <SubtitleTools onOpenResources={() => dispatch({ type: "navigate", route: "resources" })} />;
+    content = <SubtitleTools key={ocrVideo} initialOcrVideo={ocrVideo} onOpenResources={() => dispatch({ type: "navigate", route: "resources" })} />;
   } else if (state.route === "feedback") {
     content = <Feedback />;
   } else if (state.route === "settings") {
@@ -891,6 +892,7 @@ function HomeContent() {
         }}
         onOpenSettings={focusSettings}
         onStart={() => void startTask()}
+        onOpenFlowOcr={(path) => { setOcrVideo(path); dispatch({ type: "navigate", route: "tools" }); }}
       />
     );
   }

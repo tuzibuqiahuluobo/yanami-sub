@@ -7,6 +7,7 @@ import { formatBytes } from "@/lib/formatters";
 import type { UpdateCheck, UpdateInstallSnapshot } from "@/lib/types";
 
 import { useLanguage } from "./LanguageProvider";
+import { SakugaCheck } from "./SakugaControls";
 
 
 export interface UpdateSectionProps {
@@ -221,33 +222,23 @@ export function UpdateSection({
           {t.settings.updates.checkUpdate}
         </button>
       </div>
-      <label className="switch-row update-auto-check">
-        <input
-          type="checkbox"
-          checked={autoCheck}
-          onChange={(event) => onAutoCheckChange(event.target.checked)}
-        />
+      <SakugaCheck className="switch-row update-auto-check" checked={autoCheck} onChecked={onAutoCheckChange}>
         <span>
           <strong>{t.settings.updates.autoCheck}</strong>
           <small>{t.settings.updates.autoCheckHint}</small>
         </span>
-      </label>
-      <label className="switch-row">
-        <input
-          type="checkbox"
-          checked={previewUpdates}
-          onChange={(event) => {
-            ++checkGeneration.current;
-            setAvailableUpdate(null);
-            setUpdateMessage("");
-            onPreviewUpdatesChange(event.target.checked);
-          }}
-        />
+      </SakugaCheck>
+      <SakugaCheck className="switch-row" checked={previewUpdates} onChecked={(checked) => {
+        ++checkGeneration.current;
+        setAvailableUpdate(null);
+        setUpdateMessage("");
+        onPreviewUpdatesChange(checked);
+      }}>
         <span>
           <strong>{t.settings.updates.previewUpdates}</strong>
           <small>{t.settings.updates.previewUpdatesHint}</small>
         </span>
-      </label>
+      </SakugaCheck>
     </section>
   );
 }

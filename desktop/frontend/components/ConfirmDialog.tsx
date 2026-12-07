@@ -6,6 +6,7 @@ import { ShieldAlert } from "lucide-react";
 import { saveUi, uiValue } from "@/lib/preferences";
 import { useExitPresence } from "@/lib/useExitPresence";
 import { useLanguage } from "./LanguageProvider";
+import { SakugaCheck } from "./SakugaControls";
 
 
 export interface ConfirmDialogConfig {
@@ -119,14 +120,9 @@ export function ConfirmDialog({
         {config.tone === "danger" ? <div className="knowledge-confirm-icon"><ShieldAlert size={24} /></div> : null}
         <h3 id={titleId}>{config.title}</h3>
         <p style={{ overflowWrap: "anywhere" }}>{config.message}</p>
-        {config.allowRemember !== false ? <label className="dialog-remember">
-          <input
-            type="checkbox"
-            checked={remember}
-            onChange={(e) => setRemember(e.target.checked)}
-          />
+        {config.allowRemember !== false ? <SakugaCheck className="dialog-remember" checked={remember} onChecked={setRemember}>
           {t.confirm.remember}
-        </label> : null}
+        </SakugaCheck> : null}
         <div className="dialog-actions">
           <button
             type="button"

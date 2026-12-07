@@ -6,6 +6,7 @@ import type { KnowledgeEntryDocument, KnowledgeSnapshot, KnowledgeStructurePrevi
 import { ConfirmDialog } from "./ConfirmDialog";
 import { CustomSelect } from "./CustomSelect";
 import { useLanguage } from "./LanguageProvider";
+import { SakugaText } from "./SakugaControls";
 
 export function KnowledgeStructure({ document, entries, disabled, onChanged }: {
   document: KnowledgeEntryDocument; entries: KnowledgeSnapshot["entries"]; disabled: boolean; onChanged: () => Promise<void>;
@@ -41,7 +42,7 @@ export function KnowledgeStructure({ document, entries, disabled, onChanged }: {
         options={[{ value: "split", label: en ? "Split into a sub-entry" : "拆成子条目" }, { value: "move", label: en ? "Move to another entry" : "移动到其他条目" }]} /></div>
       <div className="field"><span>{en ? "Section" : "小节"}</span><CustomSelect value={section} disabled={busy || disabled} ariaLabel={en ? "Section" : "小节"} onChange={setSection}
         options={[{ value: "", label: en ? "Choose a section" : "选择小节" }, ...sections.map((value) => ({ value, label: value }))]} /></div>
-      {operation === "split" ? <label className="field field-wide"><span>{en ? "Sub-entry introduction" : "子条目简介"}</span><input value={intro} maxLength={2000} disabled={busy || disabled} onChange={(event) => setIntro(event.target.value)} /></label> :
+      {operation === "split" ? <label className="field field-wide"><span>{en ? "Sub-entry introduction" : "子条目简介"}</span><SakugaText label={en ? "Sub-entry introduction" : "子条目简介"} value={intro} maxLength={2000} disabled={busy || disabled} onChange={(event) => setIntro(event.target.value)} /></label> :
         <div className="field field-wide"><span>{en ? "Destination" : "目标条目"}</span><CustomSelect value={destination} disabled={busy || disabled} ariaLabel={en ? "Destination entry" : "目标条目"} onChange={setDestination}
           options={[{ value: "", label: en ? "Choose an entry" : "选择条目" }, ...entries.filter((entry) => entry.id !== document.id && entry.category === document.category).map((entry) => ({ value: entry.qualified_name, label: entry.key }))]} /></div>}
     </div>

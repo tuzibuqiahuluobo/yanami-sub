@@ -73,10 +73,8 @@
   width: 27px;
   height: 27px;
   flex: 0 0 auto;
-  border: 1px solid rgb(255 255 255 / 20%);
   border-radius: 8px;
-  object-fit: cover;
-  box-shadow: 0 1px 5px rgb(0 0 0 / 18%);
+  object-fit: contain;
 }
 
 .titlebar-brand span {

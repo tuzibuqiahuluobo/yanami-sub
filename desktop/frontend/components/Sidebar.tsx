@@ -110,7 +110,6 @@ export function Sidebar({
               {item.route === "settings" && updateAvailable ? (
                 <span
                   className="nav-dot"
-                  title={t.sidebar.updateAvailable}
                   aria-label={t.sidebar.updateAvailable}
                 />
               ) : null}

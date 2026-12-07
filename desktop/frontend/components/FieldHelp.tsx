@@ -1,84 +1,59 @@
 "use client";
 
-import { CircleHelp } from "lucide-react";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { createElement, useId, useLayoutEffect, useRef, useState } from "react";
 import { useLanguage } from "./LanguageProvider";
+import { useSakugaMotion } from "./SakugaControls";
+
+export function Hint({ label, hint }: { label: string; hint: string }) {
+  const animated = useSakugaMotion();
+  return animated ? createElement("sakuga-tooltip", { text: hint, label, className: "sakuga-help" })
+    : <StaticHint label={label} hint={hint} />;
+}
+
+function StaticHint({ label, hint }: { label: string; hint: string }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const tip = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    if (!open || !button.current || !tip.current) return;
+    const anchor = button.current;
+    const bubble = tip.current;
+    const position = () => {
+      const rect = anchor.getBoundingClientRect();
+      bubble.style.visibility = rect.bottom > 0 && rect.top < innerHeight ? "" : "hidden";
+      const top = rect.top - bubble.offsetHeight - 8;
+      bubble.style.top = `${top >= 8 ? top : rect.bottom + 8}px`;
+      bubble.style.left = `${Math.max(8, Math.min(rect.left + (rect.width - bubble.offsetWidth) / 2,
+        innerWidth - bubble.offsetWidth - 8))}px`;
+    };
+    const outside = (event: PointerEvent) => { if (event.target !== anchor) setOpen(false); };
+    bubble.showPopover();
+    position();
+    document.addEventListener("pointerdown", outside);
+    window.addEventListener("scroll", position, true);
+    window.addEventListener("resize", position);
+    return () => {
+      bubble.hidePopover();
+      document.removeEventListener("pointerdown", outside);
+      window.removeEventListener("scroll", position, true);
+      window.removeEventListener("resize", position);
+    };
+  }, [open]);
+  return <span className="sakuga-help static-help">
+    <button ref={button} type="button" aria-label={label} aria-describedby={id}
+      onPointerEnter={event => { if (event.pointerType === "mouse") setOpen(true); }}
+      onPointerLeave={event => { if (event.pointerType === "mouse" && !event.currentTarget.matches(":focus-visible")) setOpen(false); }}
+      onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onClick={() => setOpen(true)}
+      onKeyDown={event => { if (event.key === "Escape" && open) { event.preventDefault(); event.stopPropagation(); setOpen(false); } }}>?</button>
+    <span ref={tip} id={id} role="tooltip" className="static-help-tip" popover="manual">{hint}</span>
+  </span>;
+}
 
 export function FieldHelp({ label, hint }: { label: string; hint: string }) {
   const { language } = useLanguage();
-  const id = useId();
-  const [open, setOpen] = useState(false);
-  const anchorRef = useRef<HTMLSpanElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const tipRef = useRef<HTMLSpanElement>(null);
-
-  useLayoutEffect(() => {
-    if (!open) return;
-    const anchor = anchorRef.current!;
-    const trigger = triggerRef.current!;
-    const tip = tipRef.current!;
-    const close = () => setOpen(false);
-    const position = () => {
-      const rect = trigger.getBoundingClientRect();
-      if (rect.bottom <= 0 || rect.top >= window.innerHeight) {
-        close();
-        return;
-      }
-      const edge = 8;
-      const below = window.innerHeight - rect.bottom;
-      const above = rect.top;
-      const top = below < tip.offsetHeight + edge && above > below
-        ? rect.top - tip.offsetHeight + 1 : rect.bottom - 1;
-      const left = rect.left + rect.width / 2 - tip.offsetWidth / 2;
-      tip.style.top = `${Math.max(edge, top)}px`;
-      tip.style.left = `${Math.max(edge, Math.min(left, window.innerWidth - tip.offsetWidth - edge))}px`;
-    };
-    tip.showPopover?.();
-    position();
-    const outside = (event: PointerEvent) => {
-      if (!anchor.contains(event.target as Node)) close();
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close();
-    };
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("keydown", escape);
-    window.addEventListener("resize", position);
-    window.addEventListener("scroll", position, true);
-    return () => {
-      tip.hidePopover?.();
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("keydown", escape);
-      window.removeEventListener("resize", position);
-      window.removeEventListener("scroll", position, true);
-    };
-  }, [open]);
-
   return <span className="field-with-help">
     <span>{label}</span>
-    <span ref={anchorRef} className="field-help-anchor"
-      onPointerEnter={(event) => { if (event.pointerType === "mouse") setOpen(true); }}
-      onPointerLeave={(event) => {
-        if (event.pointerType === "mouse" && !triggerRef.current?.matches(":focus-visible")) setOpen(false);
-      }}>
-      <button ref={triggerRef} type="button" className="field-help-trigger"
-        aria-label={language === "en" ? `Help: ${label}` : `${label}说明`}
-        aria-describedby={id}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
-        onKeyDown={(event) => {
-          if (open && event.key === "Escape") {
-            event.preventDefault();
-            event.stopPropagation();
-            setOpen(false);
-          }
-        }}
-        onClick={() => setOpen(true)}>
-        <CircleHelp size={15} aria-hidden="true" />
-      </button>
-      <span ref={tipRef} id={id} popover="manual" hidden={!open} role="tooltip" className="field-help-tooltip">
-        {hint}
-      </span>
-    </span>
+    <Hint label={language === "en" ? `Help: ${label}` : `${label}说明`} hint={hint} />
   </span>;
 }

@@ -167,14 +167,6 @@ class SettingsStore:
             # The selected preset is worker-local; shared-route capability
             # preflight would reject a different route. Core checks it pre-ASR.
             return None
-        if request.llm_model == ["conversational-agent"]:
-            try:
-                profile = profile_for_request(request)
-                if profile.native_search:
-                    raise ValueError("Agent 协作不支持模型原生检索，请选择本地检索 / Use local retrieval with Agent cooperation")
-            except ValueError as error:
-                return BridgeError(code="route_unavailable", message=str(error), action="open_settings")
-            return None
         stage_error = self.validate_stage(request.stage, request.llm_model)
         if stage_error is not None:
             return stage_error
@@ -276,7 +268,9 @@ class SettingsStore:
             for endpoint in requirement.endpoints:
                 if not endpoint.native_search_tool:
                     continue
-                if endpoint.backend in {"local_agent", "conversational_agent"}:
+                if endpoint.backend == "conversational_agent":
+                    continue
+                if endpoint.backend == "local_agent":
                     return True
                 try:
                     provider = routes.provider_for_target(endpoint.target_id)
@@ -325,10 +319,9 @@ class SettingsStore:
                 )
             for target_id in targets:
                 target = routes.targets[target_id]
-                if target.backend == "conversational_agent" and llm_model:
-                    # The user's Agent joins later; it is not an installed CLI.
-                    return True
-                if target.backend in {"local_agent", "conversational_agent"}:
+                if target.backend == "conversational_agent":
+                    continue
+                if target.backend == "local_agent":
                     if (
                         routes.target_fact(target_id).provider_tier
                         in self._configured_agent_tiers()
@@ -636,6 +629,8 @@ class SettingsStore:
             agent_tiers = self._configured_agent_tiers()
             allowed_backends = routes.policies[execution.policy_id].allowed_backends
             for target in routes.targets.values():
+                if target.backend == "conversational_agent":
+                    continue
                 fact = routes.target_fact(target.id)
                 provider = routes.provider_for_target(target.id)
                 env_name = (
@@ -643,9 +638,7 @@ class SettingsStore:
                     or _PROVIDER_TIER_ENV_NAMES.get(provider.id, "")
                     or target.enabled_by
                 )
-                if target.backend == "conversational_agent":
-                    available = True  # It waits for a later hand-off, not CLI detection.
-                elif target.backend == "local_agent":
+                if target.backend == "local_agent":
                     available = fact.provider_tier in agent_tiers
                 else:
                     # Providers without a key environment are deliberately
@@ -687,6 +680,7 @@ class SettingsStore:
                     group_id: list(group.target_ids)
                     for group_id, group in routes.model_groups.items()
                     if not group_id.startswith(("target:", "preferred:"))
+                    and all(routes.targets[target_id].backend != "conversational_agent" for target_id in group.target_ids)
                 },
                 task_groups=list(TASK_GROUP_IDS),
                 local_agent_bound=routes.binds_local_agent(),

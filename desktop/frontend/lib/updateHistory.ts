@@ -17,6 +17,70 @@ export interface UpdateHistoryEntry {
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.4",
+    title: { zh: "0.3.4 · 画面字幕提取与知识库界面", en: "0.3.4 · On-screen subtitles and Knowledge UI" },
+    notes: {
+      zh: ["FlowOCR 正式加入工具页，可复用本机环境和模型；本地 Agent 支持一键安装。", "修复知识库搜索框重复描边，恢复条目和修订回退分开显示。"],
+      en: ["FlowOCR ships in Tools and reuses installed runtimes and cached models. Local Agent CLIs support confirmed one-click installation.", "Knowledge search has a single focus outline. Entry restoration is separate from revision rollback."],
+    },
+  },
+  {
+    version: "0.3.4-rc.1.post6",
+    title: { zh: "0.3.4 RC1.6 · 修复 FlowOCR 模型下载", en: "0.3.4 RC1.6 · Fix FlowOCR model downloads" },
+    notes: {
+      zh: ["默认 OCR 模型缺失或损坏时，优先用 FlowOCR 官方模型包补齐，避免 Hugging Face 连接超时中断任务。", "统一 Windows 任务栏和托盘图标，移除标题栏的白边。"],
+      en: ["If default OCR models are missing or damaged, use the official release bundle first instead of blocking on Hugging Face.", "Use the same icon for the Windows taskbar and tray, and remove the title-bar border."],
+    },
+  },
+  {
+    version: "0.3.4-rc.1.post5",
+    title: { zh: "0.3.4 RC1.5 · 安装前自动查找 FlowOCR", en: "0.3.4 RC1.5 · Find FlowOCR before installing" },
+    notes: {
+      zh: ["点击安装 CPU 或 NVIDIA 环境时，先查找并复用兼容的本机环境。只有没找到时才提示确认安装。"],
+      en: ["Installing the CPU or NVIDIA runtime first searches for a compatible local environment. Confirm an install only if none is found."],
+    },
+  },
+  {
+    version: "0.3.4-rc.1.post4",
+    title: { zh: "0.3.4 RC1.4 · 复用 FlowOCR 环境", en: "0.3.4 RC1.4 · Reuse FlowOCR runtimes" },
+    notes: {
+      zh: ["CPU 和 NVIDIA 环境独立校验，兼容的已装环境直接使用，也可手动选择提前准备的环境目录。", "先离线使用资源缓存与预下载的安装包，只有缺少依赖才联网。"],
+      en: ["Validate CPU and NVIDIA runtimes separately. Reuse a compatible installed runtime or choose a preinstalled folder.", "Use the resource cache and predownloaded wheels offline before fetching missing dependencies."],
+    },
+  },
+  {
+    version: "0.3.4-rc.1.post3",
+    title: { zh: "0.3.4 RC1.3 · CLI 一键安装与紧凑控件", en: "0.3.4 RC1.3 · CLI installers and compact controls" },
+    notes: {
+      zh: ["5 个本地 Agent 可确认后一键安装，保留手动命令和登录步骤。", "缩小滑条、勾选框与按钮；移除登录修复、Agent 协作和额度记录面板。"],
+      en: ["All five local Agent CLIs support confirmed installation, with manual commands and sign-in guides.", "More compact sliders, checkboxes and buttons. Removed sign-in repair, Agent cooperation and quota history panels."],
+    },
+  },
+  {
+    version: "0.3.4-rc.1.post2",
+    title: { zh: "0.3.4 RC1.2 · 操作控件与提示修复", en: "0.3.4 RC1.2 · Actions and tooltip fix" },
+    notes: {
+      zh: ["修复点击更新偏好后，上一张卡片盖住帮助提示的问题；常用按钮与提示缩小约 5%。", "接入 Sakuga 主／次按钮、提示音开关、字幕格式单选和成功提示。只有实际保存成功才显示成功勾。"],
+      en: ["Tooltips no longer sit behind a previously focused settings card. Common buttons and help hints are about 5% smaller.", "Adds Sakuga buttons, sound switches, caption format radios, and success toasts. A save check only appears after real success."],
+    },
+  },
+  {
+    version: "0.3.4-rc.1.post1",
+    title: { zh: "0.3.4 RC1.1 · Sakuga 表单与动画开关", en: "0.3.4 RC1.1 · Sakuga form controls" },
+    notes: {
+      zh: ["帮助图标简化为单个问号，关闭动画后立即显示说明。", "常用文本框、滑条和复选框换用 Sakuga 原版组件；保留系统减少动态效果设置。"],
+      en: ["Tooltips use a single question mark and open instantly with animations off.", "Sakuga text inputs, sliders, and checkboxes respect the app and system motion preferences."],
+    },
+  },
+  {
+    version: "0.3.4-rc.1",
+    title: { zh: "0.3.4 RC1.0 · FlowOCR 与工具提示", en: "0.3.4 RC1.0 · FlowOCR and tooltips" },
+    notes: {
+      zh: ["FlowOCR 1.0.1 独立运行，支持将本地视频画面里的文字导出为带时间轴的字幕。", "本地 CLI 的安装和登录指引可按工具查看，CodeBuddy CLI 可确认后一键安装。", "更换透明图标并接入 Sakuga 工具提示。"],
+      en: ["FlowOCR 1.0.1 runs separately to extract timed on-screen subtitles from local videos.", "Each local CLI has an install and sign-in guide, with opt-in installation for CodeBuddy CLI.", "New transparent app icon and Sakuga tooltips."],
+    },
+  },
+  {
     version: "0.3.3",
     title: { zh: "0.3.3 · 修复 FFmpeg 下载与批处理改进", en: "0.3.3 · FFmpeg download fix and batch improvements" },
     notes: {

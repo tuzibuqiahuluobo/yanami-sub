@@ -6,6 +6,7 @@ import { FolderOpen, ArrowRight, Check } from "lucide-react";
 import { desktopApi } from "@/lib/bridge";
 import type { KnowledgeSnapshot, TaskRequest, JobSnapshot, RefinedKnowledgeUpdateReport, RoutingSettings } from "@/lib/types";
 import { useLanguage } from "./LanguageProvider";
+import { SakugaText } from "./SakugaControls";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { CustomSelect } from "./CustomSelect";
 
@@ -90,7 +91,7 @@ export function BilingualKnowledgeImport({ snapshot, tasks, onApplied, routing }
       {(["source_srt", "refined_srt"] as const).map((key) => {
         const title = key === "source_srt" ? (zh ? "原文字幕（日文等）" : "Original subtitles") : (zh ? "人工精修译文（中文等）" : "Refined translation");
         const encodingKey = key === "source_srt" ? "source_encoding" : "refined_encoding";
-        return <div className="field" key={key}><span>{title}</span><div className="knowledge-file-row"><input aria-label={title} value={values[key]} onChange={(event) => update(key, event.target.value)} placeholder=".srt" /><button type="button" className="button button-secondary" aria-label={`${zh ? "选择" : "Choose"} ${title}`} onClick={() => void browse(key)}><FolderOpen size={16} /></button></div>
+        return <div className="field" key={key}><span>{title}</span><div className="knowledge-file-row"><SakugaText aria-label={title} value={values[key]} onChange={(event) => update(key, event.target.value)} placeholder=".srt" /><button type="button" className="button button-secondary" aria-label={`${zh ? "选择" : "Choose"} ${title}`} onClick={() => void browse(key)}><FolderOpen size={16} /></button></div>
           <CustomSelect disabled={busy} ariaLabel={`${title} · ${zh ? "编码" : "encoding"}`} value={values[encodingKey]} onChange={(value) => update(encodingKey, value)} options={["auto", "utf-8-sig", "utf-16", "gb18030", "cp932"].map((value) => ({ value, label: value === "auto" ? (zh ? "自动（UTF-8 / BOM）" : "Auto (UTF-8 / BOM)") : value.toUpperCase() }))} /></div>;
       })}
       <div className="field"><span>{zh ? "目标知识条目" : "Target entry"}</span><CustomSelect disabled={busy} ariaLabel={zh ? "目标知识条目" : "Target entry"} value={values.subject} onChange={(value) => update("subject", value)} options={[{ value: "", label: zh ? "选择已创建的条目" : "Choose an existing entry" }, ...(snapshot?.entries || []).map((entry) => ({ value: entry.qualified_name, label: entry.qualified_name }))]} /></div>
@@ -99,7 +100,7 @@ export function BilingualKnowledgeImport({ snapshot, tasks, onApplied, routing }
       <div className="field field-span-all"><span>{zh ? "继承任务的模型选择" : "Inherit task model selection"}</span><CustomSelect disabled={busy} ariaLabel={zh ? "继承任务的模型选择" : "Inherit task model selection"} value={values.task} onChange={(value) => update("task", value)} options={[{ value: "", label: zh ? "单独选择 API / Agent" : "Select API / Agent independently" }, ...tasks.filter((task) => task.request && task.task_id).map((task) => ({ value: task.task_id!, label: `${task.request?.input.split(/[\\/]/).pop()} · ${task.task_id}` }))]} /></div>
       {!values.task ? <><div className="field"><span>{zh ? "模型来源" : "Model source"}</span><CustomSelect disabled={busy} ariaLabel={zh ? "模型来源" : "Model source"} value={values.llm_source} onChange={(value) => update("llm_source", value)} options={["auto", "api", "agent", "manual"].map((value) => ({ value, label: (zh ? { auto: "自动：API 优先，否则本地 Agent", api: "API 密钥", agent: "本地 Agent", manual: "手动指定模型 ID" } : { auto: "Auto: API, then local Agent", api: "API keys", agent: "Local Agent", manual: "Choose model ID" })[value]! }))} /></div>
         {values.llm_source === "agent" ? <div className="field"><span>Agent</span><CustomSelect disabled={busy} ariaLabel="Agent" value={unsupportedAgent ? "" : values.llm_agent} onChange={(value) => update("llm_agent", value)} options={[{ value: "", label: zh ? "按可用顺序尝试" : "Try available agents in order" }, ...agentTiers.map((value) => ({ value, label: value.replace("LOCAL_", "") }))]} /></div> : null}
-        {values.llm_source === "manual" ? <label className="field"><span>{zh ? "模型 ID / knowledge=模型 ID" : "Model ID / knowledge=model ID"}</span><input value={values.model} onChange={(event) => update("model", event.target.value)} /></label> : null}</> : null}
+        {values.llm_source === "manual" ? <label className="field"><span>{zh ? "模型 ID / knowledge=模型 ID" : "Model ID / knowledge=model ID"}</span><SakugaText label={zh ? "模型 ID" : "Model ID"} value={values.model} onChange={(event) => update("model", event.target.value)} /></label> : null}</> : null}
       <label className="field field-span-all"><span>{zh ? "补充说明（可选）" : "Notes (optional)"}</span><textarea value={values.prompt} onChange={(event) => update("prompt", event.target.value)} /></label>
     </fieldset>
     {unsupportedAgent ? <p role="alert" className="knowledge-error">{zh ? "上次选择的 Agent 不适用于当前核心，请重新选择。不会自动切换到可能收费的 CodeBuddy。" : "The saved Agent is not supported by this core. Choose another; CodeBuddy will not be enabled automatically."}</p> : null}
