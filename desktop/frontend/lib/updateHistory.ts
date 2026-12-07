@@ -17,6 +17,14 @@ export interface UpdateHistoryEntry {
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.4-rc.1.post2",
+    title: { zh: "0.3.4 RC1.2 · 操作控件与提示修复", en: "0.3.4 RC1.2 · Actions and tooltip fix" },
+    notes: {
+      zh: ["修复点击更新偏好后，上一张卡片盖住帮助提示的问题；常用按钮与提示缩小约 5%。", "接入 Sakuga 主／次按钮、提示音开关、字幕格式单选和成功提示。只有实际保存成功才显示成功勾。"],
+      en: ["Tooltips no longer sit behind a previously focused settings card. Common buttons and help hints are about 5% smaller.", "Adds Sakuga buttons, sound switches, caption format radios, and success toasts. A save check only appears after real success."],
+    },
+  },
+  {
     version: "0.3.4-rc.1.post1",
     title: { zh: "0.3.4 RC1.1 · Sakuga 表单与动画开关", en: "0.3.4 RC1.1 · Sakuga form controls" },
     notes: {

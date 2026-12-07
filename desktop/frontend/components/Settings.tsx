@@ -29,7 +29,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { desktopApi } from "@/lib/bridge";
 import { AgentCooperation } from "./AgentCooperation";
 import { AgentConfigDialog } from "./AgentConfigDialog";
-import { SakugaCheck, SakugaRange } from "./SakugaControls";
+import { SakugaButton, SakugaCheck, SakugaRange } from "./SakugaControls";
 import { agentNames, AgentInstallGuide } from "./AgentInstallGuide";
 
 import {
@@ -844,15 +844,15 @@ export function Settings({
 
             <div className="routing-actions">
               <span>{t.settings.routing.configPath}: <code>{routing.config_path}</code></span>
-              <button
-                type="button"
-                className="button button-primary button-compact"
+              <SakugaButton
+                compact
                 disabled={routingBusy || !routingDraft.preset || !routingDraft.execution_policy}
-                onClick={async () => {
+                onClick={async done => {
                   setRoutingBusy(true);
                   setRoutingError("");
                   try {
                     await onSaveRouting(routingDraft);
+                    done();
                     showSuccess(t.toast.saved, "routing-settings-saved");
                   } catch (error) {
                     setRoutingError(error instanceof Error ? error.message : t.settings.routing.saveFailed);
@@ -862,7 +862,7 @@ export function Settings({
                 }}
               >
                 {routingBusy ? t.settings.routing.saving : t.settings.routing.save}
-              </button>
+              </SakugaButton>
             </div>
             {routingError ? <p className="routing-error" role="alert">{routingError}</p> : null}
 

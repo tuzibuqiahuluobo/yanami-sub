@@ -21,22 +21,22 @@ function StaticHint({ label, hint }: { label: string; hint: string }) {
     const bubble = tip.current;
     const position = () => {
       const rect = anchor.getBoundingClientRect();
+      bubble.style.visibility = rect.bottom > 0 && rect.top < innerHeight ? "" : "hidden";
       const top = rect.top - bubble.offsetHeight - 8;
       bubble.style.top = `${top >= 8 ? top : rect.bottom + 8}px`;
       bubble.style.left = `${Math.max(8, Math.min(rect.left + (rect.width - bubble.offsetWidth) / 2,
         innerWidth - bubble.offsetWidth - 8))}px`;
     };
     const outside = (event: PointerEvent) => { if (event.target !== anchor) setOpen(false); };
-    const close = () => setOpen(false);
     bubble.showPopover();
     position();
     document.addEventListener("pointerdown", outside);
-    window.addEventListener("scroll", close, true);
+    window.addEventListener("scroll", position, true);
     window.addEventListener("resize", position);
     return () => {
       bubble.hidePopover();
       document.removeEventListener("pointerdown", outside);
-      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("scroll", position, true);
       window.removeEventListener("resize", position);
     };
   }, [open]);

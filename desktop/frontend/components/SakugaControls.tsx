@@ -4,7 +4,8 @@ import { createContext, createElement, useContext, useLayoutEffect, useRef, useS
 import { subscribePreferences, uiValue } from "@/lib/preferences";
 
 const animations = createContext(false);
-const components = ["sakuga-tooltip", "sakuga-input", "sakuga-slider", "sakuga-checkbox"];
+const components = ["sakuga-tooltip", "sakuga-input", "sakuga-slider", "sakuga-checkbox",
+  "sakuga-button", "sakuga-toggle", "sakuga-radio", "sakuga-toast"];
 const reduced = "(prefers-reduced-motion: reduce)";
 
 function subscribe(callback: () => void) {
@@ -89,4 +90,59 @@ export function SakugaCheck({ checked, onChecked, children, disabled, className 
   }, children);
   return <label className={`sakuga-check-static ${className}`}><input type="checkbox" name={name} checked={checked} disabled={disabled}
     onChange={event => onChecked(event.currentTarget.checked)} />{children}</label>;
+}
+
+type ActionButton = HTMLElement & { done: () => void };
+
+export function SakugaButton({ variant = "primary", compact, type = "button", disabled, busy, onClick, children, className = "" }: {
+  variant?: "primary" | "secondary"; compact?: boolean; type?: "button" | "submit";
+  disabled?: boolean; busy?: boolean; className?: string; children: ReactNode;
+  onClick?: (done: () => void) => void;
+}) {
+  const animated = useSakugaMotion();
+  const classes = `${compact ? " button-compact" : ""} ${className}`;
+  if (!animated) return <button type={type} className={`button button-${variant}${classes}`} aria-busy={busy}
+    disabled={disabled} onClick={() => onClick?.(() => {})}>{children}</button>;
+  return createElement("sakuga-button", {
+    variant, type, disabled: Boolean(disabled), className: `sakuga-action${classes}`, "aria-busy": busy,
+    onClick: (event: React.MouseEvent<ActionButton>) => {
+      if (disabled) return;
+      const button = event.currentTarget;
+      onClick?.(() => { if (variant === "primary" && button.isConnected) button.done(); });
+    },
+  }, <span className="sakuga-action-label">{children}</span>);
+}
+
+export function SakugaToggle({ label, checked, disabled = false, onChecked }: {
+  label: string; checked: boolean; disabled?: boolean; onChecked: (checked: boolean) => void;
+}) {
+  const animated = useSakugaMotion();
+  if (animated) return createElement("sakuga-toggle", {
+    className: "sakuga-switch", label, checked, disabled,
+    onchange: (event: Event) => onChecked((event.currentTarget as HTMLElement & { checked: boolean }).checked),
+  });
+  return <label className="sound-switch">
+    <input type="checkbox" role="switch" aria-label={label} checked={checked} disabled={disabled}
+      onChange={event => onChecked(event.currentTarget.checked)} />
+    <span className="sound-switch-track" aria-hidden="true" />
+  </label>;
+}
+
+export function SakugaRadio({ label, options, value, onValue, disabled = false }: {
+  label: string; options: { value: string; label: string }[]; value: string; onValue: (value: string) => void; disabled?: boolean;
+}) {
+  const animated = useSakugaMotion();
+  const element = useRef<InputControl>(null);
+  const optionsKey = JSON.stringify([label, options]);
+  useLayoutEffect(() => {
+    if (element.current && element.current.value !== value) element.current.value = value;
+  }, [animated, optionsKey, value]);
+  if (animated) return createElement("sakuga-radio", {
+    key: optionsKey, ref: element, label, disabled, className: "sakuga-options",
+    onchange: (event: Event) => onValue((event.currentTarget as InputControl).value),
+  }, options.map(option => <option key={option.value} value={option.value}>{option.label}</option>));
+  return <select aria-label={label} className="sakuga-options-static" value={value} disabled={disabled}
+    onChange={event => onValue(event.currentTarget.value)}>
+    {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+  </select>;
 }

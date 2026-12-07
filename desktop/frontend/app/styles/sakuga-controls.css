@@ -1,5 +1,5 @@
-/* Sakuga layout and theme belong here; the four upstream scripts stay unchanged. */
-.sakuga-text, .sakuga-check, .sakuga-range {
+/* App layout and theme belong here. Keep every upstream script unchanged. */
+.sakuga-text, .sakuga-check, .sakuga-range, .sakuga-options, .sakuga-toast {
   --sk-card: var(--panel);
   --sk-ink: var(--text-secondary);
   --sk-dim: var(--muted);
@@ -37,5 +37,83 @@
 .sakuga-check-static > input[type="checkbox"] { flex: none; width: 23px; height: 23px; accent-color: var(--accent); }
 .url-row > .sakuga-text, .knowledge-file-row > .sakuga-text, .flowocr-file-row > .sakuga-text { flex: 1; }
 .secret-input > .sakuga-text::part(input) { padding-inline-end: 38px; }
+
+.sakuga-action, .sakuga-action.button-compact {
+  display: inline-flex;
+  min-height: 0;
+  max-width: 100%;
+  padding: 0;
+  --action-size: .95;
+  --action-height: 40px;
+  --action-padding: 18px;
+  --action-font: .9333rem;
+  --sk-r: 999px;
+  --sk-bw: 1px;
+  --sk-card: var(--accent);
+  --sk-ink: var(--accent-contrast);
+  --sk-acc: var(--accent-contrast);
+  --sk-btn-line: transparent;
+  --sk-btn-sh: 0 2px 8px rgb(26 26 30 / 18%);
+}
+.sakuga-action[variant="secondary"] {
+  --sk-card: var(--panel);
+  --sk-ink: var(--text);
+  --sk-alt-line: var(--border);
+  --sk-alt-sh: none;
+}
+.sakuga-action.button-compact {
+  --action-height: 34px;
+  --action-padding: 14px;
+  --action-font: .8667rem;
+}
+.sakuga-action::part(button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: calc(var(--action-height) * var(--action-size));
+  padding: 0 calc(var(--action-padding) * var(--action-size));
+  max-width: 100%;
+  font: 600 calc(var(--action-font) * var(--action-size))/1.35 var(--font-sans, system-ui);
+  letter-spacing: normal;
+}
+.sakuga-action::part(button):focus-visible,
+.sakuga-switch::part(switch):focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+.sakuga-action[variant="secondary"]::part(button):hover:not(:disabled) { background: var(--panel-subtle); }
+.sakuga-action-label { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.sakuga-action-label svg { flex: none; }
+.task-footer .sakuga-action { flex: none; }
+
+.sakuga-switch {
+  display: inline-grid;
+  place-items: center;
+  width: 49px;
+  height: 34px;
+  margin: 0;
+  flex: none;
+}
+.sakuga-switch::part(switch) { zoom: .44; }
+.sakuga-options::part(group) { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.sakuga-options::part(option) { min-height: 40px; gap: 5px; }
+.sakuga-options::part(dot) { zoom: .65; }
+.sakuga-options-static { color: var(--text); }
+
+.sakuga-toast {
+  display: block;
+  width: 100%;
+  height: auto;
+  --sk-pri: var(--success);
+  --sk-on-pri: #fff;
+  --sk-sh: var(--shadow-float);
+  --sk-ink: var(--text);
+}
+.sakuga-toast::part(toast) {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 54px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font: 650 .8667rem/1.4 var(--font-sans, system-ui);
+}
+.sakuga-toast::part(close) { pointer-events: auto; color: var(--text); }
 :root[data-motion="off"] canvas.sakuga-fx { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { canvas.sakuga-fx { visibility: hidden; } }

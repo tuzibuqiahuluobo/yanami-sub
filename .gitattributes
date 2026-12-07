@@ -2,4 +2,8 @@ desktop/frontend/public/tooltip.js -text
 desktop/frontend/public/input.js -text
 desktop/frontend/public/slider.js -text
 desktop/frontend/public/checkbox.js -text
+desktop/frontend/public/button.js -text
+desktop/frontend/public/toggle.js -text
+desktop/frontend/public/radio.js -text
+desktop/frontend/public/toast.js -text
 desktop/frontend/public/sakuga-tooltip-LICENSE.txt -text

@@ -28,5 +28,5 @@ Yanami Sub 与随附的 FineSub v0.7.3 代码遵循
 采用 MIT 许可证，许可证原文保存在该 wheel 内的 `socksio-1.0.0.dist-info/LICENSE`。
 分发二进制或源码时，应同时保留 GPL、该目录的 CC BY-SA 声明以及本文件中的来源与作者归属。
 
-- [Sakuga VFX](https://github.com/finktheartist/sakuga-vfx/tree/58e1fae697fde98957d4bdad21e9ae8184bed7bf)，finktheartist，MIT。`tooltip.js`、`input.js`、`slider.js` 和 `checkbox.js` 均为未修改的原版，[许可证原文](desktop/frontend/public/sakuga-tooltip-LICENSE.txt)随文件分发。
+- [Sakuga VFX](https://github.com/finktheartist/sakuga-vfx/tree/58e1fae697fde98957d4bdad21e9ae8184bed7bf)，finktheartist，MIT。`tooltip.js`、`input.js`、`slider.js`、`checkbox.js`、`button.js`、`toggle.js`、`radio.js` 和 `toast.js` 均为未修改的原版，[许可证原文](desktop/frontend/public/sakuga-tooltip-LICENSE.txt)随文件分发。
 - [FlowOCR v1.0.1](https://github.com/caca2331/FlowOCR/releases/tag/v1.0.1)，caca2331，GPL-3.0-or-later。未随 Yanami Sub 安装器分发；用户确认后安装上游发布包，单独执行其 CLI。
