@@ -6,7 +6,7 @@ Yanami Sub 是 [FineSub](https://github.com/caca2331/finesub) 的衍生 Windows 
 
 - 上游仓库：<https://github.com/caca2331/finesub>
 - 初始桌面端迁移锚点：<https://github.com/caca2331/finesub/tree/0.5.0pre/desktop>
-- 0.3.x 固定字幕核心：<https://github.com/caca2331/finesub/tree/7123055da0cd6e037d8e37feb53b82f9e428c5cb>（v0.7.0）
+- 当前固定字幕核心：<https://github.com/caca2331/finesub/tree/889cb7e1908680f2ecab58af7306935159aa581e>（v0.7.3）
 - 下游仓库：<https://github.com/tuzibuqiahuluobo/yanami-sub>
 
 ## 作者与维护
@@ -19,7 +19,7 @@ Git 历史保留各项修改的具体作者信息。
 
 ## 许可证
 
-Yanami Sub 与随附的 FineSub v0.7.0 代码遵循
+Yanami Sub 与随附的 FineSub v0.7.3 代码遵循
 [GNU General Public License v3.0 or later](LICENSE)，SPDX 标识为 `GPL-3.0-or-later`。
 
 随 FineSub 核心分发的 `src/finesub/llm/prompt_templates/` 明文模板采用
@@ -27,3 +27,6 @@ Yanami Sub 与随附的 FineSub v0.7.0 代码遵循
 用于 SOCKS 代理模型下载的 `desktop/resources/wheels/socksio-1.0.0-py3-none-any.whl`
 采用 MIT 许可证，许可证原文保存在该 wheel 内的 `socksio-1.0.0.dist-info/LICENSE`。
 分发二进制或源码时，应同时保留 GPL、该目录的 CC BY-SA 声明以及本文件中的来源与作者归属。
+
+- [Sakuga Tooltip](https://github.com/finktheartist/sakuga-vfx/tree/58e1fae697fde98957d4bdad21e9ae8184bed7bf/tooltip)，finktheartist，MIT。`tooltip.js` 未修改，[许可证原文](desktop/frontend/public/sakuga-tooltip-LICENSE.txt)随文件分发。
+- [FlowOCR v1.0.1](https://github.com/caca2331/FlowOCR/releases/tag/v1.0.1)，caca2331，GPL-3.0-or-later。未随 Yanami Sub 安装器分发；用户确认后安装上游发布包，单独执行其 CLI。

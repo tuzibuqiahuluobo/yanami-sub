@@ -17,6 +17,14 @@ export interface UpdateHistoryEntry {
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.4-rc.1",
+    title: { zh: "0.3.4 RC1.0 · FlowOCR 与工具提示", en: "0.3.4 RC1.0 · FlowOCR and tooltips" },
+    notes: {
+      zh: ["FlowOCR 1.0.1 独立运行，支持将本地视频画面里的文字导出为带时间轴的字幕。", "本地 CLI 的安装和登录指引可按工具查看，CodeBuddy CLI 可确认后一键安装。", "更换透明图标并接入 Sakuga 工具提示。"],
+      en: ["FlowOCR 1.0.1 runs separately to extract timed on-screen subtitles from local videos.", "Each local CLI has an install and sign-in guide, with opt-in installation for CodeBuddy CLI.", "New transparent app icon and Sakuga tooltips."],
+    },
+  },
+  {
     version: "0.3.3",
     title: { zh: "0.3.3 · 修复 FFmpeg 下载与批处理改进", en: "0.3.3 · FFmpeg download fix and batch improvements" },
     notes: {

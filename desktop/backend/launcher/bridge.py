@@ -162,6 +162,10 @@ class DesktopBridge:
         startup_agent_statuses: list | None = None,
     ) -> None:
         self.jobs = jobs
+        self._codebuddy_install_lock = threading.Lock()
+        from desktop.backend.worker.flowocr_tool import FlowOcrTool
+
+        self.flowocr = FlowOcrTool(resources)
         self.batches = batches
         self.resources = resources
         self.resource_installs = resource_installs
@@ -362,6 +366,31 @@ class DesktopBridge:
                                  {"action": action, "game": item, "row": item}, timeout=120)
 
         return self._guard(run)
+
+    def flowocr_status(self, backend: str = "cpu") -> dict[str, Any]:
+        return self._guard(lambda: self.flowocr.status(backend))
+
+    def install_flowocr(self, backend: str, confirmed: bool = False) -> dict[str, Any]:
+        if confirmed is not True:
+            return _failure(BridgeError(code="invalid_request", message="请先确认安装独立环境 / Confirm installation first."))
+        return self._guard(lambda: self.flowocr.install(backend))
+
+    def run_flowocr(self, backend: str, action: str, subcommand: str, values: dict, trusted: bool = False) -> dict[str, Any]:
+        return self._guard(lambda: self.flowocr.run(backend, action, subcommand, values, trusted))
+
+    def cancel_flowocr(self) -> dict[str, Any]:
+        return self._guard(self.flowocr.cancel)
+
+    def open_flowocr_result(self, identifier: str, relative: str = "") -> dict[str, Any]:
+        def open_result():
+            output = self.flowocr.output(identifier, relative)
+            if output.is_file() and output.suffix.lower() in {".srt", ".ass", ".mp4"} and os.name == "nt":
+                os.startfile(str(output))
+            else:
+                self.output_opener(output)
+            return {"path": str(output)}
+
+        return self._guard(open_result)
 
     def select_batch_files(self) -> dict[str, Any]:
         if self.batch_file_selector is None:
@@ -1382,6 +1411,21 @@ class DesktopBridge:
             return {"path": command[-1]}
 
         return self._guard(open_cli)
+
+    def install_codebuddy_cli(self, confirmed: bool = False) -> dict[str, Any]:
+        def install() -> dict[str, bool]:
+            from desktop.backend.settings.local_agents import install_codebuddy_cli
+
+            if confirmed is not True:
+                raise ValueError("请先确认安装 CodeBuddy CLI / Confirm CodeBuddy CLI installation first.")
+            if not self._codebuddy_install_lock.acquire(blocking=False):
+                raise ValueError("CodeBuddy CLI 正在安装 / CodeBuddy CLI installation is in progress.")
+            try:
+                return install_codebuddy_cli(self.settings.user_data)
+            finally:
+                self._codebuddy_install_lock.release()
+
+        return self._guard(install)
 
     def open_codex_login(self) -> dict[str, Any]:
         def open_cli() -> dict[str, bool]:

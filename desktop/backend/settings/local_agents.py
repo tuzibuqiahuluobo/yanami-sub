@@ -147,6 +147,28 @@ def _node(environ: Mapping[str, str]) -> Path | None:
     return _native_command("node", environ)
 
 
+def install_codebuddy_cli(cwd: Path) -> dict[str, bool]:
+    """Install only the official CLI, using npm's JS entry (never a shell shim)."""
+    refresh_windows_path()
+    node = _node(os.environ)
+    npm = node.parent / "node_modules" / "npm" / "bin" / "npm-cli.js" if node else None
+    if not node or not npm or not npm.is_file():
+        raise ValueError("找不到 Node.js 和 npm。请先安装 Node.js 18.20 或更新版本，再重启应用。 / Install Node.js 18.20+ with npm, then restart the app.")
+    try:
+        result = subprocess.run(
+            [str(node), str(npm), "install", "-g", "@tencent-ai/codebuddy-code",
+             "--registry=https://registry.npmjs.org/", "--no-audit", "--no-fund"],
+            cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL, timeout=300,
+            creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise ValueError("CodeBuddy CLI 安装未完成。请检查网络，再试一次或复制命令到 PowerShell。 / Installation did not finish. Check your network or run the command manually.") from error
+    if result.returncode:
+        raise ValueError(f"npm 安装失败（退出码 {result.returncode}）。请在 PowerShell 运行安装命令查看详情。 / npm installation failed. Run the command in PowerShell to see details.")
+    return {"installed": True}
+
+
 def _path_directories(environ: Mapping[str, str]) -> list[Path]:
     return list(_split_path(environ.get("PATH", "")))
 
@@ -444,7 +466,9 @@ def discover_local_agent_commands(
         if codebuddy is not None:
             commands["LOCAL_CODEBUDDY"] = (str(codebuddy),)
         elif node is not None:
-            entry = _npm_entry(path_directories, ("@tencent-ai", "codebuddy-code"), ("bin", "codebuddy"))
+            npm_home = Path(target["APPDATA"]) / "npm" if target.get("APPDATA") else None
+            entry = _npm_entry([*path_directories, *([npm_home] if npm_home else [])],
+                               ("@tencent-ai", "codebuddy-code"), ("bin", "codebuddy"))
             if entry is not None:
                 try:
                     _, commands["LOCAL_CODEBUDDY"] = validated_agent_path("LOCAL_CODEBUDDY", str(entry), target)

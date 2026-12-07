@@ -29,6 +29,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { desktopApi } from "@/lib/bridge";
 import { AgentCooperation } from "./AgentCooperation";
 import { AgentConfigDialog } from "./AgentConfigDialog";
+import { agentNames, AgentInstallGuide } from "./AgentInstallGuide";
 
 import {
   isStale,
@@ -911,19 +912,19 @@ export function Settings({
               <div id="agent-path-list" className="agent-path-list">
               <p className="field-help" id="agent-path-selection-hint">{language === "en" ? "Select a supported CLI file or its installation folder, then save. Only your selected CLI is checked; no other drives are scanned." : "选择受支持的 CLI 文件或安装目录后保存。仅检查选定的 CLI，不扫描其他磁盘。"}</p>
               {agentStatuses?.some((agent) => agent.detected_path) ? <p className="field-help">{t.settings.routing.detectedPathHint}</p> : null}
-              {agentTiers.map((tier) => <AgentConfigDialog name={tier.replace(/^LOCAL_/, "")} key={tier}
+              {agentTiers.map((tier) => <AgentConfigDialog name={agentNames[tier] ?? tier} key={tier}
               status={(() => { const agent = agentStatuses?.find((item) => item.provider_tier === tier); return agent ? <span className={`resource-label is-${agent.status === "ready" ? "ready" : agent.status === "missing" ? "neutral" : "failed"}`}>{agent.status === "ready" ? (language === "en" ? "CLI ready" : "CLI 就绪") : t.settings.routing.agentStatus[agent.status]}</span> : <span className="field-help">{language === "en" ? "Not checked" : "未检测"}</span>; })()}
               detail={agentStatuses?.find((agent) => agent.provider_tier === tier)?.version}
               onDismiss={() => {
                 setAgentPaths((current) => ({ ...current, [tier]: savedAgentPaths.current[tier] ?? "" }));
                 if (tier === "LOCAL_CODEX") setRoutingDraft((current) => ({ ...current, local_agent_service_tier: routing.local_agent_service_tier }));
               }}><div className="agent-path-card">
+                <AgentInstallGuide tier={tier} onInstalled={probeAgents} />
                 <label className="field">
-                  <span>{tier.replace(/^LOCAL_/, "")}</span>
+                  <span>{language === "en" ? "CLI installation path" : "CLI 安装路径"}</span>
                   <input
                     value={agentPaths[tier] ?? ""}
                     readOnly
-                    title={agentPaths[tier] ?? ""}
                     aria-describedby="agent-path-selection-hint"
                     placeholder={language === "en" ? "Select a CLI file or installation folder below" : "点击下方按钮选择 CLI 文件或安装目录"}
                     spellCheck={false}

@@ -20,7 +20,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 
 import { DownloadProgress } from "@/components/DownloadProgress";
-import { FieldHelp } from "./FieldHelp";
+import { FieldHelp, Hint } from "./FieldHelp";
 import { RESOURCE_SIZES } from "@/lib/resourceCatalog";
 import { isUsable, unresolvedDependency } from "@/lib/resources";
 import type {
@@ -547,7 +547,6 @@ export function ResourceManager({
                   <span
                     className={`resource-label ${state}`}
                     key={resource.id}
-                    title={resource.detail}
                   >
                     {missing ? (
                       blocking ? (
@@ -559,6 +558,7 @@ export function ResourceManager({
                       <Check size={12} />
                     )}
                     {getResourceInfo(resource.id, t).title}
+                    {resource.detail && <Hint label={language === "en" ? "Resource details" : "组件详情"} hint={resource.detail} />}
                   </span>
                 );
               })}
@@ -571,12 +571,12 @@ export function ResourceManager({
                     <small>
                       {(t.resources.diagnostics.paths as Record<string, string>)[key] ?? key}
                     </small>
-                    <code title={path}>{path}</code>
+                    <code>{path}</code>
                   </span>
                 ))}
                 <span>
                   <small>{t.resources.diagnostics.python}</small>
-                  <code title={diagnostics.python_executable}>
+                  <code>
                     {diagnostics.python_executable}
                   </code>
                 </span>
@@ -589,13 +589,13 @@ export function ResourceManager({
                   <>
                     <span>
                       <small>{t.resources.diagnostics.modelsInUse}</small>
-                      <code title={diagnostics.model_locations?.hf_home}>
+                      <code>
                         {diagnostics.model_locations?.hf_home}
                       </code>
                     </span>
                     <span>
                       <small>{t.resources.diagnostics.separatorInUse}</small>
-                      <code title={diagnostics.model_locations?.separator}>
+                      <code>
                         {diagnostics.model_locations?.separator}
                       </code>
                     </span>
@@ -608,7 +608,7 @@ export function ResourceManager({
                       : t.resources.diagnostics.pythonAuto}
                   </small>
                   {interpreter?.found ? (
-                    <code title={interpreter.found}>
+                    <code>
                       {interpreter.found}
                       {interpreter.version ? ` · ${interpreter.version}` : ""}
                     </code>
@@ -668,7 +668,7 @@ export function ResourceManager({
               </span>
             </div>
             <p>{t.resources.storage.description}</p>
-            <code title={storage.big_data}>{storage.big_data || "—"}</code>
+            <code>{storage.big_data || "—"}</code>
           </div>
         </div>
         <div className="storage-actions">
@@ -823,14 +823,6 @@ export function ResourceManager({
                     className={`button ${ready ? "button-secondary" : "button-primary"
                       }`}
                     disabled={blockedBy !== "" || submitting}
-                    title={
-                      blockedBy
-                        ? t.resources.blockedBy.replace(
-                          "{resource}",
-                          getResourceInfo(blockedBy, t).title || blockedBy,
-                        )
-                        : undefined
-                    }
                     onClick={() => handleInstallClick(resource.id)}
                   >
                     {ready ? (
@@ -856,6 +848,8 @@ export function ResourceManager({
                                 ? t.resources.actions.checkAndInstall
                               : t.resources.actions.downloadAndInstall}
                   </button>
+                  {blockedBy && <Hint label={language === "en" ? "Required resource" : "所需组件"}
+                    hint={t.resources.blockedBy.replace("{resource}", getResourceInfo(blockedBy, t).title || blockedBy)} />}
                 </div>
                 {install && !submitting ? (
                   <div className="resource-install-detail">
@@ -923,10 +917,10 @@ export function ResourceManager({
                       </div>
                     ) : null}
                     <div className="resource-paths">
-                      <span title={install.cache_path}>
+                      <span>
                         {t.resources.paths.cachePath}：{install.cache_path}
                       </span>
-                      <span title={install.install_path}>
+                      <span>
                         {t.resources.paths.installPath}：{install.install_path}
                       </span>
                     </div>
@@ -1016,7 +1010,7 @@ export function ResourceManager({
                           pythonPreflight?.version || "3.12",
                         )}
                       </p>
-                      <code className="python-preflight-path" title={pythonFound}>
+                      <code className="python-preflight-path">
                         {pythonFound}
                       </code>
                     </>

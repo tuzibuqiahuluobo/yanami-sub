@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -16,6 +17,25 @@ from desktop.backend.settings.local_agents import (
     validated_agent_path,
     workbuddy_desktop_path,
 )
+
+
+def test_codebuddy_install_uses_only_trusted_npm_entry(tmp_path, monkeypatch):
+    node = tmp_path / "node.exe"
+    entry = tmp_path / "node_modules/npm/bin/npm-cli.js"
+    entry.parent.mkdir(parents=True)
+    entry.touch()
+    monkeypatch.setattr(local_agents, "_node", lambda env: node)
+    monkeypatch.setattr(local_agents, "refresh_windows_path", lambda: None)
+    calls = []
+
+    def run(args, **kwargs):
+        calls.append((args, kwargs))
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(local_agents.subprocess, "run", run)
+    assert local_agents.install_codebuddy_cli(tmp_path) == {"installed": True}
+    assert calls[0][0][:5] == [str(node), str(entry), "install", "-g", "@tencent-ai/codebuddy-code"]
+    assert not calls[0][1].get("shell")
 
 
 def test_discovery_supports_native_npm_and_dsh_source_installs(

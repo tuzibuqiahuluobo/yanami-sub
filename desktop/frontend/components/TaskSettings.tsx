@@ -15,7 +15,7 @@ import type {
 } from "@/lib/types";
 
 import { CustomSelect } from "./CustomSelect";
-import { FieldHelp } from "./FieldHelp";
+import { FieldHelp, Hint } from "./FieldHelp";
 import { SpeakerSettings } from "./SpeakerSettings";
 import { useLanguage } from "./LanguageProvider";
 
@@ -753,13 +753,7 @@ export function TaskSettings({
                     onChange({ llm_model: event.target.value.split(/\r?\n/) })
                   }
                 />
-                <small
-                  className="field-help"
-                  title={[
-                    ...Object.keys(routing?.model_groups ?? {}),
-                    ...(routing?.targets ?? []).map((target) => target.id),
-                  ].join(", ")}
-                >
+                <small className="field-help field-with-help">
                   {t.newTask.settings.modelOverridesHint.replace(
                     "{count}",
                     String(
@@ -767,6 +761,9 @@ export function TaskSettings({
                         (routing?.targets.length ?? 0),
                     ),
                   )}
+                  {routing && <Hint label={language === "en" ? "Model IDs" : "模型完整 ID"} hint={[
+                    ...Object.keys(routing.model_groups), ...routing.targets.map((target) => target.id),
+                  ].join(", ")} />}
                 </small>
               </label>
               <div className="field">

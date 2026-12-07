@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight, FileScan, ShieldCheck } from "lucide-react";
 
 import { invalidOutputName, summarizeTaskError } from "@/lib/formatters";
 import { blockingResources } from "@/lib/resources";
@@ -13,6 +13,7 @@ import { EnvironmentPanel } from "./EnvironmentPanel";
 import { TaskSettings } from "./TaskSettings";
 import { LinkDownloadOptions } from "./LinkDownloadOptions";
 import { useLanguage } from "./LanguageProvider";
+import { Hint } from "./FieldHelp";
 
 
 interface NewTaskProps {
@@ -31,6 +32,7 @@ interface NewTaskProps {
   onOpenResources: () => void;
   onOpenSettings: (target: ApiProvider | "agents" | "routing") => void;
   onStart: () => void;
+  onOpenFlowOcr: (path: string) => void;
 }
 
 
@@ -47,6 +49,7 @@ export function NewTask({
   onOpenResources,
   onOpenSettings,
   onStart,
+  onOpenFlowOcr,
 }: NewTaskProps) {
   const { t, language } = useLanguage();
   const hasFile = Boolean(state.task.selectedFile);
@@ -116,6 +119,13 @@ export function NewTask({
             onSelect={onSelectFile}
             onDropPath={onDropPath}
           />
+          {/\.(mp4|mkv|mov|webm|avi|m4v|ts|flv|mpg|mpeg|wmv|m2ts)$/i.test(state.task.selectedFile || "") &&
+            !/^https?:\/\//i.test(state.task.selectedFile || "") && <div className="flowocr-task-link">
+              <button type="button" className="button button-secondary button-compact" disabled={busy}
+                onClick={() => onOpenFlowOcr(state.task.selectedFile ?? "")}><FileScan size={16} aria-hidden="true" />
+                {language === "en" ? "Recognize on-screen subtitles" : "提取画面字幕 · FlowOCR"}</button>
+              <span className="field-help">{language === "en" ? "For text already displayed in the video." : "适用于已经显示在画面里的字幕。"}</span>
+            </div>}
 
           {state.task.selectedFile && /^https?:\/\//i.test(state.task.selectedFile)
             && state.task.request.download_video_source && !reusePinned ? <LinkDownloadOptions
@@ -169,9 +179,10 @@ export function NewTask({
 
           {state.task.error ? (
             <div className="error-banner" role="alert">
-              <strong title={state.task.error.message}>
+              <strong>
                 {summarizeTaskError(state.task.error.message)}
               </strong>
+              <Hint label={language === "en" ? "Error details" : "错误详情"} hint={state.task.error.message} />
               {state.task.error.code === "api_key_required" ? (
                 <button type="button" className="text-button" onClick={() => onOpenSettings("gemini_free")}>{t.newTask.openKeyField}</button>
               ) : state.task.error.action === "open_agents" ? (

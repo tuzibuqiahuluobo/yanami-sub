@@ -63,6 +63,11 @@ PUBLIC_BRIDGE_METHODS = (
     "inspect_link_media",
     "save_link_subtitle",
     "core_tool",
+    "flowocr_status",
+    "install_flowocr",
+    "run_flowocr",
+    "cancel_flowocr",
+    "open_flowocr_result",
     "select_batch_files",
     "import_batch_manifest",
     "export_batch_manifest",
@@ -117,6 +122,7 @@ PUBLIC_BRIDGE_METHODS = (
     "probe_local_agents",
     "open_workbuddy_login",
     "open_codebuddy_login",
+    "install_codebuddy_cli",
     "open_codex_login",
     "get_dsh_path",
     "set_dsh_path",
@@ -1025,6 +1031,7 @@ def create_application(
         # pause and wait before the launcher disappears, or Windows leaves the
         # child downloading/model-loading with no interface able to stop it.
         resources.install_manager.shutdown()
+        bridge.flowocr.cancel()
         # Quitting means quitting. The worker is its own process group, so
         # without this it outlived the window: still holding the GPU, still
         # writing into the tasks tree, still committing to the knowledge git,

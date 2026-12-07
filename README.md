@@ -1,10 +1,12 @@
-# Yanami Sub
+<p align="center"><img src="desktop/frontend/public/icon.png" alt="Yanami Sub 应用图标" width="96" height="96"></p>
+
+<h1 align="center">Yanami Sub</h1>
 
 基于 [FineSub](https://github.com/caca2331/finesub) 的 Windows 桌面字幕工作台，提供单任务、批处理、本地 Agent / API 路由、知识库、资源管理和应用内更新。
 
-当前正式版：**0.3.3**，使用 [FineSub v0.7.3](https://github.com/caca2331/finesub/releases/tag/v0.7.3)。修复应用管理的 FFmpeg 首次下载失败，并合入 0.3.3 系列预览中的混合转写、批处理修复与性能改进。0.3.2 正式版和 0.3.3 RC 系列可直接升级。[0.3.3 更新说明](docs/release-notes-v0.3.3.md) · [桌面性能检查](desktop/docs/performance-072.md)
+**[下载正式版 0.3.3](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.3)** · **[下载预览版 0.3.4 RC1.0](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.4-rc.1)**
 
-0.3.2 新增结构化反馈、清理后可用的产物诊断、说明气泡和控件动效，并重新整理反馈附件区。[查看 0.3.2 更新公告](docs/release-notes-v0.3.2.md)
+正式版使用 [FineSub v0.7.3](https://github.com/caca2331/finesub/releases/tag/v0.7.3)。OCR、透明新图标和 CLI 安装指引先在预览版提供。[正式版更新说明](docs/release-notes-v0.3.3.md) · [预览版更新说明](docs/release-notes-v0.3.4-rc.1.md)
 
 ## 安装与开始
 
@@ -24,7 +26,7 @@ URL 下载还需要 yt-dlp。首次准备运行环境、模型、URL 下载和�
 | --- | --- | --- |
 | Whisper（默认） | 本地分离、识别、稳定化 | 不把音频交给云端识别服务；GPU 推荐，部分计算可回退 CPU |
 | 本地 MOSS | 本地一体转写与说话人标注 | NVIDIA RTX 30 系列或更新，至少 8 GB 显存；首用额外下载约 1.7 GB 模型并编译内核 |
-| 混合转写（0.3.3 预览版） | MAI2、Scribe 或 Gemini 3.5 Transcribe 生成文字与时间轴，本地 MOSS 标记说话人 | 同时需要所选云端凭据和可运行本地 MOSS 的 NVIDIA 显卡 |
+| 混合转写 | MAI2、Scribe 或 Gemini 3.5 Transcribe 生成文字与时间轴，本地 MOSS 标记说话人 | 同时需要所选云端凭据和可运行本地 MOSS 的 NVIDIA 显卡 |
 | Gemini 3.5 Transcribe | 云端一体转写 | 使用 Gemini 免费 key，消耗服务方额度 |
 | MOSS Pro | 云端一体转写 | 配置 MOSS_PRO；超免费额度使用余额须在本次任务中明确开启，默认关闭 |
 | MAI-Transcribe-2 | 云端一体转写 | 支持 Vercel AI Gateway、OpenRouter 或 Azure，额度随账号 |
@@ -34,10 +36,17 @@ URL 下载还需要 yt-dlp。首次准备运行环境、模型、URL 下载和�
 
 中文素材通常只纠错和基础润色、不翻译；普通话识别会转为简体。具体语言判断和产物语义见 [上游中文素材说明](https://github.com/caca2331/finesub/blob/v0.7.1/docs/manual/chinese.md)。
 
+### 画面字幕提取（0.3.4 预览版）
+
+已经显示在视频画面里的字幕，可以用 [FlowOCR 1.0.1](https://github.com/caca2331/FlowOCR/releases/tag/v1.0.1) 提取。新建任务选好本地视频后，点击「提取画面字幕 · FlowOCR」；也可以进入「工具 → FlowOCR」。
+
+首次使用选 CPU（兼容性优先）或 NVIDIA（需兼容 CUDA 13 的驱动），确认下载独立环境。快速提取输出带时间轴的 SRT；工具页也能逐步调整识别范围、建轨、剧本匹配、字幕导出、排版与烧录等参数。画面文字与语音转写仍各走各的流程；视频不上载，OCR 不调用付费翻译模型。FlowOCR 是独立安装运行的 GPL-3.0-or-later 项目，未把其 Python 包打进 Yanami Sub 安装器。
+
 ## 纠错翻译与本地 Agent
 
 - “自动”优先可用免费 API，没有时使用本地 Agent；也可明确指定 API、某个 Agent 或手动模型路由。
 - 设置中每个 Agent 有独立配置入口，路径用文件选择器指定；Codex 有自己的服务档位设置。通用超时、并发与路由仍为公共设置。
+- 预览版打开「设置 → 模型路由与本地 Agent → 配置 → 安装与登录」，可查看对应的安装、验证和账号／API Key 步骤。CodeBuddy CLI 需要 Node.js 与 npm，可确认后一键安装；其他命令只显示，不会自动执行。
 - CLI 就绪只表示程序、版本和所需能力可用，**不代表已登录、有模型权限或有剩余额度**。
 - CodeBuddy 使用独立 CLI，不复用旧 WorkBuddy 桌面凭据。自动尝试所有 Agent 不会擅自启用可能扣积分的 CodeBuddy 路由。
 - 标准档适合多数任务；精细档可能增加裁判、校对与耗时；快速预设倾向纯文本。实际步骤取决于预设和显式选项。
@@ -94,7 +103,7 @@ Windows 10 / 11，64 位。Whisper 建议至少 8 GB 内存；支持的 NVIDIA G
 
 - [桌面端维护与发布](desktop/README_DEV.md) · [GitHub Actions 构建](desktop/docs/cloud-build.md)
 - [核心兼容矩阵](docs/core-compatibility.md) · [来源与第三方许可](NOTICE.md)
-- 核心固定提交：[e977f52](https://github.com/caca2331/finesub/tree/e977f5220415fda4e1b8385ede66bbd1141c3b16)，身份由 desktop/resources/core-source.json 管理。
+- 核心固定提交：[889cb7e](https://github.com/caca2331/finesub/tree/889cb7e1908680f2ecab58af7306935159aa581e)，由 [core-source.json](desktop/resources/core-source.json) 管理。
 - 桌面迁移锚点：[FineSub 0.5.0pre/desktop](https://github.com/caca2331/finesub/tree/0.5.0pre/desktop)。
 
 维护者：[tuzibuqiahuluobo](https://github.com/tuzibuqiahuluobo)。FineSub 原作者 / 上游维护者：[caca2331](https://github.com/caca2331)。桌面署名贡献者：caca2331、tuzibuqiahuluobo、回不去的星光。

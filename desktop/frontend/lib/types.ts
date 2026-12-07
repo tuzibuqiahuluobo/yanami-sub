@@ -740,7 +740,23 @@ export interface KnowledgeRecoveryResult {
   note?: string;
 }
 
+export type FlowOcrField = {
+  key: string; options: string[]; required: boolean; kind: "flag" | "value" | "lines" | "switch";
+  arity: number | string | null; choices: string[]; default: string; help: string; type: string; implicit: string;
+};
+export type FlowOcrCommand = { help: string | null; fields: FlowOcrField[];
+  subcommands: { name: string; help: string | null; fields: FlowOcrField[] }[] };
+export type FlowOcrOperation = { id: string; action: string; state: "running" | "completed" | "failed" | "cancelled";
+  step: string; log: string; error: string; outputs: string[] };
+export type FlowOcrStatus = { version: string; installed: string[]; schema: Record<string, FlowOcrCommand>;
+  operation: FlowOcrOperation | null };
+
 export interface DesktopApi {
+  flowOcrStatus(backend: string): Promise<FlowOcrStatus>;
+  installFlowOcr(backend: string, confirmed: boolean): Promise<FlowOcrOperation>;
+  runFlowOcr(backend: string, action: string, subcommand: string, values: Record<string, string>, trusted: boolean): Promise<FlowOcrOperation>;
+  cancelFlowOcr(): Promise<unknown>;
+  openFlowOcrResult(id: string, relative?: string): Promise<{ path: string }>;
   selectSubtitleFile(): Promise<{ path: string | null }>;
   inspectLinkMedia(url: string, captions?: boolean): Promise<LinkMedia>;
   saveLinkSubtitle(url: string, track: LinkSubtitleTrack, extension: string, title?: string): Promise<{ path: string | null }>;
@@ -838,6 +854,7 @@ export interface DesktopApi {
   probeLocalAgents(): Promise<LocalAgentStatus[]>;
   openWorkBuddyLogin(): Promise<{ path: string }>;
   openCodeBuddyLogin(): Promise<{ path: string }>;
+  installCodeBuddyCli(confirmed: boolean): Promise<{ installed: boolean }>;
   getDshPath(): Promise<{ path: string }>;
   setDshPath(path: string): Promise<{ path: string }>;
   getAgentPaths(): Promise<{ paths: Record<string, string> }>;

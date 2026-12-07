@@ -7,9 +7,11 @@ import type { LinkMedia } from "@/lib/types";
 import { CustomSelect } from "./CustomSelect";
 import { FieldHelp } from "./FieldHelp";
 import { useLanguage } from "./LanguageProvider";
+import { FlowOcrTool } from "./FlowOcrTool";
 
-export function SubtitleTools({ onOpenResources }: { onOpenResources: () => void }) {
+export function SubtitleTools({ onOpenResources, initialOcrVideo = "" }: { onOpenResources: () => void; initialOcrVideo?: string }) {
   const zh = useLanguage().language === "zh";
+  const [view, setView] = useState(initialOcrVideo ? "flowocr" : "captions");
   const [url, setUrl] = useState("");
   const [result, setResult] = useState<LinkMedia>();
   const [track, setTrack] = useState("0");
@@ -34,8 +36,13 @@ export function SubtitleTools({ onOpenResources }: { onOpenResources: () => void
   return <div className="page page-subtitle-tools">
     <header className="page-header"><div>
       <h1>{zh ? "工具" : "Tools"}</h1>
-      <p>{zh ? "下载视频已有的字幕，不必新建字幕任务。" : "Download existing captions without starting a subtitle task."}</p>
+      <p>{zh ? "下载视频已有字幕，或从本地视频画面识别字幕。" : "Download existing captions or recognize text in a local video."}</p>
     </div></header>
+    <div className="tool-switch" aria-label={zh ? "选择工具" : "Choose tool"}>
+      <button type="button" className={`button button-${view === "captions" ? "primary" : "secondary"}`} aria-pressed={view === "captions"} onClick={() => setView("captions")}>{zh ? "字幕下载" : "Caption download"}</button>
+      <button type="button" className={`button button-${view === "flowocr" ? "primary" : "secondary"}`} aria-pressed={view === "flowocr"} onClick={() => setView("flowocr")}>FlowOCR</button>
+    </div>
+    {view === "flowocr" ? <FlowOcrTool initialVideo={initialOcrVideo} onOpenResources={onOpenResources} /> :
     <section className="primary-panel" aria-label={zh ? "字幕下载" : "Subtitle download"}>
       <div className="section-heading"><h2><Captions size={19} aria-hidden="true" /> {zh ? "YouTube 字幕下载" : "YouTube subtitle download"}</h2></div>
       <form className="subtitle-tool-form" onSubmit={event => { event.preventDefault(); void inspect(); }}>
@@ -62,6 +69,6 @@ export function SubtitleTools({ onOpenResources }: { onOpenResources: () => void
       </div> : <p className="inline-note" role="status">{zh ? "这个视频没有找到可下载的字幕轨道。" : "No downloadable subtitle tracks were found."}</p>)}
       {error ? <div className="error-banner" role="alert"><span>{error}</span><button type="button" className="text-button" onClick={onOpenResources}>{zh ? "检查资源" : "Check resources"}</button></div> : null}
       {saved ? <p className="inline-note caption-saved" role="status"><Check size={16} aria-hidden="true" />{zh ? "已保存：" : "Saved: "}{saved}</p> : null}
-    </section>
+    </section>}
   </div>;
 }

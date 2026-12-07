@@ -708,6 +708,7 @@ function previewApi(): DesktopApi {
     async openCodeBuddyLogin() {
       return { path: "codebuddy (preview)" };
     },
+    async installCodeBuddyCli() { throw new Error("CodeBuddy installation requires the Windows app."); },
     async confirmAppHealth() { return null; },
     async getDshPath() {
       return { path: String(preferences.ui.dshPath ?? "") };
@@ -899,6 +900,11 @@ function previewApi(): DesktopApi {
     async inspectLinkMedia() { return { title: "", formats: [], tracks: [] }; },
     async saveLinkSubtitle() { return { path: null }; },
     async coreTool() { return {}; },
+    async flowOcrStatus() { return { version: "1.0.1", installed: [], schema: {}, operation: null }; },
+    async installFlowOcr() { throw new Error("FlowOCR installation requires the Windows app."); },
+    async runFlowOcr() { throw new Error("FlowOCR requires the Windows app."); },
+    async cancelFlowOcr() { return null; },
+    async openFlowOcrResult() { return { path: "" }; },
     async openCodexLogin() { return { opened: false }; },
     async runBilingualKnowledgeUpdate(request) {
       return { status: "generated" as const, count: 48, pairs: [],
@@ -1109,6 +1115,7 @@ function nativeApi(): DesktopApi {
     probeLocalAgents: () => call("probe_local_agents"),
     openWorkBuddyLogin: () => call("open_workbuddy_login"),
     openCodeBuddyLogin: () => call("open_codebuddy_login"),
+    installCodeBuddyCli: (confirmed) => call("install_codebuddy_cli", confirmed),
     getDshPath: () => call("get_dsh_path"),
     setDshPath: (path) => call("set_dsh_path", path),
     getAgentPaths: () => call("get_agent_paths"),
@@ -1131,6 +1138,11 @@ function nativeApi(): DesktopApi {
     inspectLinkMedia: (url, captions = false) => call("inspect_link_media", url, captions),
     saveLinkSubtitle: (url, track, extension, title) => call("save_link_subtitle", url, track.language, track.automatic, extension, title ?? null),
     coreTool: (action, item = "") => call("core_tool", action, item),
+    flowOcrStatus: (backend) => call("flowocr_status", backend),
+    installFlowOcr: (backend, confirmed) => call("install_flowocr", backend, confirmed),
+    runFlowOcr: (backend, action, subcommand, values, trusted) => call("run_flowocr", backend, action, subcommand, values, trusted),
+    cancelFlowOcr: () => call("cancel_flowocr"),
+    openFlowOcrResult: (id, relative = "") => call("open_flowocr_result", id, relative),
     openCodexLogin: () => call("open_codex_login"),
     runBilingualKnowledgeUpdate: (request) => call("run_bilingual_knowledge_update", request),
     applyKnowledgeProposal: (draftId) => call("apply_knowledge_proposal", draftId),

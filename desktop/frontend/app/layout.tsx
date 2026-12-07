@@ -13,6 +13,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="zh-CN">
       <head>
         <link rel="icon" href="./icon.png" type="image/png" />
+        {/* This vendored custom element registers itself as a classic script. */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+        <script src="./tooltip.js" defer />
       </head>
       <body>{children}</body>
     </html>

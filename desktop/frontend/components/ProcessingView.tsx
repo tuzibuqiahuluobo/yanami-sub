@@ -15,6 +15,7 @@ import { formatDuration, summarizeTaskError } from "@/lib/formatters";
 import type { TaskState } from "@/lib/state";
 import type { PipelineStage, ProcessingStage } from "@/lib/types";
 import { useLanguage } from "./LanguageProvider";
+import { Hint } from "./FieldHelp";
 import { AgentCooperation } from "./AgentCooperation";
 
 
@@ -128,11 +129,12 @@ export function ProcessingView({
                 : t.processing.currentStage}
             </p>
             <h2>{headline}</h2>
-            <span title={task.phase === "failed" ? task.error?.message : undefined}>
+            <span>
               {task.phase === "failed"
                 ? summarizeTaskError(task.error?.message)
                 : task.statusMessage || t.processing.initializing}
             </span>
+            {task.phase === "failed" && task.error?.message && <Hint label={language === "en" ? "Error details" : "错误详情"} hint={task.error.message} />}
           </div>
         </div>
 
