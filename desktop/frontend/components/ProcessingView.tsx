@@ -16,7 +16,6 @@ import type { TaskState } from "@/lib/state";
 import type { PipelineStage, ProcessingStage } from "@/lib/types";
 import { useLanguage } from "./LanguageProvider";
 import { Hint } from "./FieldHelp";
-import { AgentCooperation } from "./AgentCooperation";
 
 
 const pipelineStages: PipelineStage[] = [
@@ -257,7 +256,6 @@ export function ProcessingView({
             )}
           </div>
         ) : null}
-        {task.phase === "running" && task.request.llm_model.some((value) => value.includes("conversational")) ? <AgentCooperation /> : null}
       </section>
     </div>
   );

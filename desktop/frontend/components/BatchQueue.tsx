@@ -41,7 +41,6 @@ import { SakugaText } from "./SakugaControls";
 import { Hint } from "./FieldHelp";
 import { TaskSettings } from "./TaskSettings";
 import { LinkDownloadOptions } from "./LinkDownloadOptions";
-import { AgentCooperation } from "./AgentCooperation";
 import { useToast } from "./ToastProvider";
 
 
@@ -640,7 +639,6 @@ export function BatchQueue({
               <FilePlus2 size={15} />{t.batch.newBatch}
             </button>
           </div>
-          {snapshot.state === "running" && snapshot.request.items.some((item) => item.llm_model.some((value) => value.includes("conversational"))) ? <AgentCooperation /> : null}
         </section>
       ) : null}
 

@@ -171,8 +171,7 @@ function routingHasAvailableAgent(routing: RoutingSettings): boolean {
   return routing.targets.some(
     (target) =>
       target.available === true &&
-      (target.backend === "local_agent" ||
-        target.backend === "conversational_agent"),
+      target.backend === "local_agent",
   );
 }
 

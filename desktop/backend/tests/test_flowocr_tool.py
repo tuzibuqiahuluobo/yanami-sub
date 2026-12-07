@@ -74,4 +74,6 @@ def test_environment_does_not_inherit_finesub_packages_or_keys(tmp_path, monkeyp
 def test_installs_require_explicit_yes(tmp_path):
     bridge = DesktopBridge(jobs=object(), resources=object(), settings=SettingsStore(tmp_path))
     assert not bridge.install_flowocr("cpu", 1)["ok"]
-    assert not bridge.install_codebuddy_cli("yes")["ok"]
+    assert not bridge.install_agent_cli("LOCAL_CODEBUDDY", "yes")["ok"]
+    assert not bridge.install_agent_cli("another-agent", True)["ok"]
+    assert not bridge.core_tool("thaw_quota", "test")["ok"]

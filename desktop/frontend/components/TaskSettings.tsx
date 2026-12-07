@@ -101,17 +101,16 @@ export function TaskSettings({
   const workBuddyQuickActive = Object.entries(WORKBUDDY_QUICK_SETTINGS).every(
     ([key, value]) => request[key as keyof typeof WORKBUDDY_QUICK_SETTINGS] === value,
   );
-  const agentBackends = new Set(["local_agent", "conversational_agent"]);
   const routeOptions = [
     { value: "", label: t.newTask.settings.llmRouteAuto },
     ...(routing?.targets ?? [])
-      .filter((target) => agentBackends.has(target.backend))
+      .filter((target) => target.backend === "local_agent")
       .map((target) => ({
         value: target.id,
-        label: `${t.newTask.settings.llmRouteAgent} · ${target.display_name || target.id} · ${target.backend === "conversational_agent" ? (language === "en" ? "Join manually" : "需要手动接入") : target.available ? t.newTask.settings.llmRouteReady : t.newTask.settings.llmRouteAgentUnavailable}`,
+        label: `${t.newTask.settings.llmRouteAgent} · ${target.display_name || target.id} · ${target.available ? t.newTask.settings.llmRouteReady : t.newTask.settings.llmRouteAgentUnavailable}`,
       })),
     ...(routing?.targets ?? [])
-      .filter((target) => !agentBackends.has(target.backend))
+      .filter((target) => target.backend !== "local_agent" && target.backend !== "conversational_agent")
       .map((target) => ({
         value: target.id,
         label: `${t.newTask.settings.llmRouteApi} · ${target.display_name || target.id} · ${target.available ? t.newTask.settings.llmRouteReady : t.newTask.settings.llmRouteApiUnavailable}`,

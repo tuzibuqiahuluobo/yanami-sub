@@ -1,6 +1,5 @@
 "use client";
 
-import { CoreToolsPanel } from "./CoreToolsPanel";
 import { presetLabel, policyLabel } from "../lib/routingLabels";
 
 import {
@@ -27,7 +26,6 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { desktopApi } from "@/lib/bridge";
-import { AgentCooperation } from "./AgentCooperation";
 import { AgentConfigDialog } from "./AgentConfigDialog";
 import { SakugaButton, SakugaCheck, SakugaRange } from "./SakugaControls";
 import { agentNames, AgentInstallGuide } from "./AgentInstallGuide";
@@ -61,7 +59,6 @@ import { runInterfaceTransition } from "@/lib/viewTransition";
 
 import { ApiKeyField } from "./ApiKeyField";
 import { ConfigMigration } from "./ConfigMigration";
-import { WorkBuddyRepairDialog } from "./WorkBuddyRepairDialog";
 import { SoundSettings } from "./SoundSettings";
 import { TaskLogBrowser } from "./TaskLogBrowser";
 import { CustomSelect } from "./CustomSelect";
@@ -200,7 +197,6 @@ export function Settings({
   const [routingBusy, setRoutingBusy] = useState(false);
   const [routingError, setRoutingError] = useState("");
   const [agentProbeBusy, setAgentProbeBusy] = useState(false);
-  const [workBuddyRepairOpen, setWorkBuddyRepairOpen] = useState(false);
   const [agentPaths, setAgentPaths] = useState<Record<string, string>>({});
   const savedAgentPaths = useRef<Record<string, string>>({});
   const [agentPathBusy, setAgentPathBusy] = useState("");
@@ -913,7 +909,7 @@ export function Settings({
                 setAgentPaths((current) => ({ ...current, [tier]: savedAgentPaths.current[tier] ?? "" }));
                 if (tier === "LOCAL_CODEX") setRoutingDraft((current) => ({ ...current, local_agent_service_tier: routing.local_agent_service_tier }));
               }}><div className="agent-path-card">
-                <AgentInstallGuide tier={tier} onInstalled={probeAgents} />
+                <AgentInstallGuide tier={tier} onInstalled={onProbeLocalAgents} />
                 <label className="field">
                   <span>{language === "en" ? "CLI installation path" : "CLI 安装路径"}</span>
                   <input
@@ -955,9 +951,6 @@ export function Settings({
                 {tier === "LOCAL_CODEX" ? <button type="button" className="button button-secondary" onClick={() => void desktopApi.openCodexLogin().catch((error) => setAgentPathError((current) => ({ ...current, [tier]: String(error) })))}>{language === "en" ? "Sign in to Codex for FineSub" : "登录 FineSub 专用 Codex"}</button> : null}
               </div></AgentConfigDialog>)}
               </div>
-              <button type="button" className="button button-secondary button-compact" onClick={() => setWorkBuddyRepairOpen(true)}>{codeBuddy ? (language === "en" ? "CodeBuddy sign-in repair" : "CodeBuddy 登录修复") : (language === "en" ? "WorkBuddy sign-in repair" : "WorkBuddy 登录修复")}</button>
-              <WorkBuddyRepairDialog open={workBuddyRepairOpen} onClose={() => setWorkBuddyRepairOpen(false)} onProbe={onProbeLocalAgents} codeBuddy={codeBuddy} />
-              {codeBuddy ? <AgentCooperation /> : null}
             </div>
 
           </>
@@ -1101,7 +1094,6 @@ export function Settings({
         </div>
       </section>
 
-      <CoreToolsPanel mode="quota" />
       <section className="settings-section system-logs-section">
         <div className="settings-section-heading">
           <div>

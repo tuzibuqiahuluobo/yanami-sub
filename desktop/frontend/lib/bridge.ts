@@ -231,9 +231,7 @@ function previewApi(): DesktopApi {
       settings.api_keys.gemini_paid === "configured" ||
       routing.targets.some(
         (target) =>
-          target.available &&
-          (target.backend === "local_agent" ||
-            target.backend === "conversational_agent"),
+          target.available && target.backend === "local_agent",
       ),
     web_search:
       settings.api_keys.exa === "configured" ||
@@ -428,7 +426,6 @@ function previewApi(): DesktopApi {
       }
       return structuredClone(batch);
     },
-    async agentCooperation() { return { assignments: [] }; },
     async knowledgeStructure() { return { applied: 0, rejected: ["Native runtime required"] }; },
     async knowledgeRecovery() { return { backups: [] }; },
     async cancelBatch() {
@@ -702,13 +699,10 @@ function previewApi(): DesktopApi {
     async deleteTaskRecord(taskId) {
       return { task_id: taskId };
     },
-    async openWorkBuddyLogin() {
-      return { path: "WorkBuddy.exe (preview)" };
-    },
     async openCodeBuddyLogin() {
       return { path: "codebuddy (preview)" };
     },
-    async installCodeBuddyCli() { throw new Error("CodeBuddy installation requires the Windows app."); },
+    async installAgentCli() { throw new Error("请在 Windows 桌面版中安装 CLI。 / Install the CLI from the Windows app."); },
     async confirmAppHealth() { return null; },
     async getDshPath() {
       return { path: String(preferences.ui.dshPath ?? "") };
@@ -1046,7 +1040,6 @@ function nativeApi(): DesktopApi {
     pollEvents: (cursor) => call("poll_events", cursor),
     startBatch: (request) => call<BatchSnapshot>("start_batch", request),
     appendBatch: (batchId, sources) => call<BatchSnapshot>("append_batch", batchId, sources),
-    agentCooperation: (payload) => call("agent_cooperation", payload),
     knowledgeStructure: (payload) => call("knowledge_structure", payload),
     knowledgeRecovery: (action, identifier = "", confirmed = false) => call("knowledge_recovery", action, identifier, confirmed),
     cancelBatch: (batchId) => call<BatchSnapshot>("cancel_batch", batchId),
@@ -1113,9 +1106,8 @@ function nativeApi(): DesktopApi {
     deleteProviderKey: (providerId) =>
       call("delete_provider_key", providerId),
     probeLocalAgents: () => call("probe_local_agents"),
-    openWorkBuddyLogin: () => call("open_workbuddy_login"),
     openCodeBuddyLogin: () => call("open_codebuddy_login"),
-    installCodeBuddyCli: (confirmed) => call("install_codebuddy_cli", confirmed),
+    installAgentCli: (tier, confirmed) => call("install_agent_cli", tier, confirmed),
     getDshPath: () => call("get_dsh_path"),
     setDshPath: (path) => call("set_dsh_path", path),
     getAgentPaths: () => call("get_agent_paths"),

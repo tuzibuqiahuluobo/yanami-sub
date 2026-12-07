@@ -3,7 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { WorkBuddyRepairDialog } from "../components/WorkBuddyRepairDialog";
+import { AgentInstallGuide } from "../components/AgentInstallGuide";
 import { createDesktopApi } from "../lib/bridge";
 import { translations } from "../lib/translations";
 
@@ -30,16 +30,14 @@ test("automatic install intent reaches the backend separately from a manual repa
   }
 });
 
-test("independent CodeBuddy repair explains separate credentials and account/site requirements", () => {
-  const html = renderToStaticMarkup(createElement(WorkBuddyRepairDialog, {
-    open: true, codeBuddy: true, onClose() {}, onProbe: async () => [],
-  }));
-  assert.match(html, /CodeBuddy CLI 登录修复/);
-  assert.match(html, /@tencent-ai\/codebuddy-code/);
-  assert.match(html, /Chinese Site.*International Site/);
-  assert.match(html, /不会复用 WorkBuddy 桌面凭据/);
-  assert.match(html, /打开 CodeBuddy CLI/);
-  assert.doesNotMatch(html, /打开官方 WorkBuddy 桌面客户端/);
+test("all five local Agent guides offer installation and keep manual commands", () => {
+  for (const tier of ["LOCAL_AGY", "LOCAL_CLAUDE", "LOCAL_CODEX", "LOCAL_DSH", "LOCAL_CODEBUDDY"]) {
+    const html = renderToStaticMarkup(createElement(AgentInstallGuide, { tier, onInstalled: async () => [] }));
+    assert.match(html, /一键安装.*CLI/);
+    assert.match(html, /--version/);
+    assert.match(html, /复制命令/);
+    assert.doesNotMatch(html, /确认安装|登录修复/);
+  }
 });
 
 test("CodeBuddy login uses its own explicit native action without a model request", async () => {

@@ -89,17 +89,22 @@
   font-size: 0.8rem;
 }
 
+.button, .sakuga-action {
+  --action-height: 34px;
+  --action-padding: 15px;
+  --action-font: .8667rem;
+}
+
 .button {
-  --action-size: .95;
   display: inline-flex;
-  min-height: calc(40px * var(--action-size));
+  min-height: var(--action-height);
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 0 calc(18px * var(--action-size));
+  padding: 0 var(--action-padding);
   border: 1px solid transparent;
   border-radius: 20px;
-  font-size: calc(.9333rem * var(--action-size));
+  font-size: var(--action-font);
   font-weight: 600;
   transition:
     background 160ms ease,
@@ -141,10 +146,14 @@
 }
 
 .button-compact {
-  min-height: calc(34px * var(--action-size, .95));
-  padding: 0 calc(14px * var(--action-size, .95));
+  --action-height: 30px;
+  --action-padding: 11px;
+  --action-font: .83rem;
   border-radius: 17px;
-  font-size: calc(.8667rem * var(--action-size, .95));
+}
+
+@media (pointer: coarse) {
+  :is(.button, .sakuga-action) { --action-height: 44px; }
 }
 
 .button-danger-quiet {

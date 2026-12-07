@@ -36,7 +36,7 @@ from desktop.backend.jobs.manager import JobAlreadyRunning, JobNotFound
 from desktop.backend.resources import python_interpreter
 from desktop.backend.settings.preferences import PreferencesStore
 from desktop.backend.settings.local_agents import (
-    LOCAL_AGENT_TIERS, configure_local_agents, validated_agent_path, workbuddy_desktop_path,
+    LOCAL_AGENT_TIERS, configure_local_agents, validated_agent_path,
 )
 from desktop.backend.settings.store import SettingsStore
 from desktop.backend.launcher import feedback, feedback_issue
@@ -162,7 +162,7 @@ class DesktopBridge:
         startup_agent_statuses: list | None = None,
     ) -> None:
         self.jobs = jobs
-        self._codebuddy_install_lock = threading.Lock()
+        self._agent_install_lock = threading.Lock()
         from desktop.backend.worker.flowocr_tool import FlowOcrTool
 
         self.flowocr = FlowOcrTool(resources)
@@ -349,7 +349,7 @@ class DesktopBridge:
         return self._guard(save)
 
     def _media_tool(self, payload: dict) -> dict:
-        from desktop.backend.jobs.cooperation import invoke_worker
+        from desktop.backend.jobs.tool_worker import invoke_worker
 
         try:
             return invoke_worker(self.jobs.worker_context, "desktop.backend.worker.media_tools", payload, timeout=75)
@@ -358,12 +358,12 @@ class DesktopBridge:
 
     def core_tool(self, action: str, item: str = "") -> dict[str, Any]:
         def run():
-            from desktop.backend.jobs.cooperation import invoke_worker
+            from desktop.backend.jobs.tool_worker import invoke_worker
 
-            if action not in {"glossaries", "fetch_glossary", "quota", "thaw_quota"} or not isinstance(item, str) or len(item) > 256:
+            if action not in {"glossaries", "fetch_glossary"} or not isinstance(item, str) or len(item) > 256:
                 raise ValueError("无效的核心工具请求 / Invalid core tool request")
             return invoke_worker(self.jobs.worker_context, "desktop.backend.worker.core_tools",
-                                 {"action": action, "game": item, "row": item}, timeout=120)
+                                 {"action": action, "game": item}, timeout=120)
 
         return self._guard(run)
 
@@ -568,12 +568,6 @@ class DesktopBridge:
             )
         except Exception:
             return self._internal_error("start_batch")
-
-    def agent_cooperation(self, payload: dict[str, Any]) -> dict[str, Any]:
-        from desktop.backend.jobs.cooperation import invoke
-        if not isinstance(payload, dict) or payload.get("action") not in {"list", "status", "join"}:
-            return _failure(BridgeError(code="invalid_request", message="Invalid cooperation request"))
-        return self._guard(lambda: invoke(self.jobs.worker_context, payload))
 
     def append_batch(self, batch_id: str, sources: list[str]) -> dict[str, Any]:
         if self.batches is None:
@@ -1379,17 +1373,6 @@ class DesktopBridge:
     def get_dsh_path(self) -> dict[str, Any]:
         return _success({"path": self.get_agent_paths()["data"]["paths"]["LOCAL_DSH"]})
 
-    def open_workbuddy_login(self) -> dict[str, Any]:
-        def open_client() -> dict[str, str]:
-            selected = self.get_agent_paths()["data"]["paths"]["LOCAL_WORKBUDDY"]
-            executable = workbuddy_desktop_path(selected)
-            # This is the user-requested interactive vendor GUI, not a helper
-            # console. Credentials remain entirely within the official client.
-            subprocess.Popen([str(executable)], cwd=str(executable.parent), close_fds=True)
-            return {"path": str(executable)}
-
-        return self._guard(open_client)
-
     def open_codebuddy_login(self) -> dict[str, Any]:
         def open_cli() -> dict[str, str]:
             if "LOCAL_CODEBUDDY" not in LOCAL_AGENT_TIERS:
@@ -1412,18 +1395,20 @@ class DesktopBridge:
 
         return self._guard(open_cli)
 
-    def install_codebuddy_cli(self, confirmed: bool = False) -> dict[str, Any]:
+    def install_agent_cli(self, tier: str, confirmed: bool = False) -> dict[str, Any]:
         def install() -> dict[str, bool]:
-            from desktop.backend.settings.local_agents import install_codebuddy_cli
+            from desktop.backend.settings.local_agents import install_agent_cli
 
             if confirmed is not True:
-                raise ValueError("请先确认安装 CodeBuddy CLI / Confirm CodeBuddy CLI installation first.")
-            if not self._codebuddy_install_lock.acquire(blocking=False):
-                raise ValueError("CodeBuddy CLI 正在安装 / CodeBuddy CLI installation is in progress.")
+                raise ValueError("请先确认安装 CLI。 / Confirm CLI installation first.")
+            if not isinstance(tier, str) or tier not in LOCAL_AGENT_TIERS:
+                raise ValueError("不支持的本地 Agent。 / Unsupported local Agent.")
+            if not self._agent_install_lock.acquire(blocking=False):
+                raise ValueError("正在安装另一个 CLI，请等待完成。 / Wait for the current CLI installation.")
             try:
-                return install_codebuddy_cli(self.settings.user_data)
+                return install_agent_cli(tier, self.settings.user_data)
             finally:
-                self._codebuddy_install_lock.release()
+                self._agent_install_lock.release()
 
         return self._guard(install)
 

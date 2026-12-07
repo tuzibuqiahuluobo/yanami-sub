@@ -215,7 +215,6 @@ export interface LinkSubtitleTrack { language: string; label: string; automatic:
 export interface LinkMedia { title: string; formats: LinkVideoFormat[]; tracks: LinkSubtitleTrack[] }
 export interface CoreToolResult {
   games?: { name: string; installed: boolean }[];
-  rows?: { id: string; spent: boolean; until?: string; seconds?: number; calls?: number }[];
 }
 
 export interface TaskRequest {
@@ -707,14 +706,6 @@ export interface ConfigMigrationResult {
   restart_required?: boolean;
 }
 
-export interface AgentCooperationResult {
-  assignments?: { id: string; path: string; state: Record<string, unknown> }[];
-  assignment?: string;
-  worker?: string;
-  bootstrap?: string;
-  status?: string;
-}
-
 export interface KnowledgeStructurePreview {
   draft_id?: string;
   expected_rev?: number;
@@ -760,7 +751,7 @@ export interface DesktopApi {
   selectSubtitleFile(): Promise<{ path: string | null }>;
   inspectLinkMedia(url: string, captions?: boolean): Promise<LinkMedia>;
   saveLinkSubtitle(url: string, track: LinkSubtitleTrack, extension: string, title?: string): Promise<{ path: string | null }>;
-  coreTool(action: "glossaries" | "fetch_glossary" | "quota" | "thaw_quota", item?: string): Promise<CoreToolResult>;
+  coreTool(action: "glossaries" | "fetch_glossary", item?: string): Promise<CoreToolResult>;
   openCodexLogin(): Promise<{ opened: boolean }>;
   runBilingualKnowledgeUpdate(request: BilingualKnowledgeRequest): Promise<RefinedKnowledgeUpdateReport>;
   applyKnowledgeProposal(draftId: string): Promise<RefinedKnowledgeUpdateReport>;
@@ -793,7 +784,6 @@ export interface DesktopApi {
   pollEvents(cursor: number): Promise<PollResult>;
   startBatch(request: BatchRequest): Promise<BatchSnapshot>;
   appendBatch(batchId: string, sources: string[]): Promise<BatchSnapshot>;
-  agentCooperation(payload: { action: "list" | "status" | "join"; assignment?: string; worker?: string }): Promise<AgentCooperationResult>;
   knowledgeStructure(payload: Record<string, unknown>): Promise<KnowledgeStructurePreview>;
   knowledgeRecovery(action: "list" | "prepare" | "activate" | "recover", identifier?: string, confirmed?: boolean): Promise<KnowledgeRecoveryResult>;
   cancelBatch(batchId: string): Promise<BatchSnapshot>;
@@ -852,9 +842,8 @@ export interface DesktopApi {
   saveProviderKey(providerId: string, value: string): Promise<RoutingSettings>;
   deleteProviderKey(providerId: string): Promise<RoutingSettings>;
   probeLocalAgents(): Promise<LocalAgentStatus[]>;
-  openWorkBuddyLogin(): Promise<{ path: string }>;
   openCodeBuddyLogin(): Promise<{ path: string }>;
-  installCodeBuddyCli(confirmed: boolean): Promise<{ installed: boolean }>;
+  installAgentCli(tier: string, confirmed: boolean): Promise<{ installed: boolean }>;
   getDshPath(): Promise<{ path: string }>;
   setDshPath(path: string): Promise<{ path: string }>;
   getAgentPaths(): Promise<{ paths: Record<string, string> }>;

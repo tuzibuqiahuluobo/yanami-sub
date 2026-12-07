@@ -147,25 +147,66 @@ def _node(environ: Mapping[str, str]) -> Path | None:
     return _native_command("node", environ)
 
 
-def install_codebuddy_cli(cwd: Path) -> dict[str, bool]:
-    """Install only the official CLI, using npm's JS entry (never a shell shim)."""
+_NPM_INSTALLERS = {
+    "LOCAL_CODEX": "@openai/codex",
+    "LOCAL_CODEBUDDY": "@tencent-ai/codebuddy-code",
+}
+_POWERSHELL_INSTALLERS = {
+    "LOCAL_AGY": "https://antigravity.google/cli/install.ps1",
+    "LOCAL_CLAUDE": "https://claude.ai/install.ps1",
+    "LOCAL_DSH": (
+        "https://raw.githubusercontent.com/peiyuwang54/deepseek-harness-cli/"
+        "4acd0f7cc7714d31645e16de50802c796b5d36d5/apps/cli/install/install.ps1"
+    ),
+}
+_INSTALL_ENVIRONMENT = {
+    "ALLUSERSPROFILE", "APPDATA", "COMSPEC", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA",
+    "OS", "PATH", "PATHEXT", "PROGRAMDATA", "PROGRAMFILES", "PROGRAMFILES(X86)",
+    "PROCESSOR_ARCHITECTURE", "PROCESSOR_ARCHITEW6432", "SYSTEMDRIVE", "SYSTEMROOT",
+    "TEMP", "TMP", "USERNAME", "USERPROFILE", "WINDIR",
+    "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY",
+}
+
+
+def install_agent_cli(tier: str, cwd: Path) -> dict[str, bool]:
+    """Accept a known tier only. No caller-supplied command, URL or path."""
+    if tier not in _NPM_INSTALLERS and tier not in _POWERSHELL_INSTALLERS:
+        raise ValueError("不支持此 CLI 的一键安装。 / No installer for this CLI.")
     refresh_windows_path()
-    node = _node(os.environ)
-    npm = node.parent / "node_modules" / "npm" / "bin" / "npm-cli.js" if node else None
-    if not node or not npm or not npm.is_file():
-        raise ValueError("找不到 Node.js 和 npm。请先安装 Node.js 18.20 或更新版本，再重启应用。 / Install Node.js 18.20+ with npm, then restart the app.")
+    if tier in _NPM_INSTALLERS:
+        node = _node(os.environ)
+        npm = node.parent / "node_modules/npm/bin/npm-cli.js" if node else None
+        if not node or not npm or not npm.is_file():
+            raise ValueError("未找到 Node.js 和 npm，请先安装 Node.js LTS。 / Install Node.js LTS with npm first.")
+        command = [str(node), str(npm), "install", "-g", _NPM_INSTALLERS[tier],
+                   "--registry=https://registry.npmjs.org/", "--no-audit", "--no-fund"]
+        timeout = 300
+    else:
+        root = os.environ.get("SystemRoot")
+        powershell = Path(root) / "System32/WindowsPowerShell/v1.0/powershell.exe" if root else None
+        if not powershell or not powershell.is_file():
+            raise ValueError("未找到 Windows PowerShell，请手动安装。 / Windows PowerShell is unavailable.")
+        # The selected URL is a code constant; never run a command from the webview.
+        script = (
+            "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; "
+            "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; "
+            f"& ([scriptblock]::Create((Invoke-RestMethod -Uri '{_POWERSHELL_INSTALLERS[tier]}')))"
+        )
+        command = [str(powershell), "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", script]
+        timeout = 960 if tier == "LOCAL_DSH" else 600
     try:
         result = subprocess.run(
-            [str(node), str(npm), "install", "-g", "@tencent-ai/codebuddy-code",
-             "--registry=https://registry.npmjs.org/", "--no-audit", "--no-fund"],
+            command,
+            env={key: value for key, value in os.environ.items() if key.upper() in _INSTALL_ENVIRONMENT},
             cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL, timeout=300,
+            stderr=subprocess.DEVNULL, timeout=timeout,
             creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
         )
     except (OSError, subprocess.TimeoutExpired) as error:
-        raise ValueError("CodeBuddy CLI 安装未完成。请检查网络，再试一次或复制命令到 PowerShell。 / Installation did not finish. Check your network or run the command manually.") from error
+        raise ValueError("安装未完成。请检查网络，再试一次或复制命令到 PowerShell。 / Installation did not finish. Check the network or run the command manually.") from error
     if result.returncode:
-        raise ValueError(f"npm 安装失败（退出码 {result.returncode}）。请在 PowerShell 运行安装命令查看详情。 / npm installation failed. Run the command in PowerShell to see details.")
+        raise ValueError(f"安装失败（退出码 {result.returncode}）。请在 PowerShell 运行安装命令查看详情。 / Installation failed. Run the command in PowerShell to see details.")
+    refresh_windows_path()
     return {"installed": True}
 
 
@@ -191,16 +232,10 @@ def _npm_entry(
 def _npm_codex(path_directories: Iterable[Path]) -> Path | None:
     candidates: list[Path] = []
     for directory in path_directories:
-        package_root = (
-            directory
-            / "node_modules"
-            / "@openai"
-            / "codex"
-            / "node_modules"
-            / "@openai"
-        )
-        candidates.extend(package_root.glob("codex-win32-*/vendor/*/bin/codex.exe"))
-        candidates.extend(package_root.glob("codex-win32-*/vendor/*/codex/codex.exe"))
+        scope = directory / "node_modules/@openai"
+        for package_root in (scope, scope / "codex/node_modules/@openai"):
+            candidates.extend(package_root.glob("codex-win32-*/vendor/*/bin/codex.exe"))
+            candidates.extend(package_root.glob("codex-win32-*/vendor/*/codex/codex.exe"))
     return _newest(candidates)
 
 
@@ -285,8 +320,12 @@ def validated_dsh_path(value: str, environ: Mapping[str, str] | None = None) -> 
     try:
         selected = Path(value.strip().strip('"')).expanduser().resolve(strict=True)
         if selected.is_dir():
+            binary = _newest(selected / directory / name
+                for directory in ("", "bin") for name in ("deepseek-harness-cli.exe", "dsh.exe"))
+            if binary is not None:
+                return str(selected), (str(binary),)
             entry = selected / "apps" / "cli" / "lib" / "bin.js"
-        elif selected.name.lower() == "dsh.exe":
+        elif selected.name.lower() in {"dsh.exe", "deepseek-harness-cli.exe"}:
             if not selected.is_file():
                 raise ValueError("DSH 可执行文件不存在。")
             return str(selected), (str(selected),)
@@ -295,7 +334,7 @@ def validated_dsh_path(value: str, environ: Mapping[str, str] | None = None) -> 
         elif tuple(part.lower() for part in selected.parts[-5:]) == ("node_modules", "@deepseek-ai", "dsh", "lib", "bin.js"):
             entry = selected
         else:
-            raise ValueError("请选择 deepseek-harness 根目录、其 CLI 脚本、受支持的 npm DSH CLI 或 dsh.exe。")
+            raise ValueError("请选择 DeepSeek Harness CLI 安装目录、deepseek-harness-cli.exe 或受支持的 CLI 入口。")
         if not entry.is_file():
             raise ValueError("该目录缺少受支持的 DSH CLI 脚本。")
         node = _node(environ or os.environ)
@@ -360,37 +399,6 @@ def validated_agent_path(
         raise ValueError(f"无法访问所选 Agent 路径：{error}") from error
 
 
-def workbuddy_desktop_path(
-    preferred_path: str = "", *, environ: Mapping[str, str] | None = None,
-) -> Path:
-    """Locate the official GUI beside a selected CLI; never execute a shell shim."""
-    target = environ if environ is not None else os.environ
-    candidates: list[Path] = []
-    if preferred_path.strip():
-        selected = Path(preferred_path.strip().strip('"')).expanduser().resolve()
-        if selected.is_dir():
-            candidates.append(selected / "WorkBuddy.exe")
-        # The supported desktop bundle embeds its CLI under resources.
-        for parent in selected.parents:
-            if parent.name.lower() == "resources":
-                candidates.append(parent.parent / "WorkBuddy.exe")
-                break
-    else:
-        local = target.get("LOCALAPPDATA", "").strip()
-        if local:
-            candidates.append(Path(local) / "Programs" / "WorkBuddy" / "WorkBuddy.exe")
-    for candidate in candidates:
-        try:
-            if candidate.is_file():
-                return candidate.resolve(strict=True)
-        except OSError:
-            continue
-    raise ValueError(
-        "未找到所选 WorkBuddy 的官方桌面程序；请手动打开 WorkBuddy 登录，"
-        "或在 Agent 安装路径中指定 WorkBuddy 安装目录。 / WorkBuddy desktop app not found."
-    )
-
-
 def discover_local_agent_commands(
     *,
     environ: dict[str, str] | None = None,
@@ -403,6 +411,9 @@ def discover_local_agent_commands(
     target = environ if environ is not None else os.environ
     refresh_windows_path(target)
     path_directories = _path_directories(target)
+    npm_home = Path(target["APPDATA"]) / "npm" if target.get("APPDATA") else None
+    npm_directories = [*path_directories, *([npm_home] if npm_home else [])]
+    home = Path(target["USERPROFILE"]) if target.get("USERPROFILE") else None
     node = _node(target)
     commands: dict[str, tuple[str, ...]] = {}
 
@@ -414,23 +425,27 @@ def discover_local_agent_commands(
             (local_app_data / "OpenAI" / "Codex" / "bin").glob("*/codex.exe")
         )
     if codex is None:
-        codex = _npm_codex(path_directories)
+        codex = _npm_codex(npm_directories)
     if codex is not None:
         commands["LOCAL_CODEX"] = (str(codex),)
 
     claude = _native_command("claude", target)
+    if claude is None and home is not None:
+        claude = _newest([home / ".local/bin/claude.exe"])
     if claude is not None:
         commands["LOCAL_CLAUDE"] = (str(claude),)
     elif node is not None:
         claude_entry = _npm_entry(
-            path_directories,
+            npm_directories,
             ("@anthropic-ai", "claude-code"),
             ("cli.js",),
         )
         if claude_entry is not None:
             commands["LOCAL_CLAUDE"] = (str(node), str(claude_entry))
 
-    dsh = _native_command("dsh", target)
+    dsh = _native_command("dsh", target) or _native_command("deepseek-harness-cli", target)
+    if dsh is None and home is not None:
+        dsh = _newest([home / ".deepseek-harness-cli/bin/deepseek-harness-cli.exe"])
     if dsh is not None:
         commands["LOCAL_DSH"] = (str(dsh),)
     elif node is not None:
@@ -458,6 +473,8 @@ def discover_local_agent_commands(
             LOGGER.warning("saved DSH path is unavailable; using automatic discovery: %s", error)
 
     agy = _native_command("agy", target)
+    if agy is None and local_app_data is not None:
+        agy = _newest([local_app_data / "agy/bin/agy.exe"])
     if agy is not None:
         commands["LOCAL_AGY"] = (str(agy),)
 
@@ -466,8 +483,7 @@ def discover_local_agent_commands(
         if codebuddy is not None:
             commands["LOCAL_CODEBUDDY"] = (str(codebuddy),)
         elif node is not None:
-            npm_home = Path(target["APPDATA"]) / "npm" if target.get("APPDATA") else None
-            entry = _npm_entry([*path_directories, *([npm_home] if npm_home else [])],
+            entry = _npm_entry(npm_directories,
                                ("@tencent-ai", "codebuddy-code"), ("bin", "codebuddy"))
             if entry is not None:
                 try:

@@ -3,14 +3,9 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { AgentCooperation } from "../components/AgentCooperation";
 import { KnowledgeRecovery } from "../components/KnowledgeRecovery";
 
-test("cooperation and recovery require explicit actions and explain their boundaries", () => {
-  const agent = renderToStaticMarkup(createElement(AgentCooperation));
-  assert.match(agent, /conversational-agent/);
-  assert.match(agent, /一小时/);
-  assert.match(agent, /不会自动启动/);
+test("knowledge recovery requires explicit actions and explains its boundaries", () => {
   const recovery = renderToStaticMarkup(createElement(KnowledgeRecovery, { onChanged: async () => {} }));
   assert.match(recovery, /不恢复配置和密钥/);
   assert.match(recovery, /校验并准备副本/);

@@ -17,6 +17,14 @@ export interface UpdateHistoryEntry {
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.4-rc.1.post3",
+    title: { zh: "0.3.4 RC1.3 · CLI 一键安装与紧凑控件", en: "0.3.4 RC1.3 · CLI installers and compact controls" },
+    notes: {
+      zh: ["5 个本地 Agent 可确认后一键安装，保留手动命令和登录步骤。", "缩小滑条、勾选框与按钮；移除登录修复、Agent 协作和额度记录面板。"],
+      en: ["All five local Agent CLIs support confirmed installation, with manual commands and sign-in guides.", "More compact sliders, checkboxes and buttons. Removed sign-in repair, Agent cooperation and quota history panels."],
+    },
+  },
+  {
     version: "0.3.4-rc.1.post2",
     title: { zh: "0.3.4 RC1.2 · 操作控件与提示修复", en: "0.3.4 RC1.2 · Actions and tooltip fix" },
     notes: {

@@ -4,9 +4,9 @@
 
 基于 [FineSub](https://github.com/caca2331/finesub) 的 Windows 桌面字幕工作台，提供单任务、批处理、本地 Agent / API 路由、知识库、资源管理和应用内更新。
 
-**[下载正式版 0.3.3](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.3)** · **[下载预览版 0.3.4 RC1.0](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.4-rc.1)**
+**[下载正式版 0.3.3](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.3)** · **[下载预览版 0.3.4 RC1.3](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.4-rc.1.post3)**
 
-正式版使用 [FineSub v0.7.3](https://github.com/caca2331/finesub/releases/tag/v0.7.3)。OCR、透明新图标和 CLI 安装指引先在预览版提供。[正式版更新说明](docs/release-notes-v0.3.3.md) · [预览版更新说明](docs/release-notes-v0.3.4-rc.1.md)
+正式版和本次预览版均使用 [FineSub v0.7.3](https://github.com/caca2331/finesub/releases/tag/v0.7.3)。OCR、透明新图标、动效和 CLI 一键安装先在预览版提供。[正式版更新说明](docs/release-notes-v0.3.3.md) · [预览版更新说明](docs/release-notes-v0.3.4-rc.1.post3.md)
 
 ## 安装与开始
 
@@ -46,7 +46,7 @@ URL 下载还需要 yt-dlp。首次准备运行环境、模型、URL 下载和�
 
 - “自动”优先可用免费 API，没有时使用本地 Agent；也可明确指定 API、某个 Agent 或手动模型路由。
 - 设置中每个 Agent 有独立配置入口，路径用文件选择器指定；Codex 有自己的服务档位设置。通用超时、并发与路由仍为公共设置。
-- 预览版打开「设置 → 模型路由与本地 Agent → 配置 → 安装与登录」，可查看对应的安装、验证和账号／API Key 步骤。CodeBuddy CLI 需要 Node.js 与 npm，可确认后一键安装；其他命令只显示，不会自动执行。
+- 预览版打开「设置 → 模型路由与本地 Agent → 配置」，Antigravity、Claude Code、Codex、DeepSeek Harness CLI 和 CodeBuddy 都可确认后一键安装。Codex 与 CodeBuddy 需要 Node.js 与 npm。展开「安装与登录」可复制手动命令、查看验证和账号／API Key 步骤；安装不会替你登录或调用模型。
 - CLI 就绪只表示程序、版本和所需能力可用，**不代表已登录、有模型权限或有剩余额度**。
 - CodeBuddy 使用独立 CLI，不复用旧 WorkBuddy 桌面凭据。自动尝试所有 Agent 不会擅自启用可能扣积分的 CodeBuddy 路由。
 - 标准档适合多数任务；精细档可能增加裁判、校对与耗时；快速预设倾向纯文本。实际步骤取决于预设和显式选项。
@@ -107,6 +107,8 @@ Windows 10 / 11，64 位。Whisper 建议至少 8 GB 内存；支持的 NVIDIA G
 - 桌面迁移锚点：[FineSub 0.5.0pre/desktop](https://github.com/caca2331/finesub/tree/0.5.0pre/desktop)。
 
 维护者：[tuzibuqiahuluobo](https://github.com/tuzibuqiahuluobo)。FineSub 原作者 / 上游维护者：[caca2331](https://github.com/caca2331)。桌面署名贡献者：caca2331、tuzibuqiahuluobo、回不去的星光。
+
+界面动效感谢 [Justin Finkelman（finktheartist）](https://github.com/finktheartist) 创作的 [Sakuga VFX](https://github.com/finktheartist/sakuga-vfx)。Yanami Sub 基于原版接入这些控件，并适配了滑条和勾选框的尺寸。组件继续遵循 [MIT 许可证及原版权声明](desktop/frontend/public/sakuga-tooltip-LICENSE.txt)，完整文本随安装包分发。
 
 ## 许可证
 

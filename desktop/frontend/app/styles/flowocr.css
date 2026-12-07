@@ -25,7 +25,9 @@
 .flowocr-files { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .flowocr-files li { min-width: 0; max-width: 100%; }
 .flowocr-files button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; }
-.agent-install-guide { margin-bottom: 12px; background: var(--panel); }
+.agent-install-guide { display: grid; gap: 8px; margin-bottom: 12px; min-width: 0; }
+.agent-install-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.agent-install-actions p { flex-basis: 100%; margin: 0; color: var(--text-secondary); font-size: .83rem; }
 .agent-install-guide ol { display: grid; gap: 8px; padding-inline-start: 23px; }
 .agent-install-command { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
 .agent-install-guide code { overflow-wrap: anywhere; user-select: all; }

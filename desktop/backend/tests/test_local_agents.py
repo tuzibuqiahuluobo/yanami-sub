@@ -15,17 +15,18 @@ from desktop.backend.settings.local_agents import (
     install_local_agent_command_overrides,
     validated_dsh_path,
     validated_agent_path,
-    workbuddy_desktop_path,
 )
 
 
-def test_codebuddy_install_uses_only_trusted_npm_entry(tmp_path, monkeypatch):
+@pytest.mark.parametrize(("tier", "package"), local_agents._NPM_INSTALLERS.items())
+def test_agent_install_uses_only_trusted_npm_entry(tmp_path, monkeypatch, tier, package):
     node = tmp_path / "node.exe"
     entry = tmp_path / "node_modules/npm/bin/npm-cli.js"
     entry.parent.mkdir(parents=True)
     entry.touch()
     monkeypatch.setattr(local_agents, "_node", lambda env: node)
     monkeypatch.setattr(local_agents, "refresh_windows_path", lambda: None)
+    monkeypatch.setenv("FINESUB_KEY_GEMINI", "not-for-installers")
     calls = []
 
     def run(args, **kwargs):
@@ -33,9 +34,52 @@ def test_codebuddy_install_uses_only_trusted_npm_entry(tmp_path, monkeypatch):
         return SimpleNamespace(returncode=0)
 
     monkeypatch.setattr(local_agents.subprocess, "run", run)
-    assert local_agents.install_codebuddy_cli(tmp_path) == {"installed": True}
-    assert calls[0][0][:5] == [str(node), str(entry), "install", "-g", "@tencent-ai/codebuddy-code"]
+    assert local_agents.install_agent_cli(tier, tmp_path) == {"installed": True}
+    assert calls[0][0][:5] == [str(node), str(entry), "install", "-g", package]
+    assert "FINESUB_KEY_GEMINI" not in calls[0][1]["env"]
     assert not calls[0][1].get("shell")
+
+
+@pytest.mark.parametrize(("tier", "url"), local_agents._POWERSHELL_INSTALLERS.items())
+def test_native_agent_install_runs_only_known_vendor_script(tmp_path, monkeypatch, tier, url):
+    shell = tmp_path / "System32/WindowsPowerShell/v1.0/powershell.exe"
+    shell.parent.mkdir(parents=True)
+    shell.touch()
+    monkeypatch.setenv("SystemRoot", str(tmp_path))
+    monkeypatch.setenv("DEEPSEEK_HARNESS_CLI_BASE_URL", "not-used")
+    monkeypatch.setattr(local_agents, "refresh_windows_path", lambda: None)
+
+    def run(args, **kwargs):
+        assert args[:5] == [str(shell), "-NoLogo", "-NoProfile", "-NonInteractive", "-Command"]
+        assert url in args[-1]
+        assert "DEEPSEEK_HARNESS_CLI_BASE_URL" not in kwargs["env"]
+        assert not kwargs.get("shell")
+        return SimpleNamespace(returncode=7)
+
+    monkeypatch.setattr(local_agents.subprocess, "run", run)
+    with pytest.raises(ValueError, match="退出码 7"):
+        local_agents.install_agent_cli(tier, tmp_path)
+    with pytest.raises(ValueError, match="不支持"):
+        local_agents.install_agent_cli(tier + "; other", tmp_path)
+
+
+def test_default_installer_locations_work_without_path_refresh(tmp_path, monkeypatch):
+    local, profile, roaming = (tmp_path / name for name in ("local", "profile", "roaming"))
+    binaries = {
+        "LOCAL_AGY": local / "agy/bin/agy.exe",
+        "LOCAL_CLAUDE": profile / ".local/bin/claude.exe",
+        "LOCAL_DSH": profile / ".deepseek-harness-cli/bin/deepseek-harness-cli.exe",
+        "LOCAL_CODEX": roaming / "npm/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe",
+    }
+    for file in binaries.values():
+        file.parent.mkdir(parents=True)
+        file.touch()
+    env = {"PATH": "", "LOCALAPPDATA": str(local), "USERPROFILE": str(profile), "APPDATA": str(roaming)}
+    monkeypatch.setattr(local_agents, "refresh_windows_path", lambda env: "")
+    assert discover_local_agent_commands(environ=env, source_roots=[]) == {
+        key: (str(value.resolve()),) for key, value in binaries.items()
+    }
+    assert validated_dsh_path(str(profile / ".deepseek-harness-cli"), env)[1] == (str(binaries["LOCAL_DSH"]),)
 
 
 def test_discovery_supports_native_npm_and_dsh_source_installs(
@@ -211,19 +255,6 @@ def test_discovered_npm_dsh_entry_can_be_saved(tmp_path: Path) -> None:
     saved, command = validated_agent_path("LOCAL_DSH", str(entry), {"PATH": str(bin_dir)})
     assert saved == str(entry.resolve())
     assert command == (str(node.resolve()), str(entry.resolve()))
-
-
-def test_workbuddy_login_resolves_the_selected_official_install(tmp_path):
-    install = tmp_path / "Custom WorkBuddy"
-    entry = install / "resources/app.asar.unpacked/cli/bin/codebuddy"
-    entry.parent.mkdir(parents=True)
-    entry.write_text("", encoding="utf-8")
-    executable = install / "WorkBuddy.exe"
-    executable.write_bytes(b"gui")
-    assert workbuddy_desktop_path(str(entry), environ={}) == executable.resolve()
-    assert workbuddy_desktop_path(str(install), environ={}) == executable.resolve()
-    with pytest.raises(ValueError, match="official|官方"):
-        workbuddy_desktop_path(str(tmp_path / "Other CLI"), environ={})
 
 
 @pytest.mark.parametrize(

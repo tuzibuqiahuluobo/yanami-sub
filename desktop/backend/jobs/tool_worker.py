@@ -8,10 +8,6 @@ from desktop.backend.worker.runtime import runtime_activity
 from finesub_bootstrap.locks import TASK_ACTIVITY_ROOT_VARIABLE
 
 
-def invoke(context, payload: dict, *, runner=subprocess.run) -> dict:
-    return invoke_worker(context, "desktop.backend.worker.agent_cooperation", payload, runner=runner)
-
-
 def invoke_worker(context, module: str, payload: dict, *, runner=subprocess.run, timeout=30) -> dict:
     environment = {**os.environ, **context.environment}
     with runtime_activity(environment.get(TASK_ACTIVITY_ROOT_VARIABLE, "")):
