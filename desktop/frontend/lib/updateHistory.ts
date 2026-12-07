@@ -17,6 +17,14 @@ export interface UpdateHistoryEntry {
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.4",
+    title: { zh: "0.3.4 · 画面字幕提取与知识库界面", en: "0.3.4 · On-screen subtitles and Knowledge UI" },
+    notes: {
+      zh: ["FlowOCR 正式加入工具页，可复用本机环境和模型；本地 Agent 支持一键安装。", "修复知识库搜索框重复描边，恢复条目和修订回退分开显示。"],
+      en: ["FlowOCR ships in Tools and reuses installed runtimes and cached models. Local Agent CLIs support confirmed one-click installation.", "Knowledge search has a single focus outline. Entry restoration is separate from revision rollback."],
+    },
+  },
+  {
     version: "0.3.4-rc.1.post6",
     title: { zh: "0.3.4 RC1.6 · 修复 FlowOCR 模型下载", en: "0.3.4 RC1.6 · Fix FlowOCR model downloads" },
     notes: {

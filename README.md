@@ -4,9 +4,9 @@
 
 基于 [FineSub](https://github.com/caca2331/finesub) 的 Windows 桌面字幕工作台，提供单任务、批处理、本地 Agent / API 路由、知识库、资源管理和应用内更新。
 
-**[下载正式版 0.3.3](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.3)** · **[下载预览版 0.3.4 RC1.6](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.4-rc.1.post6)**
+**[下载正式版 0.3.4](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.4)** · [查看更新说明](docs/release-notes-v0.3.4.md)
 
-正式版和本次预览版均使用 [FineSub v0.7.3](https://github.com/caca2331/finesub/releases/tag/v0.7.3)。OCR、透明新图标、动效和 CLI 一键安装先在预览版提供。[正式版更新说明](docs/release-notes-v0.3.3.md) · [预览版更新说明](docs/release-notes-v0.3.4-rc.1.post6.md)
+0.3.4 基于 [FineSub v0.7.3](https://github.com/caca2331/finesub/releases/tag/v0.7.3)，正式加入 FlowOCR 画面字幕提取、Agent CLI 一键安装和可关闭的界面动效，并修复知识库搜索与恢复区的排版。
 
 ## 安装与开始
 
@@ -36,9 +36,9 @@ URL 下载还需要 yt-dlp。首次准备运行环境、模型、URL 下载和�
 
 中文素材通常只纠错和基础润色、不翻译；普通话识别会转为简体。具体语言判断和产物语义见 [上游中文素材说明](https://github.com/caca2331/finesub/blob/v0.7.1/docs/manual/chinese.md)。
 
-### 画面字幕提取（0.3.4 预览版）
+### 提取视频画面里的字幕
 
-已经显示在视频画面里的字幕，可以用 [FlowOCR 1.0.1](https://github.com/caca2331/FlowOCR/releases/tag/v1.0.1) 提取。新建任务选好本地视频后，点击「提取画面字幕 · FlowOCR」；也可以进入「工具 → FlowOCR」。
+画面里已经有字幕或其他文字时，可用 [FlowOCR 1.0.1](https://github.com/caca2331/FlowOCR/releases/tag/v1.0.1) 识别。新建任务选好本地视频后，点击「提取画面字幕 · FlowOCR」，或直接进入「工具 → FlowOCR」。
 
 首次使用选 CPU（兼容性优先）或 NVIDIA（需兼容 CUDA 13 的驱动）。快速提取输出带时间轴的 SRT；工具页也能逐步调整识别范围、建轨、剧本匹配、字幕导出、排版与烧录等参数。画面文字与语音转写仍各走各的流程；视频不上载，OCR 不调用付费翻译模型。FlowOCR 是独立安装运行的 GPL-3.0-or-later 项目，未把其 Python 包打进 Yanami Sub 安装器。
 
@@ -50,7 +50,7 @@ URL 下载还需要 yt-dlp。首次准备运行环境、模型、URL 下载和�
 
 - “自动”优先可用免费 API，没有时使用本地 Agent；也可明确指定 API、某个 Agent 或手动模型路由。
 - 设置中每个 Agent 有独立配置入口，路径用文件选择器指定；Codex 有自己的服务档位设置。通用超时、并发与路由仍为公共设置。
-- 预览版打开「设置 → 模型路由与本地 Agent → 配置」，Antigravity、Claude Code、Codex、DeepSeek Harness CLI 和 CodeBuddy 都可确认后一键安装。Codex 与 CodeBuddy 需要 Node.js 与 npm。展开「安装与登录」可复制手动命令、查看验证和账号／API Key 步骤；安装不会替你登录或调用模型。
+- 打开「设置 → 模型路由与本地 Agent → 配置」，Antigravity、Claude Code、Codex、DeepSeek Harness CLI 和 CodeBuddy 都可确认后一键安装。Codex 与 CodeBuddy 需要 Node.js 与 npm。展开「安装与登录」可复制手动命令、查看验证和账号／API Key 步骤；安装不会替你登录或调用模型。
 - CLI 就绪只表示程序、版本和所需能力可用，**不代表已登录、有模型权限或有剩余额度**。
 - CodeBuddy 使用独立 CLI，不复用旧 WorkBuddy 桌面凭据。自动尝试所有 Agent 不会擅自启用可能扣积分的 CodeBuddy 路由。
 - 标准档适合多数任务；精细档可能增加裁判、校对与耗时；快速预设倾向纯文本。实际步骤取决于预设和显式选项。
@@ -64,6 +64,7 @@ URL 下载还需要 yt-dlp。首次准备运行环境、模型、URL 下载和�
 - 批处理复用单任务的处理设置，支持本地文件与链接、并发、重试、续跑和运行中追加。
 - 通过队列的「单项设置」给某一条指定下载档位、输出名称、补充视频或人工精修字幕。同一批次的翻译项目须使用相同的纠错媒体（纯文本、音频或视频）；不同设置请拆成不同批次。翻译失败但保留原字幕时，点「仅补译这条」复用本条的识别断点。
 - 知识库支持浏览、修订、任务反馈、双语字幕材料、预览提案后应用、维护及共享。双语文本可作为术语与润色证据，不等同于音频误听证据。
+- 在「知识库 → 条目」可搜索名称、别名或简介，再按类别筛选。要撤销一次修改，在「检查与恢复 → 修订历史」选择「回退」；要重新启用停用的条目，使用列表下方独立的「恢复已停用条目」区。
 - 从已有任务精修学习时，可选择单次任务或已完成翻译的批次项目，再选人工精修字幕。自动定位失效时，在“原文件已移动？补选原任务字幕”中选择未经精修的原任务 SRT；如果识别和纠错记录已经丢失，可改用“导入双语字幕”。先生成、审阅，再确认写入；应用同一份提案不重新调用模型。
 - “记住上次使用的设置”控制任务、批处理及知识库选项恢复；不记忆任务文件、正文、凭据或一次性的 MOSS 付费许可。
 - 每个任务有带时间戳的日志；实际响应模型与候选顺序分开记录。设置底部可查看任务日志及应用日志位置。
@@ -81,6 +82,8 @@ URL 下载还需要 yt-dlp。首次准备运行环境、模型、URL 下载和�
 - 正式版默认只接收更高正式版；开启“接收预览版本更新”后可接收更高 RC。预览版默认能接收更高 RC 和正式版，不会降级。
 
 更新分析与验证范围见 [0.7.0 合并计划](desktop/docs/core070-update-plan.md)，操作指南见 [中文使用说明](docs/usage.zh-CN.md)。
+
+界面动效可在「设置 → 外观与音效」一键关闭；关闭后帮助提示仍会显示。
 
 ## 知识库怎么共享
 

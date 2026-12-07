@@ -414,14 +414,14 @@ export function KnowledgeCenter({ tasks, routing }: KnowledgeCenterProps) {
           <aside className="primary-panel knowledge-browser">
             <div className="knowledge-browser-tools">
               <label className="knowledge-search">
-                <Search size={15} />
-                <SakugaText label={t.knowledge.search} type="search" value={search} placeholder={t.knowledge.search} onChange={(event) => setSearch(event.target.value)} />
+                <Search size={15} aria-hidden="true" />
+                <SakugaText label={t.knowledge.search} type="search" name="knowledge-search" value={search} placeholder={t.knowledge.search} onChange={(event) => setSearch(event.target.value)} />
               </label>
               <CustomSelect value={category} onChange={setCategory} ariaLabel={t.knowledge.category}
                 options={["all", "streamer", "common", "style"].map((value) => ({ value, label: t.knowledge.categories[value as keyof typeof t.knowledge.categories] }))} />
-            </div>
-            <div className="knowledge-entry-count">
-              {t.knowledge.entryCount.replace("{count}", String(visibleEntries.length))}
+              <div className="knowledge-entry-count" role="status">
+                {t.knowledge.entryCount.replace("{count}", String(visibleEntries.length))}
+              </div>
             </div>
             <div className="knowledge-entry-list">
               {visibleEntries.map((entry) => (
@@ -660,19 +660,23 @@ export function KnowledgeCenter({ tasks, routing }: KnowledgeCenterProps) {
           </section>
 
           <section className="primary-panel knowledge-section">
-            <div className="section-heading"><div><h2>{t.knowledge.maintenance.revisions}</h2><p>{t.knowledge.maintenance.revisionsHint}</p></div></div>
-            <div className="knowledge-list revision-list">
+            <div className="section-heading"><div><h2 id="knowledge-revision-heading">{t.knowledge.maintenance.revisions}</h2><p>{t.knowledge.maintenance.revisionsHint}</p></div></div>
+            {(snapshot?.revisions.length ?? 0) > 0 ? <div className="knowledge-list revision-list" role="region" aria-labelledby="knowledge-revision-heading" tabIndex={0}>
               {(snapshot?.revisions || []).map((revision) => (
                 <article key={revision.rev}>
                   <div><strong>rev {revision.rev} · {revision.kind}</strong><p>{revision.note || revision.task_id || revision.created_at}</p></div>
                   <button type="button" className="button button-secondary button-danger-text" disabled={busy} onClick={() => confirmAction(t.knowledge.maintenance.revertConfirm.replace("{rev}", String(revision.rev)), () => void runMaintenance("revert", [String(revision.rev)]))}>{t.knowledge.maintenance.revert}</button>
                 </article>
               ))}
-            </div>
-            <div className="knowledge-inline-form">
-              <SakugaText value={restoreId} placeholder={t.knowledge.maintenance.restorePlaceholder} onChange={(event) => setRestoreId(event.target.value)} />
-              <button type="button" className="button button-secondary" disabled={busy || !restoreId.trim()} onClick={() => void runMaintenance("restore", [restoreId.trim()])}>{t.knowledge.maintenance.restore}</button>
-            </div>
+            </div> : <p className="empty-copy">{t.knowledge.maintenance.noRevisions}</p>}
+            <section className="knowledge-restore" aria-labelledby="knowledge-restore-heading">
+              <h3 id="knowledge-restore-heading">{t.knowledge.maintenance.restoreTitle}</h3>
+              <p className="field-hint">{t.knowledge.maintenance.restoreHint}</p>
+              <div className="knowledge-inline-form">
+                <SakugaText label={t.knowledge.maintenance.restorePlaceholder} value={restoreId} placeholder={t.knowledge.maintenance.restorePlaceholder} onChange={(event) => setRestoreId(event.target.value)} />
+                <button type="button" className="button button-secondary" disabled={busy || !restoreId.trim()} onClick={() => void runMaintenance("restore", [restoreId.trim()])}>{t.knowledge.maintenance.restore}</button>
+              </div>
+            </section>
           </section>
 
           <section className="primary-panel knowledge-section">
