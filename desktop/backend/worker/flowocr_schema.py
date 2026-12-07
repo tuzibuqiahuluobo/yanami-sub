@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 import argparse
-from importlib.metadata import entry_points
+from importlib.metadata import PackageNotFoundError, distribution, entry_points, version
 import json
+import sys
 from unittest.mock import patch
 
 
@@ -31,6 +32,35 @@ def describe(parser: argparse.ArgumentParser) -> tuple[list, list]:
                        "help": hint, "type": getattr(action.type, "__name__", "str"),
                        "implicit": str(action.const) if action.nargs == "?" and action.const is not None else ""})
     return fields, commands
+
+
+def validate_runtime(backend: str, expected: str) -> None:
+    from packaging.requirements import Requirement
+
+    if sys.version_info[:2] != (3, 12) or version("flowocr") != expected:
+        raise ValueError(f"需要 Python 3.12 和 FlowOCR {expected} / Requires Python 3.12 and FlowOCR {expected}")
+    if backend not in ("cpu", "nvidia"):
+        raise ValueError("Unknown FlowOCR backend")
+    conflict = "onnxruntime-gpu" if backend == "cpu" else "onnxruntime"
+    try:
+        version(conflict)
+    except PackageNotFoundError:
+        pass
+    else:
+        raise ValueError(f"{conflict} 与所选环境不匹配 / {conflict} conflicts with {backend}")
+    for row in distribution("flowocr").requires or ():
+        requirement = Requirement(row)
+        if requirement.marker is not None and not requirement.marker.evaluate({"extra": backend}):
+            continue
+        if not requirement.specifier.contains(version(requirement.name), prereleases=True):
+            raise ValueError(f"依赖版本不兼容 / Incompatible dependency: {requirement}")
+    import cv2
+    import onnx
+    import onnxruntime as ort
+
+    cuda = "CUDAExecutionProvider" in ort.get_available_providers()
+    if cuda != (backend == "nvidia"):
+        raise ValueError("ONNX Runtime 后端与当前选择不符 / ONNX Runtime does not match the selected backend")
 
 
 def schema() -> dict:
@@ -63,4 +93,6 @@ def schema() -> dict:
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        validate_runtime(*sys.argv[1:])
     print(json.dumps(schema(), ensure_ascii=False))

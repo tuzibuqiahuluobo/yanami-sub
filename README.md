@@ -4,9 +4,9 @@
 
 基于 [FineSub](https://github.com/caca2331/finesub) 的 Windows 桌面字幕工作台，提供单任务、批处理、本地 Agent / API 路由、知识库、资源管理和应用内更新。
 
-**[下载正式版 0.3.3](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.3)** · **[下载预览版 0.3.4 RC1.3](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.4-rc.1.post3)**
+**[下载正式版 0.3.3](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.3)** · **[下载预览版 0.3.4 RC1.4](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.4-rc.1.post4)**
 
-正式版和本次预览版均使用 [FineSub v0.7.3](https://github.com/caca2331/finesub/releases/tag/v0.7.3)。OCR、透明新图标、动效和 CLI 一键安装先在预览版提供。[正式版更新说明](docs/release-notes-v0.3.3.md) · [预览版更新说明](docs/release-notes-v0.3.4-rc.1.post3.md)
+正式版和本次预览版均使用 [FineSub v0.7.3](https://github.com/caca2331/finesub/releases/tag/v0.7.3)。OCR、透明新图标、动效和 CLI 一键安装先在预览版提供。[正式版更新说明](docs/release-notes-v0.3.3.md) · [预览版更新说明](docs/release-notes-v0.3.4-rc.1.post4.md)
 
 ## 安装与开始
 
@@ -41,6 +41,8 @@ URL 下载还需要 yt-dlp。首次准备运行环境、模型、URL 下载和�
 已经显示在视频画面里的字幕，可以用 [FlowOCR 1.0.1](https://github.com/caca2331/FlowOCR/releases/tag/v1.0.1) 提取。新建任务选好本地视频后，点击「提取画面字幕 · FlowOCR」；也可以进入「工具 → FlowOCR」。
 
 首次使用选 CPU（兼容性优先）或 NVIDIA（需兼容 CUDA 13 的驱动），确认下载独立环境。快速提取输出带时间轴的 SRT；工具页也能逐步调整识别范围、建轨、剧本匹配、字幕导出、排版与烧录等参数。画面文字与语音转写仍各走各的流程；视频不上载，OCR 不调用付费翻译模型。FlowOCR 是独立安装运行的 GPL-3.0-or-later 项目，未把其 Python 包打进 Yanami Sub 安装器。
+
+已安装兼容环境时直接复用，不必重装。提前准备好独立环境，可点「选择已有环境」并选择含 `Scripts/python.exe` 或 `python.exe` 的目录。提前下载的官方 FlowOCR wheel 和配套依赖 wheel 可放进资源页的下载缓存目录（数据目录下的 `cache/downloads`），安装时先尝试离线复用；CPU 与 NVIDIA 依赖不能混装。已下载的 OCR 模型也继续复用。
 
 ## 纠错翻译与本地 Agent
 

@@ -17,6 +17,14 @@ export interface UpdateHistoryEntry {
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.4-rc.1.post4",
+    title: { zh: "0.3.4 RC1.4 · 复用 FlowOCR 环境", en: "0.3.4 RC1.4 · Reuse FlowOCR runtimes" },
+    notes: {
+      zh: ["CPU 和 NVIDIA 环境独立校验，兼容的已装环境直接使用，也可手动选择提前准备的环境目录。", "先离线使用资源缓存与预下载的安装包，只有缺少依赖才联网。"],
+      en: ["Validate CPU and NVIDIA runtimes separately. Reuse a compatible installed runtime or choose a preinstalled folder.", "Use the resource cache and predownloaded wheels offline before fetching missing dependencies."],
+    },
+  },
+  {
     version: "0.3.4-rc.1.post3",
     title: { zh: "0.3.4 RC1.3 · CLI 一键安装与紧凑控件", en: "0.3.4 RC1.3 · CLI installers and compact controls" },
     notes: {

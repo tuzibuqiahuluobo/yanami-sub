@@ -64,6 +64,7 @@ PUBLIC_BRIDGE_METHODS = (
     "save_link_subtitle",
     "core_tool",
     "flowocr_status",
+    "select_flowocr_environment",
     "install_flowocr",
     "run_flowocr",
     "cancel_flowocr",

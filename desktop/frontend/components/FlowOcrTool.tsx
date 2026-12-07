@@ -80,8 +80,9 @@ export function FlowOcrTool({ initialVideo, onOpenResources }: { initialVideo: s
     return () => { active = false; clearTimeout(timer); };
   }, [backend, op?.state, requesting]);
 
-  const schema = status?.schema;
-  const ready = status?.installed.includes(backend) && schema?.ocr;
+  const currentStatus = status?.backend === backend ? status : undefined;
+  const schema = currentStatus?.schema;
+  const ready = currentStatus?.installed.includes(backend) && schema?.ocr;
   const busy = requesting || op?.state === "running";
   const command = schema?.[action];
   const fields = action === "quick" ? (schema?.ocr?.fields ?? []).filter(field => ["video", "--quality", "--ocr-lang", "--start", "--end"].includes(field.key))
@@ -92,9 +93,12 @@ export function FlowOcrTool({ initialVideo, onOpenResources }: { initialVideo: s
     (action === "trt" && ["remove", "install"].includes(sub));
   const missing = primary.some(field => field.required && !["--outdir", "--out"].includes(field.key) && !values[field.key]?.trim())
     && !(action === "tracks" && values["--print-defaults"]);
-  async function submit(start: () => Promise<FlowOcrOperation>) {
+  async function submit(start: () => Promise<FlowOcrOperation | null>) {
     setRequesting(true); setError("");
-    try { setOp(await start()); setConfirmInstall(false); }
+    try {
+      const next = await start();
+      if (next) { setOp(next); setConfirmInstall(false); }
+    }
     catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     finally { setRequesting(false); }
   }
@@ -124,10 +128,19 @@ export function FlowOcrTool({ initialVideo, onOpenResources }: { initialVideo: s
           ...actions.map(([value, chinese, english]) => ({ value, label: zh ? chinese : english })),
         ]} /></div>}
     </div>
-    {!ready && status && <div className="flowocr-block">
-      <p>{zh ? "第一次使用要下载独立的 FlowOCR 依赖。不会替换 FineSub 的 Python 包。第一次识别还会下载 OCR 模型。" : "First use downloads a separate FlowOCR environment. FineSub packages remain unchanged. The first OCR run also downloads model weights."}</p>
+    {currentStatus && <div className="flowocr-block">
+      {ready && <p className="field-help">{zh ? "已复用本机环境" : "Using a local runtime"} · <code>{currentStatus.runtime_path}</code></p>}
+      <button type="button" className="button button-secondary button-compact" disabled={Boolean(busy)}
+        onClick={() => void submit(() => desktopApi.selectFlowOcrEnvironment(backend))}>
+        <FolderOpen size={15} aria-hidden="true" />{zh ? "选择已有环境" : "Use an existing runtime"}
+      </button>
+      {!ready && <p className="field-help">{zh ? "选一个可信的 FlowOCR 环境目录（含 python.exe），或安装独立环境。安装会先用资源里的缓存，只下载缺少的依赖。"
+        : "Choose a trusted FlowOCR folder with python.exe, or install a separate runtime. Cached packages are reused before downloading anything missing."}</p>}
+    </div>}
+    {!currentStatus && !error && <p className="field-help" role="status">{zh ? "正在检查本机环境…" : "Checking local runtimes…"}</p>}
+    {!ready && currentStatus && <div className="flowocr-block">
       {confirmInstall ? <div className="agent-path-actions">
-        <button type="button" className="button button-primary" disabled={Boolean(busy)} onClick={() => void submit(() => desktopApi.installFlowOcr(backend, true))}>{zh ? "确认下载并安装" : "Confirm download and install"}</button>
+        <button type="button" className="button button-primary" disabled={Boolean(busy)} onClick={() => void submit(() => desktopApi.installFlowOcr(backend, true))}>{zh ? "确认安装，缺了再下载" : "Install, downloading only what's missing"}</button>
         <button type="button" className="button button-secondary" disabled={Boolean(busy)} onClick={() => setConfirmInstall(false)}>{zh ? "取消" : "Cancel"}</button>
       </div> : <button type="button" className="button button-primary" disabled={Boolean(busy)} onClick={() => setConfirmInstall(true)}>{zh ? `安装 ${backend.toUpperCase()} 环境` : `Install ${backend.toUpperCase()} runtime`}</button>}
     </div>}

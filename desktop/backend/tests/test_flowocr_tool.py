@@ -1,4 +1,6 @@
 import argparse
+import hashlib
+import json
 import os
 from types import SimpleNamespace
 
@@ -7,7 +9,8 @@ import pytest
 from desktop.backend.launcher.bridge import DesktopBridge
 from desktop.backend.settings.store import SettingsStore
 from desktop.backend.worker.flowocr_schema import describe
-from desktop.backend.worker.flowocr_tool import EMPTY_CHOICE, FlowOcrTool, _args
+from desktop.backend.worker import flowocr_tool
+from desktop.backend.worker.flowocr_tool import EMPTY_CHOICE, FlowOcrTool, Operation, _args
 
 
 def command(parser):
@@ -77,3 +80,109 @@ def test_installs_require_explicit_yes(tmp_path):
     assert not bridge.install_agent_cli("LOCAL_CODEBUDDY", "yes")["ok"]
     assert not bridge.install_agent_cli("another-agent", True)["ok"]
     assert not bridge.core_tool("thaw_quota", "test")["ok"]
+
+
+def _tool_fixture(tmp_path, monkeypatch):
+    paths = SimpleNamespace(runtime=tmp_path / "runtime", cache=tmp_path / "cache",
+                            models=tmp_path / "models", tasks=tmp_path / "tasks")
+    py = paths.runtime / "python/Scripts/python.exe"
+    runtime = SimpleNamespace(paths=paths, python_executable=py, app_source=tmp_path,
+                              uv_executable=lambda: tmp_path / "uv.exe")
+    tool = FlowOcrTool(SimpleNamespace(runtime=runtime, tool_directory=lambda *_: None))
+
+    def sync_start(label, work):
+        root = paths.tasks / label
+        root.mkdir(parents=True, exist_ok=True)
+        op = Operation("test", label, root)
+        work(op)
+        op.state = "completed"
+        return op.snapshot()
+
+    monkeypatch.setattr(tool, "_start", sync_start)
+    return tool, runtime
+
+
+def _prepared(folder):
+    scripts = folder / "Scripts"
+    scripts.mkdir(parents=True)
+    for entry in ["python", *(f"flowocr-{name}" for name in flowocr_tool.ENTRIES)]:
+        (scripts / f"{entry}.exe").touch()
+    (folder / "Lib/site-packages" / f"flowocr-{flowocr_tool.VERSION}.dist-info").mkdir(parents=True)
+    return scripts / "python.exe"
+
+
+@pytest.mark.parametrize("backend", ("cpu", "nvidia"))
+@pytest.mark.parametrize("source", ("managed", "resources", "manual"))
+def test_reuses_compatible_prepared_runtime_without_installing(tmp_path, monkeypatch, backend, source):
+    tool, runtime = _tool_fixture(tmp_path, monkeypatch)
+    folder = {"managed": tool._venv(backend), "resources": runtime.python_executable.parent.parent,
+              "manual": tmp_path / "prepared outside app"}[source]
+    interpreter = _prepared(folder)
+    commands = []
+    manifest = {entry: {} for entry in flowocr_tool.ENTRIES}
+
+    def probe(cmd, **kwargs):
+        commands.append(cmd)
+        assert cmd[0] == str(interpreter)
+        assert cmd[-1] == flowocr_tool.VERSION
+        assert kwargs["timeout"] <= 25
+        return SimpleNamespace(returncode=0, stderr="", stdout=json.dumps(manifest))
+
+    monkeypatch.setattr(flowocr_tool.subprocess, "run", probe)
+    monkeypatch.setattr(flowocr_tool, "download_asset", lambda *_args, **_kw: pytest.fail("download on reuse"))
+    monkeypatch.setattr(runtime, "uv_executable", lambda: pytest.fail("uv started on reuse"))
+    if source == "manual":
+        assert tool.use_environment(backend, str(folder))["state"] == "completed"
+    assert tool.status(backend)["runtime_path"] == str(interpreter)
+    assert tool.install(backend)["step"] == "Use existing FlowOCR environment"
+    assert tool.status(backend)["installed"] == [backend]
+    assert len(commands) == 1
+    assert not (folder / "cli-schema.json").exists()
+
+
+def test_wrong_backend_does_not_save_or_download_prepared_runtime(tmp_path, monkeypatch):
+    tool, _ = _tool_fixture(tmp_path, monkeypatch)
+    folder = tmp_path / "cpu-folder"
+    _prepared(folder)
+    monkeypatch.setattr(flowocr_tool.subprocess, "run",
+                        lambda *_a, **_k: SimpleNamespace(returncode=1, stderr="CPU/NVIDIA conflict", stdout=""))
+    with pytest.raises(ValueError, match="CPU/NVIDIA conflict"):
+        tool.use_environment("nvidia", str(folder))
+    assert not tool._venv("nvidia").with_suffix(".path").exists()
+    assert not tool.status("nvidia")["installed"]
+
+
+@pytest.mark.parametrize("fallback", ("none", "previous-cache", "online"))
+def test_install_prefers_verified_download_and_offline_packages(tmp_path, monkeypatch, fallback):
+    tool, runtime = _tool_fixture(tmp_path, monkeypatch)
+    runtime.python_executable.parent.mkdir(parents=True)
+    runtime.python_executable.touch()
+    downloads = runtime.paths.cache / "downloads"
+    downloads.mkdir(parents=True)
+    old_cache = runtime.paths.cache / "flowocr/uv"
+    old_cache.mkdir(parents=True)
+    wheel = downloads / flowocr_tool.WHEEL_NAME
+    data = b"pre-downloaded verified artifact"
+    wheel.write_bytes(data)
+    monkeypatch.setattr(flowocr_tool, "WHEEL",
+                        flowocr_tool.WHEEL.model_copy(update={"size": len(data), "sha256": hashlib.sha256(data).hexdigest()}))
+    monkeypatch.setattr(flowocr_tool, "download_asset", lambda *_args, **_kw: pytest.fail("wheel redownloaded"))
+    monkeypatch.setattr(tool, "_ready", lambda *_args, **_kw: None)
+    monkeypatch.setattr(tool, "_inspect", lambda *_args, **_kw: {"ocr": {}})
+    calls = []
+
+    def run(_op, step, args, env):
+        calls.append((step, args, env["UV_CACHE_DIR"]))
+        if step == "Install from local packages" and (fallback == "online" or (
+                fallback == "previous-cache" and env["UV_CACHE_DIR"] != str(old_cache))):
+            raise ValueError("A dependency was not in this cache")
+
+    monkeypatch.setattr(tool, "_run", run)
+    assert tool.install("cpu")["state"] == "completed"
+    assert calls[1][0] == "Install from local packages"
+    assert calls[1][2] == str(runtime.paths.cache / "uv")
+    assert calls[1][1][-1] == "--offline"
+    assert f"{wheel}[cpu,learned]" in calls[1][1]
+    assert calls[-1][0] == ("Install missing dependencies" if fallback == "online" else "Install from local packages")
+    if fallback == "previous-cache":
+        assert calls[-1][2] == str(old_cache)

@@ -739,11 +739,12 @@ export type FlowOcrCommand = { help: string | null; fields: FlowOcrField[];
   subcommands: { name: string; help: string | null; fields: FlowOcrField[] }[] };
 export type FlowOcrOperation = { id: string; action: string; state: "running" | "completed" | "failed" | "cancelled";
   step: string; log: string; error: string; outputs: string[] };
-export type FlowOcrStatus = { version: string; installed: string[]; schema: Record<string, FlowOcrCommand>;
+export type FlowOcrStatus = { version: string; backend: string; runtime_path: string; installed: string[]; schema: Record<string, FlowOcrCommand>;
   operation: FlowOcrOperation | null };
 
 export interface DesktopApi {
   flowOcrStatus(backend: string): Promise<FlowOcrStatus>;
+  selectFlowOcrEnvironment(backend: string): Promise<FlowOcrOperation | null>;
   installFlowOcr(backend: string, confirmed: boolean): Promise<FlowOcrOperation>;
   runFlowOcr(backend: string, action: string, subcommand: string, values: Record<string, string>, trusted: boolean): Promise<FlowOcrOperation>;
   cancelFlowOcr(): Promise<unknown>;

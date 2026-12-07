@@ -370,6 +370,15 @@ class DesktopBridge:
     def flowocr_status(self, backend: str = "cpu") -> dict[str, Any]:
         return self._guard(lambda: self.flowocr.status(backend))
 
+    def select_flowocr_environment(self, backend: str) -> dict[str, Any]:
+        def choose():
+            if self.directory_selector is None:
+                raise ValueError("无法打开目录选择器 / Folder picker unavailable")
+            directory = self.directory_selector()
+            return self.flowocr.use_environment(backend, directory) if directory else None
+
+        return self._guard(choose)
+
     def install_flowocr(self, backend: str, confirmed: bool = False) -> dict[str, Any]:
         if confirmed is not True:
             return _failure(BridgeError(code="invalid_request", message="请先确认安装独立环境 / Confirm installation first."))

@@ -13,6 +13,7 @@
 .flowocr-block { display: grid; gap: 12px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
 .flowocr-block > .button { justify-self: start; }
 .flowocr-block p { margin: 0; }
+.flowocr-block code { overflow-wrap: anywhere; }
 .flowocr-grid { grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
 .flowocr-grid:empty { display: none; }
 .flowocr-arg, .flowocr-file-row > input { min-width: 0; }

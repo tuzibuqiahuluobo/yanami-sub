@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -136,7 +137,7 @@ class FlowOcrTool:
         self.resources = resources
         self.lock = threading.RLock()
         self.operation: Operation | None = None
-        self.schemas: dict[Path, tuple[int, dict]] = {}
+        self.schemas: dict[tuple[Path, str], tuple[tuple[int, int], dict]] = {}
 
     def _env(self) -> dict[str, str]:
         paths = self.resources.runtime.paths
@@ -150,7 +151,7 @@ class FlowOcrTool:
         if ffmpeg:
             env["PATH"] = str(ffmpeg) + os.pathsep + env.get("PATH", "")
         env.update(PYTHONUTF8="1", PYTHONUNBUFFERED="1", PYTHONNOUSERSITE="1",
-                   FLOWOCR_DATA_ROOT=str(paths.models / "flowocr"), UV_CACHE_DIR=str(temp.parent / "uv"),
+                   FLOWOCR_DATA_ROOT=str(paths.models / "flowocr"), UV_CACHE_DIR=str(paths.cache / "uv"),
                    UV_NO_CONFIG="1", UV_LINK_MODE="copy", TEMP=str(temp), TMP=str(temp), TMPDIR=str(temp))
         return env
 
@@ -159,30 +160,100 @@ class FlowOcrTool:
             raise ValueError("无效的 FlowOCR 安装类型 / Invalid FlowOCR backend")
         return self.resources.runtime.paths.runtime / "flowocr" / VERSION / backend
 
-    def _schema(self, backend: str) -> dict:
-        home = self._venv(backend)
-        path = home / "cli-schema.json"
-        try:
-            if not self._exe(backend, "python").is_file():
-                return {}
-            mtime = path.stat().st_mtime_ns
-            cached = self.schemas.get(path)
-            if not cached or cached[0] != mtime:
-                doc = json.loads(path.read_text(encoding="utf-8"))
-                self.schemas[path] = (mtime, doc if set(doc) == ENTRIES else {})
-            return self.schemas[path][1]
-        except (OSError, ValueError, TypeError):
+    @staticmethod
+    def _scripts(python: Path) -> Path:
+        return python.parent if python.parent.name.lower() == "scripts" else python.parent / "Scripts"
+
+    def _inspect(self, backend: str, python: Path, *, refresh: bool = False, probe: bool = True) -> dict:
+        scripts = self._scripts(python)
+        site = scripts.parent / "Lib" / "site-packages"
+        stamp = (python.stat().st_mtime_ns, site.stat().st_mtime_ns)
+        if not (site / f"flowocr-{VERSION}.dist-info").is_dir():
+            raise ValueError(f"找不到 FlowOCR {VERSION} / FlowOCR {VERSION} is not installed here")
+        if not all((scripts / f"flowocr-{name}.exe").is_file() for name in ENTRIES):
+            raise ValueError("FlowOCR 命令不完整 / FlowOCR command files are incomplete")
+        key = (python, backend)
+        cached = self.schemas.get(key)
+        if cached and cached[0] == stamp and not refresh:
+            return cached[1]
+        if not probe:
             return {}
 
-    def _exe(self, backend: str, name: str) -> Path:
-        return self._venv(backend) / "Scripts" / f"{name}.exe"
+        runtime = self.resources.runtime
+        script = runtime.app_source / "desktop/backend/worker/flowocr_schema.py"
+        self.schemas[key] = (stamp, {})
+        try:
+            result = subprocess.run(
+                [str(python), "-I", "-B", "-X", "utf8", str(script), backend, VERSION],
+                cwd=scripts, env=self._env(), capture_output=True, timeout=25,
+                encoding="utf-8", errors="replace",
+                creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+            )
+        except subprocess.TimeoutExpired as error:
+            raise ValueError("检查 FlowOCR 环境超时 / Runtime check timed out") from error
+        if result.returncode:
+            message = result.stderr.strip().splitlines()
+            raise ValueError(message[-1][:500] if message else "FlowOCR 环境检查失败 / Runtime check failed")
+        try:
+            doc = json.loads(result.stdout.strip().splitlines()[-1])
+            if not isinstance(doc, dict) or set(doc) != ENTRIES:
+                raise ValueError("Unexpected FlowOCR CLI manifest")
+        except (IndexError, ValueError) as error:
+            raise ValueError("无法读取 FlowOCR 命令清单 / Could not read the FlowOCR CLI options") from error
+        self.schemas[key] = (stamp, doc)
+        return doc
+
+    def _ready(self, backend: str, *, probe: bool = True) -> tuple[Path, dict] | None:
+        home = self._venv(backend)
+        candidates = [home / "Scripts/python.exe", self.resources.runtime.python_executable]
+        try:
+            selected = Path(home.with_suffix(".path").read_text(encoding="utf-8").strip())
+            if selected.is_absolute():
+                candidates.insert(0, selected)
+        except (OSError, ValueError):
+            pass
+        for python in dict.fromkeys(candidates):
+            try:
+                schema = self._inspect(backend, python, probe=probe)
+            except (OSError, ValueError):
+                continue
+            if schema:
+                return python, schema
+        return None
 
     def status(self, backend: str = "cpu") -> dict:
         with self.lock:
-            schema = self._schema(backend)
-            return {"version": VERSION, "backend": backend, "schema": schema,
-                    "installed": [name for name in BACKENDS if self._schema(name)],
+            self._venv(backend)
+            probe = not (self.operation and self.operation.state == "running")
+            runtimes = {name: self._ready(name, probe=probe and backend == name) for name in BACKENDS}
+            ready = runtimes[backend]
+            return {"version": VERSION, "backend": backend, "schema": ready[1] if ready else {},
+                    "runtime_path": str(ready[0]) if ready else "",
+                    "installed": [name for name, runtime in runtimes.items() if runtime],
                     "operation": self.operation.snapshot() if self.operation else None}
+
+    def use_environment(self, backend: str, directory: str) -> dict:
+        marker = self._venv(backend).with_suffix(".path")
+        folder = Path(directory)
+        if not folder.is_absolute() or not folder.is_dir():
+            raise ValueError("请选择现有环境目录 / Choose an existing runtime folder")
+        folder = folder.resolve()
+        python = next((file for file in (folder / "Scripts/python.exe", folder / "python.exe") if file.is_file()), None)
+        if python is None:
+            raise ValueError("所选目录中没有 python.exe / No python.exe in the selected folder")
+
+        def work(op):
+            op.step = "Check local FlowOCR environment"
+            self._inspect(backend, python, refresh=True)
+            with self.lock:
+                if op.stopped:
+                    return
+                marker.parent.mkdir(parents=True, exist_ok=True)
+                temporary = marker.with_suffix(f".{op.id}.tmp")
+                temporary.write_text(str(python), encoding="utf-8")
+                temporary.replace(marker)
+
+        return self._start(f"reuse-{backend}", work)
 
     def _start(self, label: str, work) -> dict:
         with self.lock:
@@ -206,14 +277,13 @@ class FlowOcrTool:
             with self.lock:
                 op.state = "cancelled" if op.stopped else "completed"
 
-    def _run(self, op: Operation, step: str, args: list, env: dict, *, output: Path | None = None) -> None:
-        with (output or op.root / "flowocr.log").open("ab") as stream:
+    def _run(self, op: Operation, step: str, args: list, env: dict) -> None:
+        with (op.root / "flowocr.log").open("ab") as stream:
             with self.lock:
                 op.step = step
                 if op.stopped:
                     raise ValueError("已取消 / Cancelled")
-                if output is None:
-                    stream.write(f"\n--- {step} ---\n".encode("utf-8")); stream.flush()
+                stream.write(f"\n--- {step} ---\n".encode("utf-8")); stream.flush()
                 child = op.process = subprocess.Popen(
                     [str(x) for x in args], cwd=op.root, env=env, stdout=stream,
                     stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
@@ -225,43 +295,66 @@ class FlowOcrTool:
                 with self.lock:
                     op.process = None
             if code or op.stopped:
-                if output is not None:
-                    with (op.root / "flowocr.log").open("ab") as log:
-                        log.write(output.read_bytes()[-8192:])
                 raise ValueError(f"{step} 未完成（退出码 {code}），请查看运行日志 / See run log.")
 
     def install(self, backend: str) -> dict:
         home = self._venv(backend)
         runtime = self.resources.runtime
-        if not runtime.python_executable.is_file():
-            raise ValueError("请先在资源页安装 Python 运行环境 / Install Python from Resources first.")
-
         def work(op):
+            if self._ready(backend):
+                op.step = "Use existing FlowOCR environment"
+                return
+            conflict = "onnxruntime_gpu" if backend == "cpu" else "onnxruntime"
+            if any((home / "Lib/site-packages").glob(f"{conflict}-*.dist-info")):
+                raise ValueError("此目录的 CPU / NVIDIA 依赖不匹配，请选择正确的已有环境。 / Select an existing runtime for the correct backend.")
+            if not runtime.python_executable.is_file():
+                raise ValueError("请先在资源页安装 Python 运行环境，或选择已有 FlowOCR 环境 / Install Python from Resources or choose an existing FlowOCR environment.")
             uv = runtime.uv_executable()
             env = self._env()
-            op.step = "Download & verify FlowOCR wheel"
-            wheel = download_asset(WHEEL, runtime.paths.cache / "flowocr" / WHEEL_NAME,
-                                   lambda _progress: None, should_pause=lambda: op.stopped)
+            downloads = runtime.paths.cache / "downloads"
+            previous_wheel = runtime.paths.cache / "flowocr" / WHEEL_NAME
+            op.step = "Check local FlowOCR wheel"
+            wheel = None
+            for candidate in (downloads / WHEEL_NAME, previous_wheel):
+                try:
+                    if candidate.stat().st_size != WHEEL.size:
+                        continue
+                    with candidate.open("rb") as stream:
+                        if hashlib.file_digest(stream, "sha256").hexdigest() == WHEEL.sha256:
+                            wheel = candidate
+                            break
+                except OSError:
+                    continue
+            if wheel is None:
+                op.step = "Download & verify missing FlowOCR wheel"
+                wheel = download_asset(WHEEL, previous_wheel, lambda _progress: None, should_pause=lambda: op.stopped)
             self._run(op, "Python venv", [uv, "venv", "--allow-existing", "--no-python-downloads", "--python", runtime.python_executable, home], env)
-            py = self._exe(backend, "python")
-            self._run(op, "Install FlowOCR", [uv, "pip", "install", "--python", py, f"{wheel}[{backend},learned]"], env)
-            self._run(op, "Check OCR runtime", [py, "-I", "-c", "import cv2, onnxruntime, sklearn"], env)
-            schema_file = op.root / "schema.json"
-            script = runtime.app_source / "desktop" / "backend" / "worker" / "flowocr_schema.py"
-            self._run(op, "Read FlowOCR options", [py, "-I", "-X", "utf8", script], env, output=schema_file)
-            doc = json.loads(schema_file.read_text(encoding="utf-8"))
-            if set(doc) != ENTRIES:
-                raise ValueError("FlowOCR 命令清单与预期版本不符 / Unexpected FlowOCR CLI manifest.")
-            tmp = home / "cli-schema.tmp"
-            tmp.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
-            tmp.replace(home / "cli-schema.json")
+            py = home / "Scripts/python.exe"
+            args = [uv, "pip", "install", "--python", py, f"{wheel}[{backend},learned]"]
+            if downloads.is_dir():
+                args.extend(("--find-links", downloads))
+            old_cache = previous_wheel.parent / "uv"
+            caches = [env, {**env, "UV_CACHE_DIR": str(old_cache)}] if old_cache.is_dir() else [env]
+            for cache in caches:
+                try:
+                    self._run(op, "Install from local packages", [*args, "--offline"], cache)
+                    break
+                except ValueError:
+                    if op.stopped:
+                        raise
+            else:
+                self._run(op, "Install missing dependencies", args, env)
+            op.step = "Check OCR runtime"
+            self._inspect(backend, py, refresh=True)
 
         return self._start(f"install-{backend}", work)
 
     def run(self, backend: str, entry: str, sub: str, values: dict, trusted: bool) -> dict:
-        schema = self._schema(backend)
-        if not schema:
+        ready = self._ready(backend)
+        if not ready:
             raise ValueError("请先安装所选 FlowOCR 环境 / Install the selected FlowOCR runtime first.")
+        python, schema = ready
+        scripts = self._scripts(python)
         if entry not in ENTRIES and entry != "quick":
             raise ValueError("未识别的 FlowOCR 操作 / Unknown FlowOCR command.")
         if entry in ("ocr", "quick", "burn") and not self.resources.tool_directory("ffmpeg", "ffmpeg.exe"):
@@ -277,12 +370,12 @@ class FlowOcrTool:
                 video = Path(_input_path(values.get("video", "")))
                 if video.suffix.lower() not in VIDEO_EXTENSIONS:
                     raise ValueError("请选择视频文件，不支持纯音频 / Select a video file, not audio.")
-                self._run(op, "1/2 · OCR", [self._exe(backend, "flowocr-ocr"), *args], env)
-                self._run(op, "2/2 · SRT", [self._exe(backend, "flowocr-tracks"), str(op.root / OUTPUT_NAMES["ocr"]),
+                self._run(op, "1/2 · OCR", [scripts / "flowocr-ocr.exe", *args], env)
+                self._run(op, "2/2 · SRT", [scripts / "flowocr-tracks.exe", str(op.root / OUTPUT_NAMES["ocr"]),
                                        "--outdir", op.root, "--tag", video.stem], env)
             else:
                 args = _args(entry, sub, schema[entry], values, op.root, trusted is True)
-                self._run(op, f"flowocr-{entry} {sub}".strip(), [self._exe(backend, f"flowocr-{entry}"), *args], env)
+                self._run(op, f"flowocr-{entry} {sub}".strip(), [scripts / f"flowocr-{entry}.exe", *args], env)
             return sorted(str(path.relative_to(op.root)) for path in op.root.rglob("*")
                           if path.is_file() and path.name != "flowocr.log" and path.resolve().is_relative_to(op.root))[:300]
 

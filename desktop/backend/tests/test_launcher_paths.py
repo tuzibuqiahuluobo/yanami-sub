@@ -259,6 +259,7 @@ def test_bridge_exposes_only_the_public_desktop_api(tmp_path: Path) -> None:
         "save_link_subtitle",
         "core_tool",
         "flowocr_status",
+        "select_flowocr_environment",
         "install_flowocr",
         "run_flowocr",
         "cancel_flowocr",
