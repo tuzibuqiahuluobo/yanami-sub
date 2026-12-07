@@ -92,7 +92,16 @@ def schema() -> dict:
     return result
 
 
+def default_models_ready(names: list[str]) -> bool:
+    from flowocr import models
+
+    return all((path := models.MODELS[name].dir / filename).is_file() and models.sha256(path) == digest
+               for name in names for filename, digest in models.MODELS[name].files.items())
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--check-default-models"]:
+        sys.exit(0 if default_models_ready(sys.argv[2:]) else 3)
     if len(sys.argv) > 1:
         validate_runtime(*sys.argv[1:])
     print(json.dumps(schema(), ensure_ascii=False))

@@ -228,3 +228,58 @@ def test_install_prefers_verified_download_and_offline_packages(tmp_path, monkey
     assert calls[-1][0] == ("Install missing dependencies" if fallback == "online" else "Install from local packages")
     if fallback == "previous-cache":
         assert calls[-1][2] == str(old_cache)
+
+
+@pytest.mark.parametrize("case", ("ready", "missing", "fallback", "offline", "cancelled", "custom", "korean"))
+def test_prepare_ocr_models_only_downloads_or_repairs_when_needed(tmp_path, monkeypatch, case):
+    tool, runtime = _tool_fixture(tmp_path, monkeypatch)
+    python = runtime.python_executable
+    env = tool._env()
+    values = {"--rec-onnx": "own.onnx", "--det-onnx": "own-det.onnx"} if case == "custom" else {}
+    if case == "korean":
+        values["--ocr-lang"] = "ko"
+    op = Operation("test", "quick", tmp_path)
+    calls = []
+
+    def run(_op, _step, args, passed_env, **kwargs):
+        assert passed_env is env
+        if kwargs.get("missing_models_ok"):
+            names = ["det"] if case == "korean" else ["det", "rec"]
+            assert args[-len(names):] == names
+            calls.append("check")
+            return 0 if case == "ready" else 3
+        calls.append(args[1])
+        if case == "offline":
+            raise ValueError("Hugging Face timed out")
+        return 0
+
+    def download(asset, destination, progress, should_pause):
+        calls.append("download")
+        assert asset is flowocr_tool.MODEL_PACK
+        assert destination == runtime.paths.cache / "downloads" / flowocr_tool.MODEL_PACK_NAME
+        assert not should_pause()
+        if case == "cancelled":
+            op.stopped = True
+            assert should_pause()
+            raise RuntimeError("download cancelled")
+        if case in ("fallback", "offline"):
+            raise TimeoutError("GitHub timed out")
+        progress(SimpleNamespace(downloaded=asset.size))
+        assert "100%" in op.step
+        return destination
+
+    monkeypatch.setattr(tool, "_run", run)
+    monkeypatch.setattr(flowocr_tool, "download_asset", download)
+    if case == "offline":
+        with pytest.raises(ValueError, match=flowocr_tool.MODEL_PACK_NAME):
+            tool._prepare_ocr_models(op, python, values, env)
+    elif case == "cancelled":
+        with pytest.raises(RuntimeError, match="cancelled"):
+            tool._prepare_ocr_models(op, python, values, env)
+    else:
+        tool._prepare_ocr_models(op, python, values, env)
+    assert calls == {
+        "ready": ["check"], "missing": ["check", "download", "install"],
+        "fallback": ["check", "download", "fetch"], "offline": ["check", "download", "fetch"],
+        "cancelled": ["check", "download"], "custom": [], "korean": ["check", "download", "install"],
+    }[case]

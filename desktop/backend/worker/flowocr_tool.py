@@ -24,6 +24,9 @@ VERSION = "1.0.1"
 WHEEL_NAME = f"flowocr-{VERSION}-py3-none-any.whl"
 WHEEL = DownloadAsset(url=f"https://github.com/caca2331/FlowOCR/releases/download/v{VERSION}/{WHEEL_NAME}",
                       size=992288, sha256="6ea257fffc7d3a5ba036e59e7015391589815541268f014d08a383462c66f006")
+MODEL_PACK_NAME = f"flowocr-models-{VERSION}.zip"
+MODEL_PACK = DownloadAsset(url=f"https://github.com/caca2331/FlowOCR/releases/download/v{VERSION}/{MODEL_PACK_NAME}",
+                           size=138758630, sha256="cc08b988ce27c3da2ceaadb3bd5067fd4cd9ce3542fe6283088e4d2bb243eb30")
 BACKENDS = ("cpu", "nvidia")
 ENTRIES = frozenset(("ocr", "tracks", "gamescript", "match", "export", "render", "typeset", "burn", "models", "trt", "paths"))
 FILES = frozenset(("video", "obs", "doc", "tracks", "ass", "zip", "--video"))
@@ -327,7 +330,7 @@ class FlowOcrTool:
             with self.lock:
                 op.state = "cancelled" if op.stopped else "completed"
 
-    def _run(self, op: Operation, step: str, args: list, env: dict) -> None:
+    def _run(self, op: Operation, step: str, args: list, env: dict, *, missing_models_ok: bool = False) -> int:
         with (op.root / "flowocr.log").open("ab") as stream:
             with self.lock:
                 op.step = step
@@ -344,8 +347,51 @@ class FlowOcrTool:
             finally:
                 with self.lock:
                     op.process = None
-            if code or op.stopped:
+            if op.stopped or (code and not (missing_models_ok and code == 3)):
                 raise ValueError(f"{step} 未完成（退出码 {code}），请查看运行日志 / See run log.")
+            return code
+
+    def _prepare_ocr_models(self, op: Operation, python: Path, values: dict, env: dict) -> None:
+        required = []
+        if not values.get("--det-onnx", "").strip():
+            required.append("det")
+        if not values.get("--rec-onnx", "").strip() and values.get("--ocr-lang", "").strip() in ("", "zh", "auto"):
+            required.append("rec")
+        if not required:
+            return
+        runtime = self.resources.runtime
+        inspector = runtime.app_source / "desktop/backend/worker/flowocr_schema.py"
+        missing = self._run(op, "检查本地 OCR 模型 / Checking local OCR models",
+                            [python, "-I", "-B", "-X", "utf8", inspector, "--check-default-models", *required],
+                            env, missing_models_ok=True)
+        if not missing:
+            return
+        cache = runtime.paths.cache / "downloads" / MODEL_PACK_NAME
+        cli = self._scripts(python) / "flowocr-models.exe"
+
+        def download_progress(progress):
+            op.step = f"下载官方 OCR 模型包 / Downloading OCR models · {progress.downloaded * 100 // MODEL_PACK.size}%"
+
+        op.step = "准备官方 OCR 模型包 / Preparing official OCR models"
+        try:
+            bundle = download_asset(MODEL_PACK, cache, download_progress, should_pause=lambda: op.stopped)
+            self._run(op, "校验并导入 OCR 模型 / Verify and import OCR models", [cli, "install", bundle], env)
+        except Exception as error:
+            if op.stopped:
+                raise
+            with (op.root / "flowocr.log").open("a", encoding="utf-8") as stream:
+                stream.write(f"官方模型包未能使用 / Official model pack failed: {error}\n")
+            try:
+                self._run(op, "尝试备用模型源 / Trying alternate model source", [cli, "fetch", *required], env)
+            except ValueError as fallback_error:
+                if op.stopped:
+                    raise
+                raise ValueError(
+                    f"OCR 模型未能下载或导入，不用重装 CPU／NVIDIA 环境。请检查网络，"
+                    f"或从 FlowOCR GitHub 发布页下载 {MODEL_PACK_NAME}，放入 {cache.parent} 后重试。"
+                    f" / Could not prepare OCR models. Check your connection or save the official {MODEL_PACK_NAME}"
+                    f" to {cache.parent}, then retry."
+                ) from fallback_error
 
     def install(self, backend: str) -> dict:
         home = self._venv(backend)
@@ -423,11 +469,14 @@ class FlowOcrTool:
                 video = Path(_input_path(values.get("video", "")))
                 if video.suffix.lower() not in VIDEO_EXTENSIONS:
                     raise ValueError("请选择视频文件，不支持纯音频 / Select a video file, not audio.")
+                self._prepare_ocr_models(op, python, values, env)
                 self._run(op, "1/2 · OCR", [scripts / "flowocr-ocr.exe", *args], env)
                 self._run(op, "2/2 · SRT", [scripts / "flowocr-tracks.exe", str(op.root / OUTPUT_NAMES["ocr"]),
                                        "--outdir", op.root, "--tag", video.stem], env)
             else:
                 args = _args(entry, sub, schema[entry], values, op.root, trusted is True)
+                if entry == "ocr":
+                    self._prepare_ocr_models(op, python, values, env)
                 self._run(op, f"flowocr-{entry} {sub}".strip(), [scripts / f"flowocr-{entry}.exe", *args], env)
             return sorted(str(path.relative_to(op.root)) for path in op.root.rglob("*")
                           if path.is_file() and path.name != "flowocr.log" and path.resolve().is_relative_to(op.root))[:300]

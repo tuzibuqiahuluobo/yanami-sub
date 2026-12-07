@@ -4,9 +4,9 @@
 
 基于 [FineSub](https://github.com/caca2331/finesub) 的 Windows 桌面字幕工作台，提供单任务、批处理、本地 Agent / API 路由、知识库、资源管理和应用内更新。
 
-**[下载正式版 0.3.3](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.3)** · **[下载预览版 0.3.4 RC1.5](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.4-rc.1.post5)**
+**[下载正式版 0.3.3](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.3)** · **[下载预览版 0.3.4 RC1.6](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.4-rc.1.post6)**
 
-正式版和本次预览版均使用 [FineSub v0.7.3](https://github.com/caca2331/finesub/releases/tag/v0.7.3)。OCR、透明新图标、动效和 CLI 一键安装先在预览版提供。[正式版更新说明](docs/release-notes-v0.3.3.md) · [预览版更新说明](docs/release-notes-v0.3.4-rc.1.post5.md)
+正式版和本次预览版均使用 [FineSub v0.7.3](https://github.com/caca2331/finesub/releases/tag/v0.7.3)。OCR、透明新图标、动效和 CLI 一键安装先在预览版提供。[正式版更新说明](docs/release-notes-v0.3.3.md) · [预览版更新说明](docs/release-notes-v0.3.4-rc.1.post6.md)
 
 ## 安装与开始
 
@@ -43,6 +43,8 @@ URL 下载还需要 yt-dlp。首次准备运行环境、模型、URL 下载和�
 首次使用选 CPU（兼容性优先）或 NVIDIA（需兼容 CUDA 13 的驱动）。快速提取输出带时间轴的 SRT；工具页也能逐步调整识别范围、建轨、剧本匹配、字幕导出、排版与烧录等参数。画面文字与语音转写仍各走各的流程；视频不上载，OCR 不调用付费翻译模型。FlowOCR 是独立安装运行的 GPL-3.0-or-later 项目，未把其 Python 包打进 Yanami Sub 安装器。
 
 点击「安装 CPU／NVIDIA 环境」会先查资源页配置和本机常见位置（包括 PATH、当前虚拟环境和 Conda 登记的环境）。找到兼容的就直接复用并记住路径，找不到才请你确认安装。放在其他位置的环境，可以用「选择已有环境」指定含 `Scripts/python.exe` 或 `python.exe` 的目录。安装会先用 `cache/downloads` 里的官方安装包和依赖缓存，只下载缺失内容；CPU 与 NVIDIA 分开验证，已有 OCR 模型继续复用。
+
+默认识别模型缺失或损坏时，Yanami Sub 会校验并导入 [FlowOCR 官方模型包](https://github.com/caca2331/FlowOCR/releases/tag/v1.0.1)。只要模型完整就不会下载。如果网络不通，可把官方 `flowocr-models-1.0.1.zip` 放进 `cache/downloads` 后重试，不用重装 CPU 或 NVIDIA 环境。
 
 ## 纠错翻译与本地 Agent
 
