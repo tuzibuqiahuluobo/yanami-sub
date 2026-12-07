@@ -205,13 +205,6 @@ export type GpuTier =
   | "standard_large_vram"
   | "high";
 
-export interface ProgrammeReference {
-  clip: string;
-  subtitle: string;
-  subtitle_offset_ms: number;
-  spans: { clip_ms: number; reaction_ms: number; length_ms: number }[];
-}
-
 export interface LinkFormat {
   format_id: string;
   container: "mp4" | "webm" | "mkv";
@@ -223,20 +216,6 @@ export interface LinkMedia { title: string; formats: LinkVideoFormat[]; tracks: 
 export interface CoreToolResult {
   games?: { name: string; installed: boolean }[];
   rows?: { id: string; spent: boolean; until?: string; seconds?: number; calls?: number }[];
-}
-
-export interface ProgrammeReferencePreview {
-  duration_ms: number;
-  count: number;
-  sample: { start_ms: number; end_ms: number; text: string }[];
-}
-
-export interface SubtitleRoleTrack { track: string; count: number; sample_ms: number; sample: string }
-export interface SubtitleRoleResult {
-  tracks?: SubtitleRoleTrack[];
-  total?: number;
-  directory?: string;
-  counts?: Record<"host" | "programme" | "review", number>;
 }
 
 export interface TaskRequest {
@@ -270,7 +249,8 @@ export interface TaskRequest {
   lang_redecode: "auto" | "on" | "off";
   asr_decode_batch: number | "auto";
   asr_context: "off" | "terms" | "full";
-  asr?: "local" | "mai2" | "moss-pro" | "gemini-35t" | "moss-local" | "scribe";
+  asr?: "local" | "mai2" | "moss-pro" | "gemini-35t" | "moss-local" | "scribe" | "moss-diarization-aligner";
+  asr_rows?: "mai2" | "scribe" | "gemini-35t" | null;
   asr_aligner?: "auto" | "on" | "off" | boolean;
   asr_repair?: "on" | "off" | "quota";
   squeeze_repair?: "auto" | "on" | "off";
@@ -302,7 +282,6 @@ export interface TaskRequest {
   llm_model: string[];
   llm_video?: string | null;
   extra_info: string;
-  programme_reference?: ProgrammeReference | null;
   extra_style: string;
   task_summary?: string;
   style?: string | null;
@@ -401,6 +380,16 @@ export interface BatchSnapshot {
   error: string;
   log_path: string;
   status_path: string;
+}
+
+export interface BatchCompletion {
+  run_id: number;
+  batch_id: string;
+  state: Exclude<BatchSnapshot["state"], "running">;
+  log_path: string;
+  done: number;
+  failed: number;
+  skipped: number;
 }
 
 export interface KnowledgeEntrySummary {
@@ -504,6 +493,12 @@ export interface KnowledgeCommandResult {
   command: string;
   exit_code: number;
   output: string;
+}
+
+export interface KnowledgeTaskSource {
+  task_id: string;
+  label: string;
+  subtitle: string;
 }
 
 export interface KnowledgeFeedbackHint {
@@ -660,8 +655,6 @@ export interface BootstrapState {
   gpus?: GpuSnapshot;
   task: JobSnapshot | null;
   tasks?: JobSnapshot[];
-  batch?: BatchSnapshot | null;
-  batches?: BatchSnapshot[];
 }
 
 export interface PollResult {
@@ -749,16 +742,14 @@ export interface KnowledgeRecoveryResult {
 
 export interface DesktopApi {
   selectSubtitleFile(): Promise<{ path: string | null }>;
-  previewProgrammeReference(reaction: string, reference: ProgrammeReference): Promise<ProgrammeReferencePreview>;
-  programmeFrameRate(path: string): Promise<{ fps: number | null }>;
   inspectLinkMedia(url: string, captions?: boolean): Promise<LinkMedia>;
   saveLinkSubtitle(url: string, track: LinkSubtitleTrack, extension: string, title?: string): Promise<{ path: string | null }>;
   coreTool(action: "glossaries" | "fetch_glossary" | "quota" | "thaw_quota", item?: string): Promise<CoreToolResult>;
   openCodexLogin(): Promise<{ opened: boolean }>;
-  programmeSubtitleRoles(taskId: string, assignment?: Record<string, string>): Promise<SubtitleRoleResult>;
   runBilingualKnowledgeUpdate(request: BilingualKnowledgeRequest): Promise<RefinedKnowledgeUpdateReport>;
   applyKnowledgeProposal(draftId: string): Promise<RefinedKnowledgeUpdateReport>;
   listTaskLogs(query?: string, offset?: number): Promise<{ items: TaskLogLocation[]; total: number }>;
+  getTaskLogPath(identifier: string): Promise<string>;
   openTaskLogLocation(identifier: string): Promise<{ path: string }>;
   collectFeedbackLogs(selected: string[], fields?: FeedbackFields, attachments?: FeedbackAttachment[], includeSystem?: boolean): Promise<DiagnosticPackage>;
   feedbackCliStatus(): Promise<{ mode: "missing" | "signed_out" | "text" | "screenshots" }>;
@@ -793,6 +784,7 @@ export interface DesktopApi {
   resumeBatch(batchId: string): Promise<BatchSnapshot>;
   prepareBatchTranslation(batchId: string, index: number): Promise<TaskRequest>;
   getBatchSnapshot(): Promise<BatchSnapshot | null>;
+  getBatchCompletion(afterRun: number): Promise<BatchCompletion | null>;
   listBatches(): Promise<BatchSnapshot[]>;
   openBatchDirectory(batchId: string): Promise<{ path: string }>;
   openBatchOutput(batchId: string, path: string): Promise<{ path: string }>;
@@ -864,6 +856,7 @@ export interface DesktopApi {
   }): Promise<KnowledgeCommandResult>;
   selectKnowledgeDocument(): Promise<{ path: string | null; text: string }>;
   exportKnowledgeEntry(name: string): Promise<{ path: string | null }>;
+  listBatchKnowledgeSources(offset?: number): Promise<{ items: KnowledgeTaskSource[]; has_more: boolean }>;
   getTaskKnowledgeFeedback(taskId: string): Promise<KnowledgeFeedback>;
   runRefinedKnowledgeUpdate(
     request: RefinedKnowledgeUpdateRequest,

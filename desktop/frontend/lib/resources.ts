@@ -10,7 +10,7 @@
  * The backend flags them optional precisely so that cannot happen.
  */
 
-import type { ResourceInstallSnapshot, ResourceStatus } from "./types";
+import type { DesktopApi, ResourceInstallSnapshot, ResourceStatus } from "./types";
 
 const RESOURCE_IDS = new Set(["uv", "ffmpeg", "git", "yt-dlp", "tokcount", "models"]);
 
@@ -91,4 +91,33 @@ export function isInstallActive(install: ResourceInstallSnapshot): boolean {
 
 export function hasActiveInstall(installs: ResourceInstallSnapshot[]): boolean {
   return installs.some(isInstallActive);
+}
+
+export function watchResources(
+  api: Pick<DesktopApi, "listResourceInstalls" | "getResourceStatuses">,
+  active: boolean,
+  onUpdate: (installs: ResourceInstallSnapshot[], resources: ResourceStatus[] | null) => void,
+  isHidden = () => document.hidden,
+): () => void {
+  let stopped = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const poll = async () => {
+    try {
+      const installs = await api.listResourceInstalls();
+      if (stopped) return;
+      // A terminal install should be followed by a fresh catalog, not one read before it finished.
+      const resources = await api.getResourceStatuses().catch(() => null);
+      if (!stopped) onUpdate(installs, resources);
+    } catch {
+      // Keep the last known progress during a transient bridge failure.
+    } finally {
+      // Start the next poll only after this one settles, including failures.
+      if (!stopped) timer = setTimeout(poll, active ? (isHidden() ? 1500 : 500) : 5000);
+    }
+  };
+  void poll();
+  return () => {
+    stopped = true;
+    clearTimeout(timer);
+  };
 }

@@ -8,7 +8,10 @@ from pathlib import Path
 import subprocess
 import threading
 import time
+from time import monotonic
 from typing import Any
+
+from pydantic import ValidationError
 
 from finesub_bootstrap.locks import TASK_ACTIVITY_ROOT_VARIABLE, holding_activity
 from finesub_bootstrap.processes import terminate_process_tree
@@ -49,6 +52,7 @@ _DESKTOP_TO_MANIFEST = {value: key for key, value in _MANIFEST_TO_DESKTOP.items(
 _MANAGED_MANIFEST_FIELDS = {
     "knowledge_root",
     "output",
+    "programme_reference",
     "task_artifact_dir",
     "task_id",
     "test_profile",
@@ -101,6 +105,7 @@ class BatchManager:
     """Own one isolated core scheduler process and its durable GUI view."""
 
     HISTORY_LIMIT = 50
+    PROGRESS_SAVE_INTERVAL = 2.0
 
     def __init__(
         self,
@@ -132,7 +137,10 @@ class BatchManager:
         self._runtime_activities = {}
         self._process: Any | None = None
         self._snapshot: BatchSnapshot | None = None
+        self._run_id = 0
         self._history: list[BatchSnapshot] = []
+        self._history_dirty = False
+        self._next_progress_save = 0.0
         self._load_history()
 
     def set_worker_context(self, context: WorkerLaunchContext) -> None:
@@ -149,6 +157,7 @@ class BatchManager:
     def start(self, request: BatchRequest) -> BatchSnapshot:
         with self._lock:
             self._ensure_idle()
+            request.validate_shared_media()
             validate_item_materials(request.items)
             batch_id = task_output.new_task_id("batch")
             resolved = self._resolve_outputs(batch_id, request)
@@ -166,6 +175,7 @@ class BatchManager:
             )
             self._process = process
             self._snapshot = snapshot
+            self._run_id += 1
             self._history.append(snapshot)
             self._persist_history()
             self._start_reader(batch_id, process)
@@ -179,6 +189,7 @@ class BatchManager:
                 item.state == "done" for item in snapshot.items
             ):
                 raise ValueError("这个批次已经全部完成。")
+            snapshot.request.validate_shared_media()
             validate_item_materials(snapshot.request.items)
             process = self._spawn(batch_id, snapshot.request)
             snapshot.state = "running"
@@ -187,6 +198,7 @@ class BatchManager:
             snapshot.items = self._initial_items(snapshot.request)
             self._process = process
             self._snapshot = snapshot
+            self._run_id += 1
             self._history.remove(snapshot)
             self._history.append(snapshot)
             self._persist_history()
@@ -270,6 +282,20 @@ class BatchManager:
         with self._lock:
             return self._snapshot.model_copy(deep=True) if self._snapshot else None
 
+    def completion(self, after_run: int) -> dict[str, Any] | None:
+        """Report a new completion without copying or serializing the request."""
+        with self._lock:
+            snapshot = self._snapshot
+            if snapshot is None or snapshot.state == "running" or self._run_id <= after_run:
+                return None
+            done = sum(item.state == "done" and not item.correction_skipped for item in snapshot.items)
+            failed = sum(item.state == "failed" for item in snapshot.items)
+            return {
+                "run_id": self._run_id, "batch_id": snapshot.batch_id, "state": snapshot.state,
+                "log_path": snapshot.log_path, "done": done, "failed": failed,
+                "skipped": len(snapshot.items) - done - failed,
+            }
+
     def history(self) -> list[BatchSnapshot]:
         with self._lock:
             return [item.model_copy(deep=True) for item in reversed(self._history)]
@@ -277,6 +303,52 @@ class BatchManager:
     def request_for(self, batch_id: str) -> BatchRequest:
         with self._lock:
             return self._find(batch_id).request.model_copy(deep=True)
+
+    @staticmethod
+    def _knowledge_output(snapshot: BatchSnapshot, row: BatchItemSnapshot) -> str:
+        if snapshot.state == "running" or row.state != "done" or row.correction_skipped:
+            return ""
+        if not 0 <= row.index < len(snapshot.request.items):
+            return ""
+        item = snapshot.request.items[row.index]
+        if item.input != row.input or not item.output:
+            return ""
+        return row.outputs.get("finalSrt") or row.outputs.get("translatedSrt", "")
+
+    def knowledge_sources(self, offset: int = 0) -> dict[str, Any]:
+        """List finished subtitles without copying full batch requests or logs."""
+        if type(offset) is not int or not 0 <= offset <= self.HISTORY_LIMIT * 500:
+            raise ValueError("无效的批次项目页码 / Invalid batch subtitle page")
+        rows: list[dict[str, str]] = []
+        with self._lock:
+            for snapshot in reversed(self._history):
+                for row in snapshot.items:
+                    output = self._knowledge_output(snapshot, row)
+                    if not output:
+                        continue
+                    if offset:
+                        offset -= 1
+                        continue
+                    if len(rows) == 100:
+                        return {"items": rows, "has_more": True}
+                    rows.append({"task_id": f"batch/{snapshot.batch_id}/{row.index}",
+                                 "label": f"{row.label} · {snapshot.batch_id} #{row.index + 1}",
+                                 "subtitle": output})
+        return {"items": rows, "has_more": False}
+
+    def knowledge_request(self, batch_id: str, index: int) -> tuple[TaskRequest, str, str]:
+        with self._lock:
+            snapshot = self._find(batch_id)
+            result = next((row for row in snapshot.items if row.index == index), None)
+            output = self._knowledge_output(snapshot, result) if result is not None else ""
+            if not output:
+                raise ValueError("请选择已完成纠错翻译的批次项目 / Select a translated batch item")
+            item = snapshot.request.items[index]
+            managed = Path(item.output).expanduser().resolve()
+            if not managed.is_relative_to(self._batch_dir(batch_id).resolve()):
+                raise ValueError("批次材料不在当前任务目录中 / Batch evidence is outside the current task folder")
+            request = TaskRequest.model_validate(item.model_dump(exclude={"group", "priority"}))
+            return request, f"{batch_id}-{index + 1}", output
 
     def translation_request(self, batch_id: str, index: int) -> TaskRequest:
         with self._lock:
@@ -341,7 +413,11 @@ class BatchManager:
                 BatchRequest.model_validate({**batch_options, "items": items}),
                 sorted(ignored),
             )
-        except ValueError as error:
+        except ValidationError as error:
+            mixed = next((entry["msg"] for entry in error.errors(include_input=False)
+                          if entry["type"] == "mixed_batch_media"), "")
+            if mixed:
+                raise ValueError(mixed) from error
             raise ValueError(f"批次清单无效：{error}") from error
 
     def export_manifest(self, path: str | Path, request: BatchRequest) -> dict[str, Any]:
@@ -540,9 +616,21 @@ class BatchManager:
                 snapshot = self._snapshot
                 if snapshot is None or snapshot.batch_id != batch_id or self._process is not process:
                     continue
+                previous_items = snapshot.items
                 self._apply_event(snapshot, event)
-                snapshot.updated_at = time.time()
-                self._persist_history()
+                outcome = event.type in {"completed", "failed"}
+                if event.type == "snapshot" and previous_items != snapshot.items:
+                    self._history_dirty = True
+                    snapshot.updated_at = time.time()
+                    outcome = [item for item in previous_items if item.state not in {"queued", "running"}] != [
+                        item for item in snapshot.items if item.state not in {"queued", "running"}
+                    ]
+                if outcome:
+                    snapshot.updated_at = time.time()
+                    # Preserve item outcomes and their output paths without waiting for the batch to finish.
+                    self._persist_history()
+                elif self._history_dirty and monotonic() >= self._next_progress_save:
+                    self._persist_history()
         return_code = process.wait()
         with self._lock:
             snapshot = self._snapshot
@@ -561,6 +649,11 @@ class BatchManager:
         return False
 
     def _apply_event(self, snapshot: BatchSnapshot, event: BatchWorkerEvent) -> None:
+        if event.type == "log":
+            self._append_log(snapshot, event)
+            return
+        if event.type == "started":
+            return
         previously_done = {item.index for item in snapshot.items if item.state == "done"}
         if event.type == "snapshot":
             rows = event.payload.get("items", [])
@@ -573,8 +666,6 @@ class BatchManager:
         elif event.type == "failed":
             snapshot.state = "failed"
             snapshot.error = str(event.payload.get("message") or "批处理失败。")
-            self._append_log(snapshot, event)
-        elif event.type == "log":
             self._append_log(snapshot, event)
         if event.type in {"snapshot", "completed"} and len(snapshot.items) < len(snapshot.request.items):
             snapshot.items.extend(self._initial_items(snapshot.request)[len(snapshot.items):])
@@ -638,6 +729,8 @@ class BatchManager:
                 self._persist_history()
 
     def _persist_history(self, *, strict: bool = False) -> None:
+        self._history_dirty = True
+        self._next_progress_save = monotonic() + self.PROGRESS_SAVE_INTERVAL
         temporary = self.history_path.with_name(
             f".{self.history_path.name}.{os.getpid()}.{threading.get_ident()}.tmp"
         )
@@ -653,6 +746,7 @@ class BatchManager:
                 encoding="utf-8",
             )
             os.replace(temporary, self.history_path)
+            self._history_dirty = False
         except OSError:
             # State publication is ancillary to the run. A transient antivirus
             # or filesystem lock must not kill the reader thread and turn a

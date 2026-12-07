@@ -26,6 +26,7 @@ import type {
   KnowledgeMaintenanceCommand,
   KnowledgeShareCommand,
   KnowledgeSnapshot,
+  KnowledgeTaskSource,
   TaskRequest,
   RefinedKnowledgeUpdateReport,
   RoutingSettings,
@@ -101,6 +102,7 @@ export function KnowledgeCenter({ tasks, routing }: KnowledgeCenterProps) {
   const selectTab = (next: KnowledgeTab) => {
     if (next === tab || busy) return;
     setError(""); setOutput("");
+    if (next === "feedback") setBatchOffset(0);
     runInterfaceTransition(() => setTab(next));
   };
 
@@ -113,10 +115,19 @@ export function KnowledgeCenter({ tasks, routing }: KnowledgeCenterProps) {
   });
   const [showCreate, setShowCreate] = useState(false);
 
-  const completedTasks = useMemo(
-    () => tasks.filter(isCompletedKnowledgeTask),
-    [tasks],
-  );
+  const [batchSources, setBatchSources] = useState<KnowledgeTaskSource[]>([]);
+  const [batchOffset, setBatchOffset] = useState(0);
+  const [batchReload, setBatchReload] = useState(0);
+  const [batchMore, setBatchMore] = useState(false);
+  const [batchLoading, setBatchLoading] = useState(false);
+  const [batchSourceError, setBatchSourceError] = useState("");
+  const completedTasks = useMemo(() => [
+    ...tasks.filter(isCompletedKnowledgeTask).map((task) => ({
+      task_id: task.task_id, label: taskLabel(task),
+      subtitle: task.outputs?.finalSrt || task.outputs?.translatedSrt || task.request.output,
+    })),
+    ...batchSources.map((task) => ({ ...task, label: `${t.knowledge.feedback.batchItem} · ${task.label}` })),
+  ], [tasks, batchSources, t.knowledge.feedback.batchItem]);
   const [feedbackTaskId, setFeedbackTaskId] = useState("");
   const [feedback, setFeedback] = useState<KnowledgeFeedback | null>(null);
   const [refinedPath, setRefinedPath] = useState("");
@@ -127,8 +138,24 @@ export function KnowledgeCenter({ tasks, routing }: KnowledgeCenterProps) {
   const [confirmation, setConfirmation] = useState<{ message: string; action: () => void } | null>(null);
   const confirmAction = (message: string, action: () => void) => setConfirmation({ message, action });
 
+  useEffect(() => {
+    if (tab !== "feedback") return;
+    let active = true;
+    setBatchLoading(true);
+    setBatchSourceError("");
+    void desktopApi.listBatchKnowledgeSources(batchOffset).then(({ items, has_more }) => {
+      if (!active) return;
+      setBatchSources(current => batchOffset === 0 ? items : [...current, ...items]);
+      setBatchMore(has_more);
+    }).catch(reason => { if (active) setBatchSourceError(errorMessage(reason)); })
+      .finally(() => { if (active) setBatchLoading(false); });
+    return () => { active = false; };
+  }, [tab, batchOffset, batchReload]);
+  useEffect(() => {
+    setFeedbackTaskId(current => completedTasks.some(task => task.task_id === current) ? current : completedTasks[0]?.task_id || "");
+  }, [completedTasks]);
   useEffect(() => { setRefinedProposal(null); setRefinedError(""); }, [refinedPath, sourcePath, feedbackTaskId]);
-  useEffect(() => { setSourcePath(""); setFeedback(null); setFeedbackError(""); }, [feedbackTaskId]);
+  useEffect(() => { setSourcePath(""); setRefinedPath(""); setFeedback(null); setFeedbackError(""); }, [feedbackTaskId]);
 
   const [candidateReason, setCandidateReason] = useState("");
   const [restoreId, setRestoreId] = useState("");
@@ -146,7 +173,6 @@ export function KnowledgeCenter({ tasks, routing }: KnowledgeCenterProps) {
     setError("");
     const next = await desktopApi.getKnowledgeSnapshot();
     setSnapshot(next);
-    if (!feedbackTaskId && completedTasks.length) setFeedbackTaskId(completedTasks[0].task_id);
     if (!keepSelection || !next.entries.some((entry) => entry.qualified_name === selectedName)) {
       setSelectedName(next.entries[0]?.qualified_name || "");
       setDocument(null);
@@ -163,7 +189,6 @@ export function KnowledgeCenter({ tasks, routing }: KnowledgeCenterProps) {
         setSnapshot(next);
         setSelectedName(next.entries[0]?.qualified_name || "");
         setRemote(next.registered_remotes[0] || "");
-        setFeedbackTaskId(completedTasks[0]?.task_id || "");
       })
       .catch((reason) => active && setError(errorMessage(reason)))
       .finally(() => active && setLoading(false));
@@ -307,8 +332,6 @@ export function KnowledgeCenter({ tasks, routing }: KnowledgeCenterProps) {
         task_id: selectedTask.task_id,
         refined_srt: refinedPath.trim(),
         source_srt: sourcePath.trim(),
-        task_summary: selectedTask.request.task_summary,
-        llm_model: selectedTask.request.llm_model,
         apply: false,
         resume: true,
       });
@@ -343,7 +366,10 @@ export function KnowledgeCenter({ tasks, routing }: KnowledgeCenterProps) {
           ) : snapshot ? (
             <span className="knowledge-revision">{`rev ${snapshot.revision}`}</span>
           ) : null}
-          <button type="button" className="button button-secondary" disabled={busy} onClick={() => void loadSnapshot()}>
+          <button type="button" className="button button-secondary" disabled={busy} onClick={() => {
+            if (tab === "feedback") { setBatchOffset(0); setBatchReload(current => current + 1); }
+            void loadSnapshot();
+          }}>
             <RefreshCw size={15} />
             {t.knowledge.refresh}
           </button>
@@ -522,13 +548,19 @@ export function KnowledgeCenter({ tasks, routing }: KnowledgeCenterProps) {
             <div className="knowledge-action-grid">
               <div className="field">
                 <span>{t.knowledge.feedback.task}</span>
-                <CustomSelect disabled={busy} value={feedbackTaskId} ariaLabel={t.knowledge.feedback.task} onChange={setFeedbackTaskId}
-                  options={[{ value: "", label: t.knowledge.feedback.noTask }, ...completedTasks.map((task) => ({ value: task.task_id, label: taskLabel(task) }))]} />
+                <CustomSelect disabled={busy || !completedTasks.length} value={feedbackTaskId} ariaLabel={t.knowledge.feedback.task} onChange={setFeedbackTaskId}
+                  options={completedTasks.length ? completedTasks.map((task) => ({ value: task.task_id, label: task.label }))
+                    : [{ value: "", label: t.knowledge.feedback.noTask }]} />
               </div>
               <button type="button" className="button button-secondary knowledge-form-action" disabled={busy || !feedbackTaskId} onClick={() => void loadFeedback()}>
                 <BookOpenText size={15} />{t.knowledge.feedback.inspect}
               </button>
             </div>
+            {batchSourceError ? <p className="knowledge-error" role="alert">{t.knowledge.feedback.batchError}: {batchSourceError}</p> : null}
+            {batchMore || batchSourceError ? <button className="button button-secondary button-compact" type="button" disabled={busy || batchLoading}
+              onClick={() => { if (batchSourceError) setBatchReload(current => current + 1); else setBatchOffset(batchSources.length); }}>
+              {batchSourceError ? t.knowledge.feedback.retryBatch : t.knowledge.feedback.moreBatch}
+            </button> : null}
             {feedbackError ? <p className="knowledge-error" role="alert">{feedbackError}</p> : null}
             {feedback ? (
               <div className="feedback-summary-grid">
@@ -562,7 +594,7 @@ export function KnowledgeCenter({ tasks, routing }: KnowledgeCenterProps) {
             </ol>
             <div className="knowledge-source-info">
               <strong>{language === "zh" ? "原任务字幕（自动定位）" : "Original task subtitle (automatic)"}</strong>
-              <p>{selectedTask ? (selectedTask.outputs?.finalSrt || selectedTask.request.output) : (language === "zh" ? "请先在上方选择已完成任务" : "Select a completed task above")}</p>
+              <p>{selectedTask?.subtitle ?? (language === "zh" ? "请先在上方选择已完成任务" : "Select a completed task above")}</p>
               <details className="knowledge-source-editor"><summary>{language === "zh" ? "原文件已移动？补选原任务字幕" : "Original moved? Select the task subtitle"}</summary>
                 <p className="field-hint">{language === "zh" ? "选择本应用原先导出的、未经人工修改的字幕。不要重复选择下方的精修文件；任务识别材料仍从原任务目录读取。" : "Choose the app's unedited exported subtitle, not the refined file below. Evidence is still read from the original task folder."}</p>
                 <div className="knowledge-file-row"><input value={sourcePath} disabled={busy} aria-label={language === "zh" ? "补选原任务字幕" : "Original task subtitle override"} placeholder={language === "zh" ? "留空：自动查找原任务与导出位置" : "Empty: locate original/export automatically"} onChange={(event) => setSourcePath(event.target.value)} /><button type="button" className="button button-secondary" disabled={busy} onClick={() => void chooseFile("source")}>{t.knowledge.browse}</button></div>

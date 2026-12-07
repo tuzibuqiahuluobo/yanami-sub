@@ -106,7 +106,7 @@ export type AppAction =
  * remembered too, but by processingDevice, which writes the fields it becomes.
  */
 export const REMEMBERED_TASK_FIELDS = [
-  "asr", "asr_aligner", "asr_repair", "squeeze_repair", "gap_fill", "row_fill",
+  "asr", "asr_rows", "asr_aligner", "asr_repair", "squeeze_repair", "gap_fill", "row_fill",
   "stage",
   "model_name",
   "language",
@@ -443,7 +443,7 @@ export function reduceAppState(
           // A pinned output belongs to the previous file: a cancelled task
           // leaves its directory here (so restarting it is cheap), and a new
           // file must not write into it.
-          request: { ...state.task.request, output: null, programme_reference: null, link_format: null },
+          request: { ...state.task.request, output: null, link_format: null },
           error: null,
           outputs: {},
           logs: [],
@@ -478,8 +478,9 @@ export function reduceAppState(
             ...state.task.request,
             stage: "final-srt",
             output: previous.output,
-            programme_reference: null,
             link_format: previous.link_format ?? null,
+            asr: previous.asr ?? "local",
+            asr_rows: previous.asr_rows ?? null,
             download_video_source: previous.download_video_source,
             extra_info:
               state.task.request.extra_info || previous.extra_info || "",

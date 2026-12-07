@@ -38,10 +38,32 @@ def safe_path(root: Path, relative: str) -> Path:
     return current
 
 
+def log_location(tasks: Path, identifier: str) -> dict | None:
+    """Resolve one indexed shape without walking unrelated task folders."""
+    if not isinstance(identifier, str):
+        return None
+    parts = identifier.split("/")
+    batch = len(parts) == 2 and parts[0] == "batches"
+    if not batch and (len(parts) != 1 or identifier.casefold() == "batches"):
+        return None
+    if any(part.rstrip(" .") != part for part in parts):
+        return None
+    try:
+        folder = safe_path(tasks, identifier)
+        if not folder.is_dir():
+            return None
+        log = next((name for name in ("task-log.txt.part", "task-log.txt", "batch-log.txt", TASK_DIAGNOSTICS, BATCH_DIAGNOSTICS)
+                    if (folder / name).is_file() and not (folder / name).is_symlink()), "")
+        modified = (safe_path(tasks, identifier + "/" + log) if log else folder).stat().st_mtime
+        return {"id": identifier, "name": folder.name, "path": str(folder),
+                "log_path": str(folder / log) if log else "", "modified": modified, "batch": batch}
+    except (OSError, ValueError):
+        return None
+
+
 def log_catalog(tasks: Path) -> list[dict]:
-    rows = []
     if not tasks.is_dir() or tasks.is_symlink():
-        return rows
+        return []
     # Direct task directories plus the existing one-level batches container.
     folders = list(tasks.iterdir())
     batches = tasks / "batches"
@@ -52,23 +74,7 @@ def log_catalog(tasks: Path) -> list[dict]:
             folders.extend(batches.iterdir())
         except (OSError, ValueError):
             pass
-    for folder in folders:
-        relative = folder.relative_to(tasks).as_posix()
-        try:
-            safe = safe_path(tasks, relative)
-            if not safe.is_dir():
-                continue
-            log = next((name for name in ("task-log.txt.part", "task-log.txt", "batch-log.txt", TASK_DIAGNOSTICS, BATCH_DIAGNOSTICS)
-                        if (safe / name).is_file() and not (safe / name).is_symlink()), "")
-            modified = safe.stat().st_mtime
-            if log:
-                safe_path(tasks, relative + "/" + log)
-                modified = (safe / log).stat().st_mtime
-            rows.append({"id": relative, "name": folder.name, "path": str(safe),
-                         "log_path": str(safe / log) if log else "",
-                         "modified": modified, "batch": relative.startswith("batches/")})
-        except (OSError, ValueError):
-            continue
+    rows = [row for folder in folders if (row := log_location(tasks, folder.relative_to(tasks).as_posix())) is not None]
     return sorted(rows, key=lambda row: row["modified"], reverse=True)
 
 
@@ -102,11 +108,10 @@ def collect_diagnostics(*, tasks: Path, logs: Path, updates: Path, destination: 
     def clean(text: str) -> str:
         return redact(text, secrets, private_roots)
 
-    catalog = {row["id"]: row for row in log_catalog(tasks)}
     candidates: list[tuple[str, Path, str]] = []
     notes = []
     for index, identifier in enumerate(dict.fromkeys(selected)):
-        row = catalog.get(identifier)
+        row = log_location(tasks, identifier)
         if row is None:
             raise ValueError("Task log selection no longer exists; refresh the list")
         sidecar = BATCH_DIAGNOSTICS if row["batch"] else TASK_DIAGNOSTICS

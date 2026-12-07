@@ -17,6 +17,38 @@ export interface UpdateHistoryEntry {
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.3",
+    title: { zh: "0.3.3 · 修复 FFmpeg 下载与批处理改进", en: "0.3.3 · FFmpeg download fix and batch improvements" },
+    notes: {
+      zh: ["核心升级到 FineSub 0.7.3，内置 FFmpeg 下载改为 9.1，修复安装时的 404。", "支持云端转写配合本地 MOSS 说话人分离；批处理状态更准确，已翻译的批次项目可用于知识库学习。", "减少空闲轮询和批处理中不必要的写盘；移除实验性节目对齐与角色分组，保留普通说话人分轨。"],
+      en: ["FineSub 0.7.3 switches bundled FFmpeg downloads to 9.1 and fixes the install-time 404.", "Cloud transcription with local MOSS speaker labels; clearer batch results and knowledge learning from translated items.", "Fewer idle polls and batch writes. Removes experimental programme alignment and role grouping; ordinary speaker tracks remain."],
+    },
+  },
+  {
+    version: "0.3.3-rc.1.post2",
+    title: { zh: "0.3.3 RC1.2 · 批处理修复", en: "0.3.3 RC1.2 · Batch fixes" },
+    notes: {
+      zh: ["批次保留链接大小写；翻译媒体冲突时在开始前提示。仅识别的回退与完整完成分开统计。", "知识库可从已完成翻译的批次项目学习。", "移除节目切片与 SRT 的时间轴对齐及主播/节目角色导出，保留普通说话人分轨和既有文件。"],
+      en: ["Batch URLs keep their case. Conflicting correction media are reported before a run, and raw fallback is counted separately from full results.", "The knowledge base can learn from translated batch items.", "Removes programme clip/SRT alignment and host/programme role export. Ordinary speaker tracks and existing files are kept."],
+    },
+  },
+  {
+    version: "0.3.3-rc.1.post1",
+    title: { zh: "0.3.3 RC1.1 · 减少资源检查与批次写盘", en: "0.3.3 RC1.1 · Fewer resource checks and batch writes" },
+    notes: {
+      zh: ["资源页空闲时每 5 秒检查一次，下载中仍快速刷新，慢请求不会堆积。", "批处理合并普通进度写盘，追加、结果和中断照常保存，日志不丢行。", "核心仍为 FineSub 0.7.2；RC1.0 的正常运行环境可继续使用。"],
+      en: ["Idle resource checks run every five seconds, with fast, non-overlapping refreshes during installs.", "Ordinary batch progress writes are coalesced; appends, results, interruptions and logs are still saved.", "FineSub remains on 0.7.2. A healthy RC1.0 runtime can be reused."],
+    },
+  },
+  {
+    version: "0.3.3-rc.1",
+    title: { zh: "0.3.3 RC1.0 · FineSub 0.7.2 与性能优化", en: "0.3.3 RC1.0 · FineSub 0.7.2 and performance" },
+    notes: {
+      zh: ["新增云端出字幕、本地 MOSS 分说话人的混合模式。长音频转写、日语断行和说话人合并跟进上游。", "减少批处理通知、历史刷新和打开任务日志的重复工作。", "新依赖锁会重建一次运行环境，保留任务、知识库和模型缓存。"],
+      en: ["Cloud transcription with local MOSS speaker labels, plus upstream long-audio, Japanese line splitting and speaker fixes.", "Reduce repeated work when polling batch completion, refreshing history and opening task logs.", "The new dependency lock rebuilds the runtime once, keeping tasks, knowledge and model caches."],
+    },
+  },
+  {
     version: "0.3.2",
     title: { zh: "0.3.2 · 反馈附件、诊断与动效", en: "0.3.2 · Feedback attachments, diagnostics and motion" },
     notes: {

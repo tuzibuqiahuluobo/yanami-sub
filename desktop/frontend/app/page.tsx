@@ -37,7 +37,7 @@ import {
   readProcessingDevice,
   requestDeviceFields,
 } from "@/lib/processingDevice";
-import { blockingResources, hasActiveInstall, isUsable, missingRequiredResources, pipelineModelsReady, validatedResourceIds } from "@/lib/resources";
+import { blockingResources, hasActiveInstall, isUsable, missingRequiredResources, pipelineModelsReady, validatedResourceIds, watchResources } from "@/lib/resources";
 import {
   REMEMBERED_TASK_FIELDS,
   initialState,
@@ -414,39 +414,15 @@ function HomeContent() {
   }, [state.bootstrapped]);
 
   const hasActiveResourceInstall = hasActiveInstall(state.resourceInstalls);
+  const shouldWatchResources = hasActiveResourceInstall || state.route === "resources";
 
   useEffect(() => {
-    if (
-      !state.bootstrapped ||
-      (!hasActiveResourceInstall && state.route !== "resources")
-    ) {
-      return;
-    }
-    let stopped = false;
-    const poll = async () => {
-      try {
-        const [installs, resources] = await Promise.all([
-          desktopApi.listResourceInstalls(),
-          desktopApi.getResourceStatuses(),
-        ]);
-        if (!stopped) {
-          dispatch({ type: "resourceInstallsChanged", installs });
-          dispatch({ type: "resourcesLoaded", resources });
-        }
-      } catch {
-        // Keep the last known progress during a transient bridge failure.
-      }
-    };
-    void poll();
-    const timer = window.setInterval(
-      () => void poll(),
-      document.hidden ? 1500 : 500,
-    );
-    return () => {
-      stopped = true;
-      window.clearInterval(timer);
-    };
-  }, [hasActiveResourceInstall, state.bootstrapped, state.route]);
+    if (!state.bootstrapped || !shouldWatchResources) return;
+    return watchResources(desktopApi, hasActiveResourceInstall, (installs, resources) => {
+      dispatch({ type: "resourceInstallsChanged", installs });
+      if (resources) dispatch({ type: "resourcesLoaded", resources });
+    });
+  }, [hasActiveResourceInstall, state.bootstrapped, shouldWatchResources]);
 
   const completedTaskToasts = useRef(new Set<string>());
   const [subtitlePopFor, setSubtitlePopFor] = useState("");

@@ -1,8 +1,8 @@
 {
   "channel": "stable",
   "platform": "windows-x64",
-  "launcherVersion": "0.3.2",
+  "launcherVersion": "0.3.3",
   "schemaVersion": 1,
-  "appVersion": "0.3.2",
+  "appVersion": "0.3.3",
   "releaseRepository": "tuzibuqiahuluobo/yanami-sub"
 }

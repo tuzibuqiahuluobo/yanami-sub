@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import json
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -290,6 +291,24 @@ def test_task_log_pages_are_ten_records_and_filter_before_slicing(tmp_path, monk
     assert len(bridge.list_task_logs("任务-2", 0)["data"]["items"]) == 4
     for invalid in (-1, True, "0"):
         assert not bridge.list_task_logs("", invalid)["ok"]
+
+
+def test_task_log_path_and_open_are_exact_and_preserve_the_missing_log_fallback(tmp_path, monkeypatch):
+    bridge, _ = _bridge(tmp_path)
+    monkeypatch.setattr(bridge, "_task_logs_root", lambda: tmp_path)
+    monkeypatch.setattr("desktop.backend.launcher.bridge.feedback.log_catalog", lambda root: pytest.fail("unexpected scan"))
+    opened = []
+    bridge.output_opener = opened.append
+    folder = tmp_path / "task"
+    folder.mkdir()
+    assert bridge.get_task_log_path("task")["data"] == ""
+    assert bridge.open_task_log_location("task")["ok"]
+    log = folder / "task-log.txt"
+    log.touch()
+    assert bridge.get_task_log_path("task")["data"] == str(log)
+    assert bridge.open_task_log_location("task")["ok"]
+    assert not bridge.open_task_log_location("../task")["ok"]
+    assert opened == [folder, log]
 
 
 def test_agent_paths_are_saved_per_tier_and_invalid_choices_are_rejected(tmp_path: Path) -> None:
@@ -912,6 +931,12 @@ def test_bootstrap_state_reports_resources_and_optional_capabilities(
     tmp_path: Path,
 ) -> None:
     bridge, _ = _bridge(tmp_path)
+    class OnDemandBatches:
+        def snapshot(self):
+            pytest.fail("Do not load a batch snapshot on launch")
+        def history(self):
+            pytest.fail("Do not load batch history on launch")
+    bridge.batches = OnDemandBatches()
 
     result = bridge.get_bootstrap_state()
 
@@ -1182,6 +1207,55 @@ def test_the_missing_resource_is_named_rather_than_guessed(tmp_path: Path) -> No
     assert result["error"]["code"] == "runtime_required"
     assert "yt-dlp" in result["error"]["message"]
     assert "FFmpeg" not in result["error"]["message"]
+
+
+def test_bridge_reports_conflicting_media_without_preparing_resources(tmp_path):
+    bridge = DesktopBridge(jobs=FakeJobs(), resources=object(), batches=object(),
+                           settings=SettingsStore(tmp_path / "user-data"))
+    result = bridge.start_batch({"items": [
+        {"input": "a.mp4", "stage": "final-srt", "llm_media": "video"},
+        {"input": "b.mp4", "stage": "final-srt", "llm_media": "text"},
+    ]})
+    assert not result["ok"] and result["error"]["code"] == "invalid_request"
+    assert "第 1 项（视频）和第 2 项（纯文本）" in result["error"]["message"]
+    assert "分成不同批次" in result["error"]["message"]
+
+
+def test_batch_knowledge_uses_owned_source_and_the_row_model_settings(tmp_path):
+    from desktop.backend.batches.manager import BatchManager
+
+    tasks_root = tmp_path / "tasks"
+    history = tmp_path / "batches.json"
+    managed = tasks_root / "batch-old" / "001-media" / "media.srt"
+    export = tmp_path / "media-translated.srt"
+    history.write_text(json.dumps([{"batch_id": "batch-old", "state": "completed", "created_at": 1,
+        "updated_at": 1, "request": {"items": [
+            {"input": "media.mp4", "output": str(managed), "stage": "translated-srt", "llm_source": "agent",
+             "llm_agent": "LOCAL_DSH", "task_summary": "original context"},
+            {"input": "raw.mp4", "output": str(managed.with_name("raw.srt")), "stage": "final-srt",
+             "llm_source": "agent", "llm_agent": "LOCAL_DSH"},
+        ]}, "items": [
+            {"index": 0, "input": "media.mp4", "label": "Media clip", "state": "done", "outputs": {"translatedSrt": str(export)}},
+            {"index": 1, "input": "raw.mp4", "label": "Raw", "state": "done", "correction_skipped": True, "outputs": {"rawSrt": "raw.srt"}},
+        ]}]), encoding="utf-8")
+    batches = BatchManager(python_executable="unused", worker_env={}, history_path=history, output_root=tasks_root)
+    knowledge = FakeKnowledge(tmp_path / "knowledge")
+    bridge = DesktopBridge(jobs=FakeJobs(), resources=FakeResources(), batches=batches,
+                           settings=SettingsStore(tmp_path / "user-data"), knowledge=knowledge)
+
+    source, = bridge.list_batch_knowledge_sources()["data"]["items"]
+    assert source["label"] == "Media clip · batch-old #1"
+    assert bridge.list_batch_knowledge_sources(1)["data"]["items"] == []
+    assert bridge.get_task_knowledge_feedback(source["task_id"])["ok"]
+    assert knowledge.calls[-1] == ("feedback", str(managed))
+    assert bridge.run_refined_knowledge_update({"task_id": source["task_id"], "refined_srt": "edited.srt"})["ok"]
+    name, payload = knowledge.calls[-1]
+    assert name == "refined_update" and payload["task_id"] == "batch-old-1"
+    assert payload["final_srt"] == str(managed) and payload["exported_srt"] == str(export)
+    assert payload["request"]["llm_agent"] == "LOCAL_DSH" and payload["task_summary"] == "original context"
+    assert not bridge.get_task_knowledge_feedback("batch/batch-old/1")["ok"]
+    assert not bridge.get_task_knowledge_feedback("batch/../0")["ok"]
+    assert not bridge.list_batch_knowledge_sources(-1)["ok"]
 
 
 def test_bridge_forwards_owned_knowledge_workflows_and_rejects_unknown_commands(

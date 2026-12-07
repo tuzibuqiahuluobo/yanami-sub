@@ -31,6 +31,35 @@ class FakeProcess:
         return self.return_code
 
 
+def test_completion_poll_skips_history_and_reports_each_finished_run_once(tmp_path, monkeypatch):
+    history = tmp_path / "batches.json"
+    manager = BatchManager(python_executable="unused", worker_env={}, history_path=history, output_root=tmp_path)
+    monkeypatch.setattr(manager, "_spawn", lambda *_: FakeProcess(""))
+    monkeypatch.setattr(manager, "_start_reader", lambda *_: None)
+    batch = manager.start(BatchRequest(items=[
+        {"input": "a.wav"}, {"input": "b.wav"}, {"input": "c.wav"},
+    ]))
+    assert manager.completion(0) is None
+    snapshot = manager._snapshot
+    snapshot.items[0].state = "done"
+    snapshot.items[1].state = "done"
+    snapshot.items[1].correction_skipped = True
+    snapshot.items[2].state = "failed"
+    snapshot.state = "completed"
+    completion = manager.completion(0)
+    assert completion == {"run_id": 1, "batch_id": batch.batch_id, "state": "completed",
+                          "log_path": batch.log_path, "done": 1, "failed": 1, "skipped": 1}
+    snapshot.updated_at += 1
+    assert manager.completion(1) is None
+    manager._persist_history()
+    assert BatchManager(python_executable="unused", worker_env={}, history_path=history,
+                        output_root=tmp_path).completion(0) is None
+    manager.resume(batch.batch_id)
+    snapshot.state = "cancelled"
+    assert manager.completion(1)["run_id"] == 2
+    assert manager.completion(2) is None
+
+
 def test_batch_keeps_legacy_records_but_blocks_duplicate_reference_files(tmp_path):
     history = tmp_path / "batches.json"
     request = {"items": [
@@ -176,6 +205,95 @@ def test_batch_logs_timestamp_every_line_and_the_terminal_error(tmp_path: Path) 
         format_log_message(message, stamp) + "\n" + format_log_message(error, stamp) + "\n"
     )
     assert events[0].payload["message"] == message
+
+
+def test_batch_coalesces_progress_writes_but_not_results(tmp_path, monkeypatch):
+    clock = [100.0]
+    monkeypatch.setattr("desktop.backend.batches.manager.monotonic", lambda: clock[0])
+    process = FakeProcess("")
+    manager = BatchManager(python_executable="python.exe", worker_env={},
+        history_path=tmp_path / "batches.json", output_root=tmp_path / "tasks")
+    monkeypatch.setattr(manager, "_spawn", lambda *_: process)
+    monkeypatch.setattr(manager, "_start_reader", lambda *_: None)
+    save = manager._persist_history
+    writes = []
+    def persist(**kwargs):
+        writes.append(manager._snapshot.state)
+        return save(**kwargs)
+    monkeypatch.setattr(manager, "_persist_history", persist)
+    started = manager.start(BatchRequest(items=[{"input": "a.wav"}, {"input": "b.wav"}]))
+    first, second = (row.model_dump() for row in started.items)
+    output = str(tmp_path / "a-raw.srt")
+
+    def saved():
+        return json.loads(manager.history_path.read_text(encoding="utf-8"))[-1]
+
+    def packet(kind, rows):
+        return encode_batch_event(BatchWorkerEvent(type=kind, batch_id=started.batch_id, payload={"items": rows}))
+
+    def events():
+        for line in range(100):
+            yield encode_batch_event(BatchWorkerEvent.log(started.batch_id, f"worker message {line:03d}"))
+        assert len(writes) == 1
+        assert len(Path(started.log_path).read_text(encoding="utf-8").splitlines()) == 100
+        yield packet("snapshot", [{**first, "state": "running", "stage": "download"}, second])
+        assert manager.snapshot().items[0].stage == "download"
+        assert saved()["items"][0]["state"] == "queued"
+        clock[0] += manager.PROGRESS_SAVE_INTERVAL
+        yield packet("snapshot", [{**first, "state": "running", "stage": "asr"}, second])
+        assert len(writes) == 2 and saved()["items"][0]["stage"] == "asr"
+        done = {**first, "state": "done", "outputs": {"rawSrt": output}, "correction_skipped": True}
+        failed = {**second, "state": "failed", "error": "source unavailable"}
+        yield packet("snapshot", [done, failed])
+        assert len(writes) == 3  # Even inside the throttle window.
+        assert saved()["items"][0]["outputs"]["rawSrt"] == output
+        assert saved()["items"][0]["correction_skipped"]
+        assert saved()["items"][1]["error"] == "source unavailable"
+        restored = BatchManager(python_executable="python.exe", worker_env={},
+            history_path=manager.history_path, output_root=manager.output_root)
+        assert restored.snapshot().state == "interrupted"
+        assert restored.snapshot().items[0].outputs == {"rawSrt": output}
+        for _ in range(20):
+            yield packet("snapshot", [done, failed])
+        assert len(writes) == 3
+        yield packet("completed", [done, failed])
+        assert saved()["state"] == "completed"
+
+    process.stdout = events()
+    assert manager._consume_worker(started.batch_id, process)
+    assert writes == ["running", "running", "running", "completed", "completed"]
+
+
+def test_batch_retries_a_locked_history_on_the_next_event_after_cooldown(tmp_path, monkeypatch):
+    import os
+
+    clock = [100.0]
+    monkeypatch.setattr("desktop.backend.batches.manager.monotonic", lambda: clock[0])
+    process = FakeProcess("")
+    manager = BatchManager(python_executable="python.exe", worker_env={},
+        history_path=tmp_path / "batches.json", output_root=tmp_path / "tasks")
+    monkeypatch.setattr(manager, "_spawn", lambda *_: process)
+    monkeypatch.setattr(manager, "_start_reader", lambda *_: None)
+    started = manager.start(BatchRequest(items=[{"input": "a.wav"}]))
+    replace = os.replace
+    blocked = [True]
+    def replace_once(source, target):
+        if target == manager.history_path and blocked[0]:
+            blocked[0] = False
+            raise PermissionError("history file temporarily locked")
+        return replace(source, target)
+    monkeypatch.setattr("desktop.backend.batches.manager.os.replace", replace_once)
+    row = {**started.items[0].model_dump(), "state": "failed", "error": "test failure"}
+
+    def events():
+        yield encode_batch_event(BatchWorkerEvent(type="snapshot", batch_id=started.batch_id, payload={"items": [row]}))
+        assert json.loads(manager.history_path.read_text("utf-8"))[-1]["items"][0]["state"] == "queued"
+        clock[0] += manager.PROGRESS_SAVE_INTERVAL
+        yield encode_batch_event(BatchWorkerEvent.log(started.batch_id, "worker still running"))
+        assert json.loads(manager.history_path.read_text("utf-8"))[-1]["items"][0]["error"] == "test failure"
+
+    process.stdout = events()
+    assert manager._consume_worker(started.batch_id, process)
 
 
 def test_batch_manager_persists_core_worker_progress_and_owned_outputs(

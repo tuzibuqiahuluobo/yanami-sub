@@ -87,7 +87,16 @@ def test_empty_proposal_is_not_reported_as_update(tmp_path, monkeypatch):
     assert workflow.apply_draft(root, draft["draft_id"])["status"] == "no_change"
 
 
-def test_commit_receipt_recovers_after_desktop_exit(tmp_path, monkeypatch):
+@pytest.mark.parametrize("legacy_note", [False, True])
+def test_commit_receipt_recovers_after_desktop_exit(tmp_path, monkeypatch, legacy_note):
+    if legacy_note:
+        from finesub.llm.knowledge.node import proposals
+
+        original_apply = proposals.apply_envelope
+        def apply_with_old_note(*args, **kwargs):
+            kwargs["note"] = kwargs["note"].replace("write:", "proposal_text:", 1)
+            return original_apply(*args, **kwargs)
+        monkeypatch.setattr(proposals, "apply_envelope", apply_with_old_note)
     root = setup_root(tmp_path, monkeypatch)
     proposal = json.dumps({"op": "append_lines", "category": "common", "entry": "作品", "section": "档案", "content": "[译名] 初音未来"}, ensure_ascii=False)
     draft = workflow._draft(root, [{"read_rev": 1, "bindings": [], "proposal_text": proposal, "allow_categories": ["common"]}], {})
@@ -107,10 +116,13 @@ def test_commit_receipt_recovers_after_desktop_exit(tmp_path, monkeypatch):
     assert KnowledgeRepo.open(root).rev == 2
 
 
-def test_refined_inherits_route_difficulty_and_writable_style(tmp_path, monkeypatch):
+@pytest.mark.parametrize("stage,original", [("final-srt", "final.srt"), ("translated-srt", "final-translated.srt")])
+def test_refined_inherits_route_difficulty_and_writable_style(tmp_path, monkeypatch, stage, original):
     root = setup_root(tmp_path, monkeypatch)
-    for name in ("final.srt", "refined.srt"):
+    for name in {"final.srt", "refined.srt", original}:
         (tmp_path / name).write_text("1\n00:00:00,000 --> 00:00:01,000\n字幕\n", encoding="utf-8")
+    (tmp_path / "final-stable.json").touch()
+    (tmp_path / "final-annotated.csv").touch()
     requests, kwargs_seen = [], []
     @contextmanager
     def route(values):
@@ -125,12 +137,24 @@ def test_refined_inherits_route_difficulty_and_writable_style(tmp_path, monkeypa
         return {"chunks": [], "mode": "refined_aligned"}
     monkeypatch.setattr("finesub.llm.knowledge.update.run_knowledge_update", update)
     payload = {"final_srt": str(tmp_path / "final.srt"), "refined_srt": str(tmp_path / "refined.srt"), "task_id": "task", "request": {"input": "video", "llm_source": "agent", "llm_agent": "LOCAL_DSH", "llm_model": ["knowledge=dsh-capable"], "style": "style/风格", "style_mode": "update", "llm_difficulty": "intermediate"}}
+    payload["request"]["stage"] = stage
     workflow.generate_refined(root, payload)
     assert requests[0]["llm_agent"] == "LOCAL_DSH"
     assert requests[0]["llm_model"] == ["knowledge=dsh-capable"]
     assert kwargs_seen[0]["style_names"] == ["style/风格"]
     assert kwargs_seen[0]["difficulty"] == "intermediate"
+    assert kwargs_seen[0]["final_srt"] == tmp_path / original
+    assert kwargs_seen[0]["stable_json"] == tmp_path / "final-stable.json"
     assert kwargs_seen[0]["apply"] is False
     payload["request"]["style_mode"] = "read"
     workflow.generate_refined(root, payload)
     assert kwargs_seen[1]["style_names"] == ()
+
+
+def test_missing_refinement_evidence_is_reported_without_model_routing(tmp_path, monkeypatch):
+    for name in ("original.srt", "refined.srt"):
+        (tmp_path / name).write_text("1\n00:00:00,000 --> 00:00:01,000\n字幕\n", encoding="utf-8")
+    monkeypatch.setattr(workflow, "_route", lambda *_: pytest.fail("must not route with missing materials"))
+    with pytest.raises(ValueError, match="Use bilingual subtitle import"):
+        workflow.generate_refined(tmp_path, {"final_srt": str(tmp_path / "original.srt"),
+                                             "refined_srt": str(tmp_path / "refined.srt")})

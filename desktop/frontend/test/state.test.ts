@@ -459,6 +459,8 @@ test("reusing a recognition run pins its directory and switches to final-srt", (
         lang_redecode: "auto",
         asr_decode_batch: "auto",
         asr_context: "off",
+        asr: "moss-diarization-aligner",
+        asr_rows: "scribe",
         word: false,
         asr_stabilize_profile: 0,
         llm_media: "video",
@@ -487,6 +489,8 @@ test("reusing a recognition run pins its directory and switches to final-srt", (
   assert.equal(next.task.selectedFile, "D:/media/a.mp4");
   assert.equal(next.task.request.stage, "final-srt");
   assert.equal(next.task.request.output, "C:/tasks/old-run/a.srt");
+  assert.equal(next.task.request.asr, "moss-diarization-aligner");
+  assert.equal(next.task.request.asr_rows, "scribe");
   // The old run's context rides along when the form has none of its own.
   assert.equal(next.task.request.extra_info, "出自某次直播");
 });

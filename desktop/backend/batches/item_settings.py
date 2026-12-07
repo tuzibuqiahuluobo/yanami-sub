@@ -2,10 +2,19 @@
 from pathlib import Path
 
 
+def is_batch_url(source: str) -> bool:
+    return source.strip().lower().startswith(("http://", "https://"))
+
+
+def batch_source_key(source: str) -> str:
+    source = source.strip()
+    return source if is_batch_url(source) else source.casefold()
+
+
 def new_item_values(source: str) -> dict:
     return {
         "input": source.strip(), "output": None, "name": "", "group": "", "priority": 0,
-        "llm_video": None, "refined_srt": None, "link_format": None, "programme_reference": None,
+        "llm_video": None, "refined_srt": None, "link_format": None,
     }
 
 

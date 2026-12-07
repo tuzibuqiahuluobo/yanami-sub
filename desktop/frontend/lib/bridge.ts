@@ -1,5 +1,6 @@
 import type {
   ApiEnvelope,
+  BatchCompletion,
   BatchRequest,
   BatchSnapshot,
   BootstrapState,
@@ -157,8 +158,6 @@ const previewBootstrap: BootstrapState = {
     relocated: false,
   },
   task: null,
-  batch: null,
-  batches: [],
   // One finished recognition-only run for the file selectInputFile returns,
   // so the reuse suggestion and the history's continue button show up in the
   // browser preview.
@@ -224,6 +223,7 @@ function previewApi(): DesktopApi {
   };
   const installs = new Map<string, ResourceInstallSnapshot>();
   let batch: BatchSnapshot | null = null;
+  let batchRun = 0;
   const previewCapabilities = (): CapabilityState => ({
     raw_srt: true,
     translation:
@@ -396,6 +396,7 @@ function previewApi(): DesktopApi {
     },
     async startBatch(request: BatchRequest) {
       const now = Date.now() / 1000;
+      batchRun += 1;
       batch = {
         batch_id: "batch-preview",
         state: "running",
@@ -438,11 +439,19 @@ function previewApi(): DesktopApi {
     async prepareBatchTranslation() { throw new Error("The browser preview has no recognition files."); },
     async resumeBatch() {
       if (!batch) throw new BridgeCallError("batch_not_found", "没有找到该批次。");
+      batchRun += 1;
       batch = { ...batch, state: "running", updated_at: Date.now() / 1000 };
       return structuredClone(batch);
     },
     async getBatchSnapshot() {
       return structuredClone(batch);
+    },
+    async getBatchCompletion(afterRun) {
+      if (!batch || batch.state === "running" || batchRun <= afterRun) return null;
+      const { batch_id, state, log_path, items } = batch;
+      const done = items.filter(item => item.state === "done" && !item.correction_skipped).length;
+      const failed = items.filter(item => item.state === "failed").length;
+      return { run_id: batchRun, batch_id, state, log_path, done, failed, skipped: items.length - done - failed };
     },
     async listBatches() {
       return batch ? [structuredClone(batch)] : [];
@@ -817,6 +826,7 @@ function previewApi(): DesktopApi {
         output: `preview: share ${request.command} completed`,
       };
     },
+    async listBatchKnowledgeSources() { return { items: [], has_more: false }; },
     async getTaskKnowledgeFeedback(): Promise<KnowledgeFeedback> {
       return {
         artifact_dir: String.raw`C:\Yanami Sub\tasks\preview.llm-artifacts`,
@@ -886,13 +896,10 @@ function previewApi(): DesktopApi {
       return { path: "C:\\Yanami Sub\\tasks" };
     },
     async selectSubtitleFile() { return { path: String.raw`D:\subtitles\refined.srt` }; },
-    async previewProgrammeReference() { throw new Error("时间对齐预览需要桌面应用 / Alignment preview requires the desktop app"); },
-    async programmeFrameRate() { return { fps: null }; },
     async inspectLinkMedia() { return { title: "", formats: [], tracks: [] }; },
     async saveLinkSubtitle() { return { path: null }; },
     async coreTool() { return {}; },
     async openCodexLogin() { return { opened: false }; },
-    async programmeSubtitleRoles() { throw new Error("按角色导出需要桌面应用 / Role export requires the desktop app"); },
     async runBilingualKnowledgeUpdate(request) {
       return { status: "generated" as const, count: 48, pairs: [],
         ...(request.execute ? { draft_id: "00000000000000000000000000000002", proposal_count: 1,
@@ -902,6 +909,7 @@ function previewApi(): DesktopApi {
     async listTaskLogs() {
       return { items: [], total: 0 };
     },
+    async getTaskLogPath() { return ""; },
     async openTaskLogLocation(identifier) {
       return { path: identifier };
     },
@@ -1039,6 +1047,7 @@ function nativeApi(): DesktopApi {
     resumeBatch: (batchId) => call<BatchSnapshot>("resume_batch", batchId),
     prepareBatchTranslation: (batchId, index) => call<TaskRequest>("prepare_batch_translation", batchId, index),
     getBatchSnapshot: () => call<BatchSnapshot | null>("get_batch_snapshot"),
+    getBatchCompletion: (afterRun) => call<BatchCompletion | null>("get_batch_completion", afterRun),
     listBatches: () => call<BatchSnapshot[]>("list_batches"),
     openBatchDirectory: (batchId) =>
       call<{ path: string }>("open_batch_directory", batchId),
@@ -1113,19 +1122,16 @@ function nativeApi(): DesktopApi {
     runKnowledgeShare: (request) => call("run_knowledge_share", request),
     selectKnowledgeDocument: () => call("select_knowledge_document"),
     exportKnowledgeEntry: (name) => call("export_knowledge_entry", name),
+    listBatchKnowledgeSources: (offset = 0) => call("list_batch_knowledge_sources", offset),
     getTaskKnowledgeFeedback: (taskId) =>
       call("get_task_knowledge_feedback", taskId),
     runRefinedKnowledgeUpdate: (request) =>
       call("run_refined_knowledge_update", request),
     selectSubtitleFile: () => call("select_subtitle_file"),
-    previewProgrammeReference: (reaction, reference) => call("preview_programme_reference", reaction, reference),
-    programmeFrameRate: (path) => call("programme_frame_rate", path),
     inspectLinkMedia: (url, captions = false) => call("inspect_link_media", url, captions),
     saveLinkSubtitle: (url, track, extension, title) => call("save_link_subtitle", url, track.language, track.automatic, extension, title ?? null),
     coreTool: (action, item = "") => call("core_tool", action, item),
     openCodexLogin: () => call("open_codex_login"),
-    programmeSubtitleRoles: (taskId, assignment) => assignment === undefined
-      ? call("programme_subtitle_roles", taskId) : call("programme_subtitle_roles", taskId, assignment),
     runBilingualKnowledgeUpdate: (request) => call("run_bilingual_knowledge_update", request),
     applyKnowledgeProposal: (draftId) => call("apply_knowledge_proposal", draftId),
     openKnowledgeDirectory: () => call("open_knowledge_directory"),
@@ -1149,6 +1155,7 @@ function nativeApi(): DesktopApi {
     openTasksDirectory: (taskId = "") =>
       call<{ path: string }>("open_tasks_directory", taskId),
     listTaskLogs: (query = "", offset = 0) => call<{ items: TaskLogLocation[]; total: number }>("list_task_logs", query, offset),
+    getTaskLogPath: (identifier) => call<string>("get_task_log_path", identifier),
     openTaskLogLocation: (identifier) => call("open_task_log_location", identifier),
     collectFeedbackLogs: (selected, fields, attachments = [], includeSystem = true) => call<DiagnosticPackage>(
       "collect_feedback_logs", selected, fields ?? null, attachments, includeSystem),

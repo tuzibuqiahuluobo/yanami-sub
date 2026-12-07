@@ -128,9 +128,12 @@ class CapturingClient:
 def generate_refined(root: Path, payload: dict) -> dict:
     from finesub.llm.client import RoleClient
     from finesub.llm.knowledge.update import derive_task_paths, ensure_research_context_path, run_knowledge_update
+    from finesub_bootstrap.artifacts import deliverable
 
     paths = derive_task_paths(payload["final_srt"])
-    source = Path(payload.get("source_srt") or paths["final_srt"])
+    values = dict(payload.get("request") or {"input": payload["final_srt"], "llm_model": payload.get("llm_model", [])})
+    original = deliverable(paths["final_srt"], "translated-srt") if values.get("stage") == "translated-srt" else paths["final_srt"]
+    source = Path(payload.get("source_srt") or original)
     if not payload.get("source_srt") and not source.is_file() and payload.get("exported_srt"):
         source = Path(payload["exported_srt"])
     if not source.is_file():
@@ -140,7 +143,9 @@ def generate_refined(root: Path, payload: dict) -> dict:
         )
     _read_srt(str(source), "auto")
     _read_srt(payload["refined_srt"], "auto")
-    values = dict(payload.get("request") or {"input": payload["final_srt"], "llm_model": payload.get("llm_model", [])})
+    if not all(paths[role].is_file() for role in ("stable_json", "annotated_csv")):
+        raise ValueError("缺少原任务的识别或纠错记录。请尝试用两份字幕走‘导入双语字幕’ / "
+                         "Task evidence is missing. Use bilingual subtitle import with a matching pair.")
     if payload.get("llm_model"):
         values["llm_model"] = payload["llm_model"]
     with _route(values) as (request, route):
@@ -270,7 +275,8 @@ def apply_draft(root: Path, draft_id: str) -> dict:
             chunk = saved["chunks"][next_index]
             digest = hashlib.sha256(chunk["proposal_text"].encode()).hexdigest()
             recovered = [repo.store.revision(rev) for rev in range(expected + 1, repo.rev + 1)]
-            if len(recovered) == 1 and recovered[0].task_id == f"desktop-{draft_id}-{next_index}" and recovered[0].note == f"proposal_text:{digest}":
+            if (len(recovered) == 1 and recovered[0].task_id == f"desktop-{draft_id}-{next_index}"
+                    and recovered[0].note in {f"write:{digest}", f"proposal_text:{digest}"}):
                 reports.append({"rev": recovered[0].rev, "recovered": True, "applied": [], "skipped": []})
                 expected = repo.rev
         if repo.rev != expected:
@@ -289,7 +295,7 @@ def apply_draft(root: Path, draft_id: str) -> dict:
             handles.seed(chunk["bindings"])
             report = apply_model_proposals(chunk["proposal_text"], repo=repo, handles=handles,
                 allow_categories=chunk["allow_categories"], task_id=f"desktop-{draft_id}-{index}",
-                knowledge_read_rev=chunk["read_rev"], proposal_text_hash=hashlib.sha256(chunk["proposal_text"].encode()).hexdigest()).to_dict()
+                knowledge_read_rev=chunk["read_rev"], write_id=hashlib.sha256(chunk["proposal_text"].encode()).hexdigest()).to_dict()
             if chunk.get("style_evidence"):
                 report["style_marks"] = book_style_evidence(repo, chunk, saved["evidence_task_id"])
             reports.append(report)

@@ -1,7 +1,7 @@
 # FineSub core compatibility
 
-Yanami Sub 0.3.0 and 0.3.1 RC1.0 target the exact upstream
-[FineSub `v0.7.1`](https://github.com/caca2331/finesub/tree/e977f5220415fda4e1b8385ede66bbd1141c3b16)
+Yanami Sub 0.3.3 targets the exact upstream
+[FineSub `v0.7.3`](https://github.com/caca2331/finesub/tree/889cb7e1908680f2ecab58af7306935159aa581e)
 source snapshot in `desktop/resources/core-source.json`.
 The desktop repository owns presentation, Windows integration,
 resource installation, and update delivery; FineSub core remains the only owner
@@ -45,6 +45,17 @@ repair modes and collapsed-cue/gap/word recovery to the shared task/batch form.
 Cloud keys use the encrypted settings store. MOSS Pro paid overflow is task-local,
 off by default and excluded from remembered preferences. Voice/LLM quality and timing
 still belong to core; mock/integration checks do not establish real-provider accuracy.
+
+0.7.2 adds cloud transcription with local MOSS speaker tagging to the shared
+single-task/batch form. The desktop passes the selected cloud source to core,
+checks its credentials, and relies on core to reject unsupported GPUs before
+spending quota. Importing provider transcript caches (`--asr-transcript`) and
+tuning overlap cues remain CLI-only. The new Windows locks include Nagisa and
+DyNet; managed installations rebuild the Python environment once without
+removing tasks or model caches.
+
+0.7.3 updates the managed Windows FFmpeg asset from 9.0 to 9.1 after the
+old asset URL stopped working. The 0.7.2 Python dependency locks are unchanged.
 
 These boundaries remain intentional:
 

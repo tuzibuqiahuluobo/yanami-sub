@@ -17,7 +17,6 @@ import type {
 import { CustomSelect } from "./CustomSelect";
 import { FieldHelp } from "./FieldHelp";
 import { SpeakerSettings } from "./SpeakerSettings";
-import { ProgrammeReferenceSettings } from "./ProgrammeReference";
 import { useLanguage } from "./LanguageProvider";
 
 
@@ -28,7 +27,6 @@ interface TaskSettingsProps {
   apiKeys?: Record<ApiProvider, "configured" | "missing">;
   disabled?: boolean;
   batchMode?: boolean;
-  inputPath?: string;
   onChange: (changes: Partial<Omit<TaskRequest, "input">>) => void;
   onOpenSettings?: (target: ApiProvider | "agents" | "routing") => void;
 }
@@ -70,7 +68,6 @@ export function TaskSettings({
   apiKeys,
   disabled,
   batchMode = false,
-  inputPath,
   onChange: commitChanges,
   onOpenSettings,
 }: TaskSettingsProps) {
@@ -249,16 +246,31 @@ export function TaskSettings({
             <FieldHelp label={language === "en" ? "Transcription engine" : "语音识别引擎"}
               hint={language === "en" ? "Joint transcription skips Whisper and separation; timestamps and speaker labels come from the selected engine." : "一体转写不运行 Whisper 和人声分离，时间轴与说话人标签由所选引擎提供。"} />
             <CustomSelect ariaLabel={language === "en" ? "Transcription engine" : "语音识别引擎"}
-              value={request.asr ?? "local"} disabled={disabled} onChange={(value) => onChange({ asr: value as TaskRequest["asr"], moss_pro_paid: false })}
+              value={request.asr ?? "local"} disabled={disabled} onChange={(value) => onChange({
+                asr: value as TaskRequest["asr"], asr_rows: value === "moss-diarization-aligner" ? "mai2" : null, moss_pro_paid: false,
+              })}
               options={[
                 { value: "local", label: language === "en" ? "Local Whisper (default)" : "本地 Whisper（默认，不上传）" },
                 { value: "moss-local", label: language === "en" ? "Local MOSS · NVIDIA 8 GB+ GPU" : "本地 MOSS（NVIDIA RTX 30+，显存至少 8 GB）" },
+                { value: "moss-diarization-aligner", label: language === "en" ? "Cloud transcript + local MOSS speakers" : "混合转写：云端出字幕，本地 MOSS 分说话人" },
                 { value: "gemini-35t", label: "Gemini 3.5 Transcribe · Cloud" },
                 { value: "moss-pro", label: "MOSS Pro · Cloud" },
                 { value: "mai2", label: "MAI-Transcribe-2 · Cloud" },
                 { value: "scribe", label: "ElevenLabs Scribe · Cloud" },
               ]} />
             {request.asr === "moss-local" ? <small className="field-help" role="note">{language === "en" ? "Local MOSS downloads additional weights on first use and requires a supported NVIDIA GPU." : "本地 MOSS 首次需下载模型，仅支持符合条件的 NVIDIA 显卡。"}</small> : null}
+            {request.asr === "moss-diarization-aligner" ? <div className="field">
+              <span>{language === "en" ? "Cloud subtitle source" : "云端字幕来源"}</span>
+              <CustomSelect ariaLabel={language === "en" ? "Cloud subtitle source" : "云端字幕来源"}
+                value={request.asr_rows ?? ""} disabled={disabled}
+                onChange={(value) => onChange({ asr_rows: value as TaskRequest["asr_rows"] })}
+                options={[
+                  { value: "mai2", label: "MAI-Transcribe-2" },
+                  { value: "scribe", label: "ElevenLabs Scribe" },
+                  { value: "gemini-35t", label: "Gemini 3.5 Transcribe" },
+                ]} />
+              <small className="field-help">{language === "en" ? "The provider supplies text and timing. Local MOSS labels the speakers and needs an NVIDIA RTX 30+ GPU with at least 8 GB of VRAM." : "云端服务生成文字和时间轴，本地 MOSS 判断每行是谁说的；需要 NVIDIA RTX 30 系列或更新显卡和至少 8 GB 显存。"}</small>
+            </div> : null}
             {request.asr && !["local", "moss-local"].includes(request.asr) ? <div className="inline-note" role="note">
               <p>{language === "en" ? "Starting uploads this task’s audio to the selected provider. Quota and charges follow your account. Configure credentials in Settings first." : "开始后会将本次音频上传到对应服务商，额度和费用取决于你的账号。请先在设置中配置凭据。"}</p>
               {request.asr === "moss-pro" ? <label className="checkbox-row"><input type="checkbox" checked={request.moss_pro_paid ?? false} disabled={disabled} onChange={(event) => onChange({ moss_pro_paid: event.target.checked })} />{language === "en" ? "Allow MOSS Pro prepaid balance after free quota (this task only)" : "免费额度用完后允许使用 MOSS Pro 预付余额（仅本次，不记忆）"}</label> : null}
@@ -428,11 +440,6 @@ export function TaskSettings({
                 }
               />
             </label>
-            {!batchMode && translationSelected && inputPath && /\.(mp4|mkv|mov|webm|m4v)$/i.test(inputPath) ? (
-              <ProgrammeReferenceSettings key={inputPath} inputPath={inputPath} disabled={disabled}
-                reuse={Boolean(request.output) && !request.programme_reference}
-                value={request.programme_reference} onChange={programme_reference => onChange({ programme_reference })} />
-            ) : null}
             <div className="field">
               <span>{t.newTask.settings.knowledge}</span>
               <CustomSelect

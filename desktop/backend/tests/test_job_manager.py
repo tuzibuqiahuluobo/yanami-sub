@@ -542,6 +542,32 @@ def test_idle_manager_cannot_undo_task_output_migration(tmp_path: Path) -> None:
     assert raw["outputs"]["rawSrt"] == "task-a/clip.srt"
 
 
+def test_unchanged_history_skips_parse_but_external_publication_is_visible(tmp_path, monkeypatch):
+    from finesub_bootstrap import task_index
+    from desktop.backend.jobs import manager as job_module
+
+    tasks = tmp_path / "tasks"
+    index = tmp_path / "user-data" / "tasks.json"
+    first = {"task_id": "task-a", "state": "completed", "request": {"input": "a.wav"},
+             "created_at": 1.0, "updated_at": 2.0}
+    task_index.merge_write(index, [first], tasks)
+    manager = JobManager(python_executable="python.exe", worker_env={}, history_path=index,
+                         output_root=tasks, output_root_resolver=lambda: tasks)
+    reads = []
+    original = job_module.read_history_file
+    def read(*args):
+        reads.append(args)
+        return original(*args)
+    monkeypatch.setattr(job_module, "read_history_file", read)
+
+    assert [row.task_id for row in manager.history()] == ["task-a"]
+    assert [row.task_id for row in manager.history()] == ["task-a"]
+    assert len(reads) == 1
+    task_index.merge_write(index, [{**first, "task_id": "task-b", "updated_at": 3.0}], tasks)
+    assert [row.task_id for row in manager.history()] == ["task-b", "task-a"]
+    assert len(reads) == 2
+
+
 def test_disk_refresh_does_not_adopt_an_external_running_task(
     tmp_path: Path,
 ) -> None:

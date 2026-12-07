@@ -21,7 +21,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { BridgeCallError, desktopApi } from "@/lib/bridge";
-import { batchRowForSubmit, sharedBatchSettings } from "@/lib/batchItemSettings";
+import { batchNumberRange, batchRowForSubmit, batchSourceKey, clampBatchNumber, countBatchResults, sharedBatchSettings } from "@/lib/batchItemSettings";
 import { invalidOutputName } from "@/lib/formatters";
 import { nativeDropPaths } from "@/lib/fileDrop";
 import { readProcessingDevice, requestDeviceFields } from "@/lib/processingDevice";
@@ -99,8 +99,7 @@ export function BatchQueue({
     if (!uiValue("rememberLastSettings", true)) return defaults;
     const saved = uiValue<Record<string, unknown>>("batchWorkers", {});
     for (const key of Object.keys(defaults) as (keyof typeof defaults)[]) {
-      const value = saved[key];
-      if (typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 8) defaults[key] = value;
+      defaults[key] = clampBatchNumber(key, saved[key], defaults[key]);
     }
     return defaults;
   });
@@ -141,12 +140,12 @@ export function BatchQueue({
   const appendSources = (incoming: string[]) => {
     const device = requestDeviceFields(readProcessingDevice());
     setItems((current) => {
-      const seen = new Set(current.map((item) => item.input.toLowerCase()));
+      const seen = new Set(current.map((item) => batchSourceKey(item.input)));
       const inputs = incoming
         .map((item) => item.trim())
         .filter(Boolean)
         .filter((item) => {
-          const key = item.toLowerCase();
+          const key = batchSourceKey(item);
           if (seen.has(key)) return false;
           seen.add(key);
           return true;
@@ -163,7 +162,6 @@ export function BatchQueue({
         llm_video: null,
         refined_srt: null,
         link_format: null,
-        programme_reference: null,
         group: "",
         priority: nextPriority - index,
       }));
@@ -269,14 +267,7 @@ export function BatchQueue({
     };
   }, [visible, snapshot?.state, snapshot?.batch_id]);
 
-  const counts = useMemo(() => {
-    const rows = snapshot?.items ?? [];
-    return {
-      done: rows.filter((item) => item.state === "done").length,
-      failed: rows.filter((item) => item.state === "failed").length,
-      active: rows.filter((item) => ["running", "queued"].includes(item.state)).length,
-    };
-  }, [snapshot]);
+  const counts = useMemo(() => countBatchResults(snapshot?.items ?? [], snapshot?.state === "running"), [snapshot]);
 
   const selectFiles = async () => {
     setError(null);
@@ -553,16 +544,18 @@ export function BatchQueue({
                   <span>{t.batch.workers[name]}</span>
                   <input
                     type="number"
-                    min={1}
-                    max={name === "asr" ? 4 : 8}
+                    {...batchNumberRange(name)}
                     value={workers[name]}
-                    onChange={(event) => setWorkers((current) => ({ ...current, [name]: Math.max(1, Number(event.target.value) || 1) }))}
+                    onChange={(event) => {
+                      const value = Number(event.target.value);
+                      setWorkers((current) => ({ ...current, [name]: clampBatchNumber(name, value, current[name]) }));
+                    }}
                   />
                 </label>
               ))}
               <label className="field">
                 <span>{t.batch.retryFailed}</span>
-                <input type="number" min={0} max={10} value={retryFailed} onChange={(event) => setRetryFailed(Math.max(0, Number(event.target.value) || 0))} />
+                <input type="number" {...batchNumberRange("retry")} value={retryFailed} onChange={(event) => setRetryFailed(clampBatchNumber("retry", Number(event.target.value), 0))} />
               </label>
             </div>
 
@@ -595,14 +588,17 @@ export function BatchQueue({
             <div>
               <span className={`batch-state is-${snapshot.state}`}>{t.batch.states[snapshot.state]}</span>
               <h2>{t.batch.summary.replace("{done}", String(counts.done)).replace("{total}", String(snapshot.items.length))}</h2>
-              <p>{counts.failed ? t.batch.failedCount.replace("{count}", String(counts.failed)) : t.batch.runningHint.replace("{count}", String(counts.active))}</p>
+              {counts.partial > 0 ? <p>{t.batch.partialCount.replace("{count}", String(counts.partial))}</p> : null}
+              {counts.failed > 0 ? <p>{t.batch.failedCount.replace("{count}", String(counts.failed))}</p> : null}
+              {counts.active > 0 ? <p>{t.batch.runningHint.replace("{count}", String(counts.active))}</p> : null}
+              {counts.unfinished > 0 ? <p>{t.batch.unfinishedCount.replace("{count}", String(counts.unfinished))}</p> : null}
             </div>
             <div className="batch-summary-actions">
               <button type="button" className="button button-secondary" onClick={() => void desktopApi.openBatchLog(snapshot.batch_id)}><ScrollText size={15} />{t.batch.openLog}</button>
               {snapshot.state === "running" ? (
                 <button type="button" className="button button-danger" disabled={busy} onClick={() => void cancel()}><Square size={14} />{t.batch.cancel}</button>
               ) : (
-                <button type="button" className="button button-secondary" disabled={busy || (snapshot.state === "completed" && counts.failed === 0)} onClick={() => void resume()}><ListRestart size={15} />{t.batch.resume}</button>
+                <button type="button" className="button button-secondary" disabled={busy || (snapshot.state === "completed" && counts.failed + counts.unfinished === 0)} onClick={() => void resume()}><ListRestart size={15} />{t.batch.resume}</button>
               )}
             </div>
           </div>
