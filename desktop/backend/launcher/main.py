@@ -614,6 +614,12 @@ def resolve_application_root() -> Path:
     return Path(__file__).resolve().parents[3]
 
 
+def app_icon_path(root: Path) -> Path:
+    if getattr(sys, "frozen", False):
+        return Path(sys._MEIPASS) / "yanami-sub.ico"
+    return root / "desktop" / "assets" / "yanami-sub.ico"
+
+
 def resolve_application_paths(root: Path) -> AppPaths:
     return load_app_paths(root)
 
@@ -989,12 +995,7 @@ def create_application(
     })
     bridge.window = window
     bridge.relauncher = lambda: relaunch_application(window)
-    tray_icon_path = (
-        Path(getattr(sys, "_MEIPASS")) / "yanami-sub.png"
-        if getattr(sys, "frozen", False)
-        else root / "desktop" / "assets" / "source" / "yanami-sub.png"
-    )
-    tray = TrayController(window, tray_icon_path)
+    tray = TrayController(window, app_icon_path(root))
     bridge.tray = tray
     expose_bridge(window, bridge)
 
@@ -1204,6 +1205,7 @@ def _run_application(instance: InstanceGuard, *, startup_prepared: bool = False,
             window,
             gui="edgechromium",
             debug=development,
+            icon=str(app_icon_path(resolve_application_root())),
         )
     except StartupCancelled:
         session.finish("startup cancelled")

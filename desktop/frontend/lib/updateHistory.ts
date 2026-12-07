@@ -20,8 +20,8 @@ export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
     version: "0.3.4-rc.1.post6",
     title: { zh: "0.3.4 RC1.6 · 修复 FlowOCR 模型下载", en: "0.3.4 RC1.6 · Fix FlowOCR model downloads" },
     notes: {
-      zh: ["默认 OCR 模型缺失或损坏时，优先用 FlowOCR 官方模型包补齐，避免 Hugging Face 连接超时中断任务。"],
-      en: ["If default OCR models are missing or damaged, use the official release bundle first instead of blocking on Hugging Face."],
+      zh: ["默认 OCR 模型缺失或损坏时，优先用 FlowOCR 官方模型包补齐，避免 Hugging Face 连接超时中断任务。", "统一 Windows 任务栏和托盘图标，移除标题栏的白边。"],
+      en: ["If default OCR models are missing or damaged, use the official release bundle first instead of blocking on Hugging Face.", "Use the same icon for the Windows taskbar and tray, and remove the title-bar border."],
     },
   },
   {

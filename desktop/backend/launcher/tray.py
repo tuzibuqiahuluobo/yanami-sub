@@ -22,7 +22,8 @@ class TrayController:
         with self._lock:
             if self._icon is not None:
                 return
-            image = Image.open(self.icon_path).convert("RGBA")
+            with Image.open(self.icon_path) as artwork:
+                image = artwork.convert("RGBA")
             self._icon = pystray.Icon(
                 "yanami-sub",
                 image,

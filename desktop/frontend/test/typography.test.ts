@@ -48,6 +48,15 @@ test("Yanami Sub metadata and title bar use the supplied icon", () => {
 });
 
 
+test("the title-bar icon has no box in any accent theme", () => {
+  const groups = [...css.matchAll(/\.brand-icon\s*\{([^}]*)\}/g)].map(match => match[1]);
+  assert.ok(groups.length > 0);
+  for (const group of groups) {
+    assert.doesNotMatch(group, /^\s*(border(?:-color)?|box-shadow|background(?:-color)?):/m);
+  }
+});
+
+
 test("character themes include the requested Marisa and Yanami palettes", () => {
   assert.match(
     css,

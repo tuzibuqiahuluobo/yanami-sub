@@ -125,14 +125,6 @@
   -webkit-background-clip: text;
 }
 
-[data-accent="marisa"] .brand-icon,
-[data-accent="reimu"] .brand-icon,
-[data-accent="yanami"] .brand-icon {
-  border-color: color-mix(in srgb, var(--accent) 52%, transparent);
-  box-shadow:
-    0 1px 5px rgb(0 0 0 / 20%),
-    0 0 0 2px color-mix(in srgb, var(--accent) 10%, transparent);
-}
 
 .theme-btn[data-theme-option="marisa"] {
   color: #70440a;
