@@ -255,7 +255,7 @@ class FlowOcrTool:
         except (OSError, ValueError):
             pass
         extras = islice(_installed_pythons(runtime.paths.user_data, backend), 256) if discover else ()
-        deadline = time.monotonic() + 25 if discover else None
+        started = time.monotonic() if discover else None
         seen: set[Path] = set()
         for python in chain(candidates, extras):
             if not python.is_absolute() or python in seen:
@@ -263,7 +263,7 @@ class FlowOcrTool:
             if discover and python not in candidates and python.drive.startswith("\\\\"):
                 continue
             seen.add(python)
-            remaining = deadline - time.monotonic() if deadline is not None else 25
+            remaining = 25 - (time.monotonic() - started) if started is not None else 25
             if remaining <= 0:
                 break
             try:
