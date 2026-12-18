@@ -1,0 +1,37 @@
+.page-subtitle-tools .channel-panel { max-width: 980px; min-width: 0; }
+.channel-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-block: 14px; overflow-wrap: anywhere; }
+.channel-row input { width: min(230px,100%); min-width: 0; margin-left: auto; }
+.channel-browser { display: grid; gap: 16px; min-width: 0; }
+.channel-browser > button { justify-self: center; }
+.channel-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(205px,100%),1fr)); gap: 22px 16px; }
+.channel-video, .caption-news {
+  background: none; color: var(--text); border: 0; padding: 0; min-width: 0; cursor: pointer;
+  text-align: left; font: inherit; line-height: 1.5; overflow-wrap: anywhere;
+}
+.channel-video { align-self: start; border-radius: 12px; }
+.channel-video img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 12px; margin-bottom: 9px; background: var(--panel-subtle); }
+.channel-video span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.channel-video:hover span, .caption-news:hover { text-decoration: underline; }
+.channel-video:focus-visible, .caption-news:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.caption-news { display: block; padding-block: 10px; border-bottom: 1px solid var(--border); width: 100%; }
+.caption-subs { border-block: 1px solid var(--border); margin: 20px 0 12px; padding: 14px 0; overflow-wrap: anywhere; }
+.caption-subs summary { cursor: pointer; font-weight: 600; }
+.caption-filter, .caption-dialog sakuga-popover {
+  --sk-ink: var(--text); --sk-bw: 1px; --sk-card: var(--panel); --sk-soft: var(--border); --sk-acc: var(--accent);
+  --sk-sh: 0 4px 14px #0002; font: inherit;
+}
+.tool-switch .caption-filter { width: min(210px,100%); min-width: 0; margin-left: auto; z-index: 5; }
+.caption-dialog { background: transparent; padding: 0; border: 0; color: var(--text); width: min(540px,92vw); overflow: visible; }
+.caption-dialog::backdrop { background: #06091277; }
+.caption-dialog sakuga-popover { display: block; width: 100%; overflow: clip; border-radius: 14px; }
+.caption-dialog sakuga-popover::part(trigger) { display: none; }
+.caption-dialog sakuga-popover::part(popover) { margin: 0; width: 100%; border: none; padding: 0; overflow: hidden; box-shadow: none; }
+.caption-sheet { pointer-events: auto; background: var(--panel); max-height: 80vh; overflow: auto; border-radius: 14px; padding: 20px; overflow-wrap: anywhere; }
+.caption-sheet .channel-row { margin-top: 0; }
+.caption-sheet h3 { flex: 1 1 160px; min-width: 0; margin: 0; }
+.caption-sheet .field-grid { grid-template-columns: minmax(0,1fr); }
+.caption-sheet .inline-note { margin-top: 12px; }
+@media (max-width: 680px) {
+  .tool-switch .caption-filter { margin-left: 0; }
+  .channel-row input { width: 100%; }
+}

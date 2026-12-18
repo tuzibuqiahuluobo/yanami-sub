@@ -7,6 +7,9 @@ import { BatchQueue } from "@/components/BatchQueue";
 import { BatchCompletionObserver } from "@/components/BatchCompletionObserver";
 import { Feedback } from "@/components/Feedback";
 import { SubtitleTools } from "@/components/SubtitleTools";
+import { CaptionProvider } from "@/components/CaptionSubscriptions";
+import { VideoCaptions } from "@/components/VideoCaptions";
+import type { ChannelVideo } from "@/lib/types";
 import { playNotification } from "@/lib/notificationSound";
 import { motionIsReduced } from "@/lib/useExitPresence";
 import { hasRequestedSubtitleOutput, preferredTaskOutput } from "@/lib/subtitleOutputs";
@@ -109,6 +112,7 @@ function HomeContent() {
   const [state, dispatch] = useReducer(reduceAppState, initialState);
   const [busy, setBusy] = useState(false);
   const [ocrVideo, setOcrVideo] = useState("");
+  const [captionVideo, setCaptionVideo] = useState<ChannelVideo>();
   const [bootstrapError, setBootstrapError] = useState<BridgeError | null>(null);
   const [agentStatuses, setAgentStatuses] = useState<LocalAgentStatus[] | null>(null);
   const startupAgentProbeFired = useRef(false);
@@ -907,7 +911,8 @@ function HomeContent() {
         : guide.error.message;
 
   return (
-    <>
+    <CaptionProvider enabled={state.bootstrapped} show={setCaptionVideo}>
+      {captionVideo && <VideoCaptions video={captionVideo} close={() => setCaptionVideo(undefined)} />}
       {!state.bootstrapped ? (
         <BootstrapScreen error={bootstrapError} onRetry={loadBootstrap} />
       ) : (
@@ -990,7 +995,7 @@ function HomeContent() {
       )}
       <ToastViewport updateInstall={updateInstall} task={state.task} route={state.route} />
       <BatchCompletionObserver enabled={state.bootstrapped} />
-    </>
+    </CaptionProvider>
   );
 }
 

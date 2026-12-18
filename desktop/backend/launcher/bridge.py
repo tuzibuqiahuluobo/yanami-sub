@@ -170,6 +170,8 @@ class DesktopBridge:
         self.resources = resources
         self.resource_installs = resource_installs
         self.settings = settings
+        from desktop.backend.common.channels import CaptionSubscriptions
+        self._subscriptions = CaptionSubscriptions(settings.user_data, self._media_tool)
         self.preferences = preferences or PreferencesStore(settings.user_data)
         self.updates = updates
         self.update_installs = update_installs
@@ -323,6 +325,23 @@ class DesktopBridge:
         if self.subtitle_file_selector is None:
             return _failure(BridgeError(code="unavailable", message="字幕选择窗口不可用"))
         return self._guard(lambda: {"path": self.subtitle_file_selector()})
+
+    def channel_videos(self, account: str, offset: int = 0) -> dict[str, Any]:
+        return self._guard(lambda: self._media_tool({"action": "channel", "account": account, "offset": offset}))
+
+    def configure_caption_download(self, account: str, language: str) -> dict[str, Any]:
+        def configure():
+            if language and not self.directory_selector:
+                raise ValueError("无法打开目录选择器 / Folder picker unavailable")
+            directory = self.directory_selector() if language else None
+            if language and not directory:
+                return self._subscriptions.run("list")
+            return self._subscriptions.run("download", account, directory=directory, language=language)
+
+        return self._guard(configure)
+
+    def caption_subscriptions(self, action: str, account: str = "", automatic: bool = False) -> dict[str, Any]:
+        return self._guard(lambda: self._subscriptions.run(action, account, automatic))
 
     def inspect_link_media(self, url: str, captions: bool = False) -> dict[str, Any]:
         return self._guard(lambda: self._media_tool({"action": "inspect", "url": url, "captions": captions}))

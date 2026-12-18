@@ -6,4 +6,6 @@ desktop/frontend/public/button.js -text
 desktop/frontend/public/toggle.js -text
 desktop/frontend/public/radio.js -text
 desktop/frontend/public/toast.js -text
+desktop/frontend/public/popover.js -text
+desktop/frontend/public/select.js -text
 desktop/frontend/public/sakuga-tooltip-LICENSE.txt -text

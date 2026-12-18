@@ -81,6 +81,26 @@ def _subtitle_tracks(info):
                 yield {"language": language, "label": label, "automatic": automatic}, by_ext
 
 
+def channel_page(account: str, offset: int):
+    from desktop.backend.common.channels import channel_url
+
+    url = channel_url(account)
+    if type(offset) is not int or not 0 <= offset <= 1_000_000:
+        raise ValueError("Invalid channel offset")
+    with downloader(quiet=True, noplaylist=False, extract_flat=True, skip_download=True,
+                    playliststart=offset + 1, playlistend=offset + 31, extractor_retries=1) as ydl:
+        info = ydl.extract_info(url, download=False)
+        if not info or "entries" not in info:
+            raise ValueError("频道读取失败，请重试 / Could not read channel; retry")
+        rows = list(info["entries"])
+    videos = []
+    for row in rows[:30]:
+        if not row or not re.fullmatch(r"[\w-]{11}", row.get("id") or "", re.ASCII):
+            continue
+        videos.append({"id": row["id"], "title": str(row.get("title") or row["id"])[:250]})
+    return {"account": url, "videos": videos, "next": offset + 30 if len(rows) > 30 else None}
+
+
 def inspect_link(url: str, *, captions: bool = False):
     url = validate_url(url, youtube=captions)
     with downloader(quiet=True, skip_download=True, extractor_retries=1) as ydl:
@@ -181,6 +201,8 @@ def main() -> int:
         body = json.loads(sys.stdin.readline())
         if body["action"] == "inspect":
             data = inspect_link(body["url"], captions=body["captions"])
+        elif body["action"] == "channel":
+            data = channel_page(body["account"], body["offset"])
         elif body["action"] == "save":
             data = save_subtitle(body["url"], body["language"], body["automatic"], body["extension"], body["destination"])
         else:

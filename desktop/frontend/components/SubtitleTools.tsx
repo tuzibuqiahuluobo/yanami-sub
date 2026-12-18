@@ -1,80 +1,104 @@
 "use client";
 
-import { useState } from "react";
-import { Captions, Check, Download, Search } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Captions, Search } from "lucide-react";
 import { desktopApi } from "@/lib/bridge";
-import type { LinkMedia } from "@/lib/types";
-import { CustomSelect } from "./CustomSelect";
-import { FieldHelp } from "./FieldHelp";
+import type { ChannelVideo } from "@/lib/types";
+import { CaptionFilter } from "./ChannelControls";
+import { SubscriptionPanel, useCaptions } from "./CaptionSubscriptions";
+import { CaptionResults, VideoCaptions } from "./VideoCaptions";
 import { useLanguage } from "./LanguageProvider";
 import { FlowOcrTool } from "./FlowOcrTool";
-import { SakugaButton, SakugaRadio } from "./SakugaControls";
+import { SakugaButton } from "./SakugaControls";
 
 export function SubtitleTools({ onOpenResources, initialOcrVideo = "" }: { onOpenResources: () => void; initialOcrVideo?: string }) {
   const zh = useLanguage().language === "zh";
   const [view, setView] = useState(initialOcrVideo ? "flowocr" : "captions");
   const [url, setUrl] = useState("");
-  const [result, setResult] = useState<LinkMedia>();
-  const [track, setTrack] = useState("0");
-  const [extension, setExtension] = useState("srt");
-  const [busy, setBusy] = useState<"inspect" | "save">();
-  const [error, setError] = useState("");
-  const [saved, setSaved] = useState("");
-  const selected = result?.tracks[Number(track)];
-  async function inspect() {
-    if (busy || !url.trim()) return;
-    setBusy("inspect"); setResult(undefined); setError(""); setSaved("");
-    try { setResult(await desktopApi.inspectLinkMedia(url.trim(), true)); setTrack("0"); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
-    finally { setBusy(undefined); }
-  }
-  async function save(done: () => void) {
-    if (busy || !selected) return;
-    setBusy("save"); setError(""); setSaved("");
-    try {
-      const { path } = await desktopApi.saveLinkSubtitle(url.trim(), selected, extension, result?.title);
-      setSaved(path ?? "");
-      if (path) done();
-    }
-    catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
-    finally { setBusy(undefined); }
-  }
+  const [source, setSource] = useState("");
+  const [video, show] = useState<ChannelVideo>();
+  const model = useCaptions();
+  const presets = [["@Genshin_JP", zh ? "原神" : "Genshin Impact"], ["@Houkaistarrail_jp", zh ? "星铁" : "Star Rail"], ["@ZZZ_JP", zh ? "绝区零" : "Zenless Zone Zero"]];
+  const browse = (account: string) => { setView("captions"); setUrl(account); setSource(account); };
+  const channel = source && (!source.includes("/") || /^@|(?:^|\.)youtube\.com\/(?:@|channel\/|c\/|user\/)/i.test(source.replace(/^https?:\/\//i, "")));
   return <div className="page page-subtitle-tools">
     <header className="page-header"><div>
       <h1>{zh ? "工具" : "Tools"}</h1>
-      <p>{zh ? "下载视频已有字幕，或从本地视频画面识别字幕。" : "Download existing captions or recognize text in a local video."}</p>
+      <p>{zh ? "下载视频已有字幕，或从本地视频画面识别字幕。" : "Download captions or recognize text in local video."}</p>
     </div></header>
-    <div className="tool-switch" aria-label={zh ? "选择工具" : "Choose tool"}>
-      <button type="button" className={`button button-${view === "captions" ? "primary" : "secondary"}`} aria-pressed={view === "captions"} onClick={() => setView("captions")}>{zh ? "字幕下载" : "Caption download"}</button>
-      <button type="button" className={`button button-${view === "flowocr" ? "primary" : "secondary"}`} aria-pressed={view === "flowocr"} onClick={() => setView("flowocr")}>FlowOCR</button>
+    <div className="tool-switch">
+      {[["captions", zh ? "字幕下载" : "Caption download"], ["games", zh ? "米家三姐妹" : "HoYoverse JP"], ["flowocr", "FlowOCR"]].map(([id, name]) =>
+        <button key={id} type="button" className={"button button-" + (view === id ? "primary" : "secondary")} aria-pressed={view === id}
+          onClick={() => { setView(id); setSource(id === "games" ? presets[0][0] : ""); }}>{name}</button>)}
+      {view !== "flowocr" && <CaptionFilter automatic={!!model?.settings.automatic} change={on => model?.preference("automatic", on)} />}
     </div>
     {view === "flowocr" ? <FlowOcrTool initialVideo={initialOcrVideo} onOpenResources={onOpenResources} /> :
-    <section className="primary-panel" aria-label={zh ? "字幕下载" : "Subtitle download"}>
-      <div className="section-heading"><h2><Captions size={19} aria-hidden="true" /> {zh ? "YouTube 字幕下载" : "YouTube subtitle download"}</h2></div>
-      <form className="subtitle-tool-form" onSubmit={event => { event.preventDefault(); void inspect(); }}>
-        <label className="field"><span>{zh ? "视频链接" : "Video link"}</span>
-          <input type="url" autoComplete="off" placeholder="https://www.youtube.com/watch?v=…" value={url} disabled={!!busy} required
-            onChange={event => { setUrl(event.target.value); setResult(undefined); setError(""); setSaved(""); }} /></label>
-        <SakugaButton type="submit" disabled={!!busy || !url.trim()} busy={busy === "inspect"}><Search size={16} aria-hidden="true" />
-          {busy === "inspect" ? (zh ? "正在读取…" : "Reading…") : (zh ? "读取字幕" : "List subtitles")}</SakugaButton>
-      </form>
-      <p className="field-help">{zh ? "使用本机 yt-dlp。只下载所选字幕，不下载视频、不调用模型。" : "Uses local yt-dlp. Downloads the selected subtitle only, without video or model calls."}</p>
-      {result && (result.tracks.length ? <div className="subtitle-tool-results">
-        <h3>{result.title || (zh ? "可下载的字幕" : "Available subtitles")}</h3>
-        <div className="field-grid">
-          <div className="field"><span>{zh ? "字幕轨道" : "Caption track"}</span>
-            <CustomSelect ariaLabel={zh ? "字幕轨道" : "Caption track"} disabled={!!busy} value={track} onChange={setTrack}
-              options={result.tracks.map((row, index) => ({ value: String(index), label: `${row.label} (${row.language}) · ${row.automatic ? (zh ? "自动生成" : "Automatic") : (zh ? "原有字幕" : "Original")}` }))} /></div>
-          <div className="field"><FieldHelp label={zh ? "保存格式" : "Save as"}
-            hint={zh ? "SRT、VTT 保留时间轴。只要文字，不需要时间轴时选 TXT。" : "SRT and VTT retain timestamps. Use TXT for plain text without timings."} />
-            <SakugaRadio label={zh ? "保存格式" : "Save as"} disabled={!!busy} value={extension} onValue={setExtension}
-              options={["srt", "vtt", "txt"].map(value => ({ value, label: value.toUpperCase() }))} /></div>
-        </div>
-        <SakugaButton disabled={!!busy || !selected} busy={busy === "save"} onClick={save}>
-          <Download size={16} aria-hidden="true" />{busy === "save" ? (zh ? "正在保存…" : "Saving…") : (zh ? "另存字幕" : "Save subtitle")}</SakugaButton>
-      </div> : <p className="inline-note" role="status">{zh ? "这个视频没有找到可下载的字幕轨道。" : "No downloadable subtitle tracks were found."}</p>)}
-      {error ? <div className="error-banner" role="alert"><span>{error}</span><button type="button" className="text-button" onClick={onOpenResources}>{zh ? "检查资源" : "Check resources"}</button></div> : null}
-      {saved ? <p className="inline-note caption-saved" role="status"><Check size={16} aria-hidden="true" />{zh ? "已保存：" : "Saved: "}{saved}</p> : null}
+    <section className="primary-panel channel-panel">
+      <div className="section-heading"><h2><Captions size={19} />{view === "games" ? (zh ? "米家三姐妹" : "HoYoverse JP") : (zh ? "YouTube 字幕下载" : "YouTube subtitle download")}</h2></div>
+      {view === "games" ? <div className="channel-row">{presets.map(([id, name]) =>
+        <button className={"button button-" + (source === id ? "primary" : "secondary")} key={id} aria-pressed={source === id} onClick={() => setSource(id)}>{name}</button>)}</div> :
+      <form className="subtitle-tool-form" onSubmit={event => { event.preventDefault(); setSource(url.trim()); }}>
+        <label className="field"><span>{zh ? "视频链接、@账号或频道链接" : "Video URL, @handle or channel URL"}</span>
+          <input autoComplete="off" placeholder="https://www.youtube.com/…  /  @Genshin_JP" value={url} required
+            onChange={event => { setUrl(event.target.value); setSource(""); }} /></label>
+        <SakugaButton type="submit" disabled={!url.trim()}><Search size={16} />{zh ? "识别" : "Look up"}</SakugaButton>
+      </form>}
+      <p className="field-help">{zh ? "只读取已有字幕，不下载视频、不调用模型。" : "Reads existing captions only. No video downloads or model calls."}</p>
+      <SubscriptionPanel browse={browse} show={show} />
+      {model?.status && <p className="field-help" role="status">{model.status}</p>}
+      {source && (channel ? <Videos key={source} account={source} show={show} /> : <CaptionResults key={source} url={source} />)}
+      {video && <VideoCaptions video={video} close={() => show(undefined)} />}
     </section>}
   </div>;
+}
+
+function Videos({ account, show }: { account: string; show: (v: ChannelVideo) => void }) {
+  const zh = useLanguage().language === "zh";
+  const model = useCaptions();
+  const [canonical, setCanonical] = useState("");
+  const [rows, setRows] = useState<ChannelVideo[]>([]);
+  const [next, setNext] = useState<number | null>(0);
+  const [limit, setLimit] = useState(10);
+  const [query, setQuery] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
+  const subscribed = model?.feed.accounts.includes(canonical);
+  async function load() {
+    if (pending.current || next === null) return;
+    pending.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await desktopApi.channelVideos(account, next);
+      setCanonical(result.account);
+      setRows(prev => Array.from(new Map([...prev, ...result.videos].map(v => [v.id, v])).values()));
+      setNext(result.next);
+    } catch (e) { setError(String(e)); }
+    finally { pending.current = false; setBusy(false); }
+  }
+  useEffect(() => { void load(); }, []);
+  const filtered = rows.filter(v => v.title.toLowerCase().includes(query.trim().toLowerCase()));
+  return <section className="channel-browser">
+    {canonical && <div className="channel-row">
+      <strong>{canonical.split("/").at(-2)}</strong>
+      <button type="button" className="button button-secondary" disabled={model?.busy} onClick={() => model?.run(subscribed ? "remove" : "add", canonical)}>
+        {subscribed ? (zh ? "取消订阅" : "Unsubscribe") : (zh ? "订阅" : "Subscribe")}</button>
+      <input type="search" aria-label={zh ? "筛选视频" : "Filter videos"} placeholder={zh ? "筛选已加载的视频标题" : "Filter loaded titles"} value={query} onChange={e => setQuery(e.target.value)} />
+    </div>}
+    <div className="channel-grid">
+      {filtered.slice(0, limit).map(v => <button className="channel-video" key={v.id} onClick={() => show(v)}>
+        <img src={"https://i.ytimg.com/vi/" + v.id + "/mqdefault.jpg"} loading="lazy" alt="" referrerPolicy="no-referrer" />
+        <span>{v.title}</span>
+      </button>)}
+    </div>
+    {error && <p role="alert">{error}</p>}
+    {busy ? <p role="status">{zh ? "正在读取频道…" : "Reading channel…"}</p> :
+      error ? <button className="button button-secondary" onClick={load}>{zh ? "重试" : "Retry"}</button> :
+      filtered.length > limit || next !== null ? <button className="button button-secondary" onClick={() => {
+        if (filtered.length <= limit && next !== null) void load();
+        setLimit(Math.min(limit, filtered.length) + 10);
+      }}>{zh ? "展开更多 · 每次 10 个" : "Show 10 more"}</button> :
+      <small>{zh ? "共 " + filtered.length + " 个视频" : filtered.length + " videos"}</small>}
+  </section>;
 }

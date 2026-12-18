@@ -23,6 +23,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script src="./toggle.js" defer />
         <script src="./radio.js" defer />
         <script src="./toast.js" defer />
+        <script src="./popover.js" defer />
+        <script src="./select.js" defer />
       </head>
       <body><SakugaMotion>{children}</SakugaMotion></body>
     </html>

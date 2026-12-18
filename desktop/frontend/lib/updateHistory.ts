@@ -17,6 +17,14 @@ export interface UpdateHistoryEntry {
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.5-rc.1",
+    title: { zh: "0.3.5 RC1 · 按频道下载字幕", en: "0.3.5 RC1 · Channel captions" },
+    notes: {
+      zh: ["工具支持按 YouTube 账号选片，内置原神、星铁和绝区零日服频道。", "自动字幕默认隐藏。可订阅频道、检查新字幕，按语言选择自动保存目录。"],
+      en: ["Browse YouTube channels and three Japanese HoYoverse presets.", "Automatic captions are hidden by default. Subscribe for updates and optionally save matching SRT files."],
+    },
+  },
+  {
     version: "0.3.4",
     title: { zh: "0.3.4 · 画面字幕提取与知识库界面", en: "0.3.4 · On-screen subtitles and Knowledge UI" },
     notes: {
