@@ -213,8 +213,19 @@ export interface LinkFormat {
 export interface LinkVideoFormat extends LinkFormat { height: number; fps: number | null }
 export interface LinkSubtitleTrack { language: string; label: string; automatic: boolean }
 export interface ChannelVideo { id: string; title: string }
-export interface ChannelPage { account: string; videos: ChannelVideo[]; next: number | null }
-export interface CaptionFeed { accounts: string[]; downloads?: Record<string, {path: string; language: string}>; updates?: ChannelVideo[]; errors?: string[]; cursor?: number }
+export interface ChannelPage { channelId?: string; account: string; videos: ChannelVideo[]; next: number | null }
+export interface CaptionAccount {
+  url: string; cid: string; paused: boolean; last: number; due: number; error?: string; indexError?: string;
+  pending: number; total: number; checked: number; failures: number; scan?: string;
+  download?: { path: string; languages: string[]; all: boolean; since: number };
+}
+export interface CaptionFeed {
+  accounts: CaptionAccount[]; active?: string; fault?: string;
+  favorites: (ChannelVideo & { account: string })[];
+  news: (ChannelVideo & { account: string; key: string; time: number; read: boolean; tracks: string[]; revisions?: string[] })[];
+  jobs: (ChannelVideo & { key: string; track: string; error?: string; tries?: number; due: number })[];
+  history: (ChannelVideo & { track: string; file: string; time: number })[];
+}
 export interface LinkMedia { title: string; formats: LinkVideoFormat[]; tracks: LinkSubtitleTrack[] }
 export interface CoreToolResult {
   games?: { name: string; installed: boolean }[];
@@ -753,9 +764,8 @@ export interface DesktopApi {
   cancelFlowOcr(): Promise<unknown>;
   openFlowOcrResult(id: string, relative?: string): Promise<{ path: string }>;
   selectSubtitleFile(): Promise<{ path: string | null }>;
-  configureCaptionDownload(account: string, language: string): Promise<CaptionFeed>;
   channelVideos(account: string, offset: number): Promise<ChannelPage>;
-  captionSubscriptions(action: "list" | "add" | "remove" | "check", account?: string, automatic?: boolean): Promise<CaptionFeed>;
+  captionSubscriptions(action: string, payload?: Record<string, unknown>): Promise<CaptionFeed>;
   inspectLinkMedia(url: string, captions?: boolean): Promise<LinkMedia>;
   saveLinkSubtitle(url: string, track: LinkSubtitleTrack, extension: string, title?: string): Promise<{ path: string | null }>;
   coreTool(action: "glossaries" | "fetch_glossary", item?: string): Promise<CoreToolResult>;

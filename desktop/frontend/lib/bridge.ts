@@ -891,9 +891,8 @@ function previewApi(): DesktopApi {
       return { path: "C:\\Yanami Sub\\tasks" };
     },
     async selectSubtitleFile() { return { path: String.raw`D:\subtitles\refined.srt` }; },
-    async configureCaptionDownload() { return { accounts: [] }; },
     async channelVideos(account) { return { account, videos: [], next: null }; },
-    async captionSubscriptions() { return { accounts: [] }; },
+    async captionSubscriptions() { return { accounts: [], favorites: [], jobs: [], news: [], history: [] }; },
     async inspectLinkMedia() { return { title: "", formats: [], tracks: [] }; },
     async saveLinkSubtitle() { return { path: null }; },
     async coreTool() { return {}; },
@@ -1131,9 +1130,8 @@ function nativeApi(): DesktopApi {
     runRefinedKnowledgeUpdate: (request) =>
       call("run_refined_knowledge_update", request),
     selectSubtitleFile: () => call("select_subtitle_file"),
-    configureCaptionDownload: (account, language) => call("configure_caption_download", account, language),
     channelVideos: (account, offset) => call("channel_videos", account, offset),
-    captionSubscriptions: (action, account = "", automatic = false) => call("caption_subscriptions", action, account, automatic),
+    captionSubscriptions: (action, payload = {}) => call("caption_subscriptions", action, payload),
     inspectLinkMedia: (url, captions = false) => call("inspect_link_media", url, captions),
     saveLinkSubtitle: (url, track, extension, title) => call("save_link_subtitle", url, track.language, track.automatic, extension, title ?? null),
     coreTool: (action, item = "") => call("core_tool", action, item),

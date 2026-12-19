@@ -17,6 +17,14 @@ export interface UpdateHistoryEntry {
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.5-rc.1.post1",
+    title: { zh: "0.3.5 RC1.1 · 订阅与字幕更新", en: "0.3.5 RC1.1 · Caption subscriptions" },
+    notes: {
+      zh: ["追踪连续发片，按时间复查补字幕，记录失败并重试。", "新增我的订阅、特别关注、更新记录和批量多语言下载。"],
+      en: ["Catch consecutive uploads, revisit older videos and retry failures.", "Manage subscriptions, watched videos, updates and multilingual download queues."],
+    },
+  },
+  {
     version: "0.3.5-rc.1",
     title: { zh: "0.3.5 RC1 · 按频道下载字幕", en: "0.3.5 RC1 · Channel captions" },
     notes: {

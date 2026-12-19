@@ -1106,6 +1106,7 @@ def create_application(
             webview.FileDialog.OPEN,
             file_types=(
                 "FineSub 批次清单 (*.jsonl)",
+                "字幕下载记录 (*.json)",
                 "所有文件 (*.*)",
             ),
         )

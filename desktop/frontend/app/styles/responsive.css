@@ -80,11 +80,15 @@
     display: flex;
     flex: 1;
     gap: 0;
-    justify-content: center;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    justify-content: safe center;
     padding: 6px;
   }
 
   .nav-active-pill {
+    display: none;
     top: 6px;
     right: auto;
     bottom: 6px;
@@ -110,10 +114,16 @@
   }
 
   .nav-item {
-    width: 25%;
-    min-width: 0;
+    flex: 1 0 auto;
+    width: auto;
+    min-width: 68px;
+    white-space: nowrap;
+    padding: 0 8px;
+    height: 38px;
     justify-content: center;
   }
+
+  .sidebar-nav .nav-item.is-active { background: var(--accent-soft); }
 
   .nav-item.is-active::before {
     top: auto;

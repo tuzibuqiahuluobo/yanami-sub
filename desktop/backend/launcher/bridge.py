@@ -329,19 +329,20 @@ class DesktopBridge:
     def channel_videos(self, account: str, offset: int = 0) -> dict[str, Any]:
         return self._guard(lambda: self._media_tool({"action": "channel", "account": account, "offset": offset}))
 
-    def configure_caption_download(self, account: str, language: str) -> dict[str, Any]:
-        def configure():
-            if language and not self.directory_selector:
-                raise ValueError("无法打开目录选择器 / Folder picker unavailable")
-            directory = self.directory_selector() if language else None
-            if language and not directory:
-                return self._subscriptions.run("list")
-            return self._subscriptions.run("download", account, directory=directory, language=language)
-
-        return self._guard(configure)
-
-    def caption_subscriptions(self, action: str, account: str = "", automatic: bool = False) -> dict[str, Any]:
-        return self._guard(lambda: self._subscriptions.run(action, account, automatic))
+    def caption_subscriptions(self, action: str, payload: dict) -> dict[str, Any]:
+        def execute():
+            folder = None
+            if action in ("batch", "download", "export"):
+                folder = self.directory_selector() if self.directory_selector else None
+                if not folder:
+                    return self._subscriptions.run("list")
+            if action == "import":
+                selected = self.batch_manifest_selector() if self.batch_manifest_selector else None
+                if not selected:
+                    return self._subscriptions.run("list")
+                folder = selected
+            return self._subscriptions.run(action, payload, folder, start=True)
+        return self._guard(execute)
 
     def inspect_link_media(self, url: str, captions: bool = False) -> dict[str, Any]:
         return self._guard(lambda: self._media_tool({"action": "inspect", "url": url, "captions": captions}))

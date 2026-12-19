@@ -81,24 +81,62 @@ def _subtitle_tracks(info):
                 yield {"language": language, "label": label, "automatic": automatic}, by_ext
 
 
-def channel_page(account: str, offset: int):
+def channel_page(account: str, offset: int, size=30):
     from desktop.backend.common.channels import channel_url
 
     url = channel_url(account)
     if type(offset) is not int or not 0 <= offset <= 1_000_000:
         raise ValueError("Invalid channel offset")
     with downloader(quiet=True, noplaylist=False, extract_flat=True, skip_download=True,
-                    playliststart=offset + 1, playlistend=offset + 31, extractor_retries=1) as ydl:
+                    playliststart=offset + 1, playlistend=offset + size + 1, extractor_retries=1) as ydl:
         info = ydl.extract_info(url, download=False)
         if not info or "entries" not in info:
             raise ValueError("频道读取失败，请重试 / Could not read channel; retry")
         rows = list(info["entries"])
     videos = []
-    for row in rows[:30]:
+    for row in rows[:size]:
         if not row or not re.fullmatch(r"[\w-]{11}", row.get("id") or "", re.ASCII):
             continue
         videos.append({"id": row["id"], "title": str(row.get("title") or row["id"])[:250]})
-    return {"account": url, "videos": videos, "next": offset + 30 if len(rows) > 30 else None}
+    return {"account": url, "channelId": info.get("channel_id") or info.get("id"),
+            "videos": videos, "next": offset + size if len(rows) > size else None}
+
+
+def scan_captions(items):
+    """Use one extractor per small batch. Signed URLs stay inside the worker."""
+    results = {}
+    with downloader(quiet=True, skip_download=True, extractor_retries=1) as ydl:
+        for item in items:
+            vid = item["id"]
+            try:
+                if not re.fullmatch(r"[A-Za-z0-9_-]{11}", vid):
+                    raise ValueError("Invalid video ID")
+                info = _extract(ydl, "https://www.youtube.com/watch?v=" + vid)
+                tracks = {}
+                from desktop.backend.common.channels import choose
+                manual = {}
+                for track, files in _subtitle_tracks(info):
+                    key = ("auto:" if track["automatic"] else "manual:") + track["language"]
+                    tracks[key] = ""
+                    if not track["automatic"]:
+                        manual[key] = files.get("vtt") or files["srt"]
+                if item["revision"] and manual:
+                    priority = choose(manual, {"languages": item["languages"], "all": False})
+                    rest = sorted(set(manual) - set(priority))
+                    if rest:
+                        priority.append(rest[item["cycle"] % len(rest)])
+                    for key in priority:
+                        try:
+                            with ydl.urlopen(manual[key]) as response:
+                                raw = response.read(_LIMIT + 1)
+                            if len(raw) <= _LIMIT and b"-->" in raw:
+                                tracks[key] = hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest()
+                        except Exception:
+                            continue  # Never discard discovered languages on a digest probe failure.
+                results[vid] = {"tracks": tracks, "published": info.get("timestamp")}
+            except Exception as exc:
+                results[vid] = {"error": str(exc)[:240]}
+    return results
 
 
 def inspect_link(url: str, *, captions: bool = False):
@@ -202,7 +240,9 @@ def main() -> int:
         if body["action"] == "inspect":
             data = inspect_link(body["url"], captions=body["captions"])
         elif body["action"] == "channel":
-            data = channel_page(body["account"], body["offset"])
+            data = channel_page(body["account"], body["offset"], body.get("size", 30))
+        elif body["action"] == "scan":
+            data = scan_captions(body["items"])
         elif body["action"] == "save":
             data = save_subtitle(body["url"], body["language"], body["automatic"], body["extension"], body["destination"])
         else:
