@@ -481,6 +481,11 @@ export function Settings({
               : t.settings.device.none}
           </p>
         )}
+        {gpus?.devices.map(gpu => gpu.driver && <p key={gpu.index} className={parseInt(gpu.driver) < 580 ? "field-error" : "device-note"}>
+          {gpu.name} · {gpu.driver} · {parseInt(gpu.driver) < 580
+            ? (language === "zh" ? "CUDA 13 需要 580+ 驱动，请升级或选择 CPU。" : "CUDA 13 requires 580+. Update the driver or use CPU.")
+            : (language === "zh" ? "符合 CUDA 13 驱动版本要求" : "Meets CUDA 13 driver version requirement")}
+        </p>)}
         {deviceStale ? (
           <p className="device-note">{t.settings.device.stale}</p>
         ) : null}

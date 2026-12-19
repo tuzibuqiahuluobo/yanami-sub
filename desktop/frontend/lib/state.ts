@@ -444,7 +444,8 @@ export function reduceAppState(
           // A pinned output belongs to the previous file: a cancelled task
           // leaves its directory here (so restarting it is cheap), and a new
           // file must not write into it.
-          request: { ...state.task.request, output: null, link_format: null },
+          request: { ...state.task.request, output: null, link_format: null,
+            ...(state.task.selectedFile && state.task.selectedFile !== action.path ? {side_track:null, gemini_transcribe_paid:false, moss_pro_paid:false} : {}) },
           error: null,
           outputs: {},
           logs: [],
@@ -479,6 +480,7 @@ export function reduceAppState(
             ...state.task.request,
             stage: "final-srt",
             output: previous.output,
+            side_track: null, gemini_transcribe_paid:false, moss_pro_paid:false,
             link_format: previous.link_format ?? null,
             asr: previous.asr ?? "local",
             asr_rows: previous.asr_rows ?? null,

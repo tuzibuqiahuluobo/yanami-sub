@@ -17,6 +17,14 @@ export interface UpdateHistoryEntry {
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.5-rc.1.post3",
+    title: { zh: "0.3.5 RC1.3 · 旁轨导入与空间预检", en: "0.3.5 RC1.3 · Side tracks & disk checks" },
+    notes: {
+      zh: ["直接导入背景字幕和弹幕，分别调整语言与时间偏移。", "安装与任务前检查磁盘空间，预估翻译请求量，提示驱动兼容性。知识库新增统计卡。"],
+      en: ["Import subtitles and chat with separate offsets.", "Disk checks, driver notices, translation estimates and knowledge metrics."],
+    },
+  },
+  {
     version: "0.3.5-rc.1.post2",
     title: { zh: "0.3.5 RC1.2 · FineSub 0.8.0", en: "0.3.5 RC1.2 · FineSub 0.8.0" },
     notes: {

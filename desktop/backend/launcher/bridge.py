@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from desktop.backend.batches.manager import BatchAlreadyRunning, BatchNotFound
 from desktop.backend.common.models import (
     BatchRequest,
+    BatchItemRequest,
     BridgeError,
     KnowledgeCommandRequest,
     KnowledgeStructureRequest,
@@ -320,6 +321,27 @@ class DesktopBridge:
                 )
             )
         return self._guard(lambda: {"path": self.file_selector()})
+
+    def prepare_side_track(self, payload: dict) -> dict[str, Any]:
+        from desktop.backend.common.side_import import prepare
+        return self._guard(lambda: prepare(self._task_logs_root() / ".side-tracks", payload))
+
+    def task_preflight(self, rows: list[dict]) -> dict[str, Any]:
+        def estimate():
+            if not isinstance(rows, list) or not rows:
+                raise ValueError("请选择输入文件 / Select a source")
+            return self.resources.task_preflight([BatchItemRequest.model_validate(row) for row in rows])
+        return self._guard(estimate)
+
+    def _check_space(self, items):
+        from desktop.backend.common.preflight import enforce
+        check = getattr(self.resources, "task_preflight", None)
+        if callable(check):
+            try:
+                enforce(check(items)["disks"])
+            except (ValueError, OSError) as error:
+                return BridgeError(code="disk_space", message=str(error))
+        return None
 
     def select_subtitle_file(self) -> dict[str, Any]:
         if self.subtitle_file_selector is None:
@@ -832,7 +854,7 @@ class DesktopBridge:
             capability_requirements,
         )
 
-        return ensure(ALWAYS_REQUIRED + capability_requirements(request))
+        return self._check_space([request]) or ensure(ALWAYS_REQUIRED + capability_requirements(request))
 
     def _missing_batch_resources(self, request: BatchRequest) -> list[str] | BridgeError:
         runtime_error = self._runtime_preflight()
@@ -851,7 +873,7 @@ class DesktopBridge:
             for resource_id in capability_requirements(item):
                 if resource_id not in required:
                     required.append(resource_id)
-        return ensure(tuple(required))
+        return self._check_space(request.items) or ensure(tuple(required))
 
     def poll_events(self, after_cursor: int = 0) -> dict[str, Any]:
         def collect() -> dict[str, Any]:

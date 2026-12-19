@@ -60,6 +60,8 @@ PUBLIC_BRIDGE_METHODS = (
     "get_diagnostics",
     "select_input_file",
     "select_subtitle_file",
+    "prepare_side_track",
+    "task_preflight",
     "inspect_link_media",
     "save_link_subtitle",
     "core_tool",
@@ -1059,7 +1061,7 @@ def create_application(
     def select_subtitle_file() -> str | None:
         result = window.create_file_dialog(
             webview.FileDialog.OPEN,
-            file_types=("字幕与文本 (*.srt;*.txt;*.md;*.json)", "所有文件 (*.*)"),
+            file_types=("字幕与文本 (*.srt;*.txt;*.md;*.json;*.xml;*.ass;*.ssa;*.vtt)", "所有文件 (*.*)"),
         )
         return str(result[0]) if result else None
 

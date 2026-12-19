@@ -1,4 +1,5 @@
 "use client";
+import { KnowledgeSignals } from "./KnowledgeSignals";
 
 import {
   BookOpenText,
@@ -239,6 +240,7 @@ export function KnowledgeCenter({ tasks, routing }: KnowledgeCenterProps) {
     try {
       const result = await desktopApi.runKnowledgeMaintenance({ command, args, content });
       setOutput(result.output || `${command}: OK`);
+      if (command === "report") return result;
       await loadSnapshot();
       if (selectedName && command === "edit") {
         const next = await desktopApi.getKnowledgeEntry(selectedName);
@@ -632,6 +634,7 @@ export function KnowledgeCenter({ tasks, routing }: KnowledgeCenterProps) {
               <button type="button" className="button button-secondary" disabled={busy} onClick={() => void runMaintenance("phase-b")}>{t.knowledge.maintenance.phasePreview}</button>
               <button type="button" className="button button-secondary" disabled={busy} onClick={() => confirmAction(t.knowledge.maintenance.phaseConfirm, () => void runMaintenance("phase-b", ["--execute"]))}>{t.knowledge.maintenance.phaseApply}</button>
             </div>
+            <KnowledgeSignals text={output} />
             <div className="knowledge-command-group">
               <strong>{t.knowledge.maintenance.verify}</strong>
               <button type="button" className="button button-secondary" disabled={busy} onClick={() => void runMaintenance("verify")}>{t.knowledge.preview}</button>

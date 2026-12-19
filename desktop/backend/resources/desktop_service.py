@@ -446,6 +446,9 @@ class DesktopResourceService:
         should_pause: Callable[[], bool] | None = None,
         automatic: bool = False,
     ) -> ResourceStatus:
+        from desktop.backend.common.preflight import install_check
+        if resource_id != "uv":
+            install_check(self, resource_id)
         if resource_id == MODELS_RESOURCE:
             return self._install_models(stage, log, should_pause)
         background = any(
@@ -454,6 +457,7 @@ class DesktopResourceService:
         )
         if resource_id == "uv":
             options = self.runtime_health.install_options(stage=stage, log=log, automatic=automatic)
+            install_check(self, resource_id)
             if self.interpreter_prober is not None and not self.interpreter_prober.done:
                 if stage is not None:
                     stage(
@@ -685,6 +689,14 @@ class DesktopResourceService:
                 )
             ),
         }
+
+    def task_preflight(self, items):
+        from desktop.backend.common.preflight import task_plan
+        plan = task_plan(self, items)
+        probe = getattr(self, "gpu_probe", None)
+        if probe and any(item.device != "cpu" and item.gpu_tier != "cpu" for item in items):
+            plan["drivers"] = [gpu.driver for gpu in probe.snapshot().devices if gpu.driver]
+        return plan
 
     def storage_state(self) -> dict[str, object]:
         """Current core-owned storage locations, without running a health probe."""

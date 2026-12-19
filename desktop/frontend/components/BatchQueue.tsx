@@ -1,4 +1,5 @@
 "use client";
+import { TaskPreflight } from "./TaskPreflight";
 import { SideTrackField } from "./SideTrackField";
 
 import {
@@ -88,6 +89,7 @@ export function BatchQueue({
 }: BatchQueueProps) {
   const { t, language } = useLanguage();
   const { showSuccess } = useToast();
+  const [lowSpace, setLowSpace] = useState(false);
   const [items, setItems] = useState<BatchItemRequest[]>([]);
   const invalidNames = items.some((item) => invalidOutputName(item.name));
   const [editingSource, setEditingSource] = useState<string | null>(null);
@@ -504,7 +506,12 @@ export function BatchQueue({
                       {/^https?:\/\//i.test(item.input) && item.download_video_source ? <LinkDownloadOptions
                         url={item.input} choice={item.link_format} locked={busy}
                         onSelect={(link_format) => changeItem(item.input, { link_format })} /> : null}
-                      <SideTrackField request={item} disabled={busy} onChange={(patch) => changeItem(item.input, patch)} />
+                      <SideTrackField request={item} disabled={busy} onChange={(patch) => {
+                        if (patch.llm_preset_defaults === false && item.llm_preset_defaults) {
+                          onRequestChange({llm_preset_defaults:false});
+                          setItems(current => current.map(row => ({ ...row, llm_preset_defaults:false, ...(row.input === item.input ? patch : {}) })));
+                        } else changeItem(item.input, patch);
+                      }} />
                       {(item.stage === "translated-srt" || item.stage === "final-srt") ? (["llm_video", "refined_srt"] as const).map((field) => (
                         <div className="batch-row-file" key={field}>
                           <label className="field">
@@ -524,6 +531,7 @@ export function BatchQueue({
               <div className="batch-empty">{t.batch.empty}</div>
             )}
 
+            <TaskPreflight onBlocked={setLowSpace} rows={items} />
             <div className="panel-divider" />
             <div className="section-heading"><h2>{t.batch.settingsTitle}</h2></div>
             <TaskSettings
@@ -565,9 +573,9 @@ export function BatchQueue({
             </div>
 
             <div className="task-actions">
-              <div><strong>{t.batch.ready.replace("{count}", String(items.length))}</strong><span>{t.batch.priorityHint}</span></div>
+              <div><strong>{lowSpace ? (language === "zh" ? "预计空间不足" : "Low disk space") : t.batch.ready.replace("{count}", String(items.length))}</strong><span>{t.batch.priorityHint}</span></div>
               <button type="button" className="button button-primary task-generate" aria-busy={busy}
-                disabled={!items.length || busy || invalidNames} onClick={() => void start()}>
+                disabled={!items.length || busy || invalidNames || lowSpace} onClick={() => void start()}>
                 <Play size={15} />
                 {busy ? t.batch.starting : t.batch.start}
               </button>

@@ -665,6 +665,22 @@ def test_bridge_requests_runtime_install_before_worker_launch(
     assert jobs.requests == []
 
 
+def test_low_space_is_rechecked_for_single_and_batch(tmp_path):
+    jobs, batches, resources = FakeJobs(), FakeBatches(), FakeResources()
+    resources.ensure = lambda required: []
+    row = dict(need=200, free=100, path="G:/tasks", labels=["audio"])
+    resources.task_preflight = lambda items: dict(disks=[row])
+    bridge = DesktopBridge(jobs=jobs, batches=batches, resources=resources,
+                           settings=SettingsStore(tmp_path / "user-data"))
+    payload = {"input": "G:/example.mp4"}
+    assert bridge.task_preflight([payload])["ok"]
+    for result in (bridge.start_task(payload), bridge.start_batch({"items": [payload]})):
+        assert not result["ok"] and "G:/tasks" in result["error"]["message"]
+    assert not jobs.requests and not batches.requests
+    row["free"] = 300
+    assert bridge.start_task(payload)["ok"]
+
+
 def test_missing_url_resource_is_structured_for_single_and_batch(tmp_path: Path) -> None:
     jobs = FakeJobs()
     batches = FakeBatches()

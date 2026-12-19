@@ -1,4 +1,6 @@
 "use client";
+import { useState } from "react";
+import { TaskPreflight } from "./TaskPreflight";
 
 import { ArrowRight, FileScan, ShieldCheck } from "lucide-react";
 
@@ -53,6 +55,7 @@ export function NewTask({
   onOpenFlowOcr,
 }: NewTaskProps) {
   const { t, language } = useLanguage();
+  const [lowSpace, setLowSpace] = useState(false);
   const hasFile = Boolean(state.task.selectedFile);
   // Offering "start" when the run would be refused for a missing component
   // wastes a click and answers with an error banner. The model weights are not
@@ -142,7 +145,7 @@ export function NewTask({
             </div>
             <span className="section-hint">{t.newTask.outputHint}</span>
           </div>
-          <TaskSettings
+          <TaskSettings key={state.task.selectedFile ?? "empty"}
             request={state.task.request}
             capabilities={state.capabilities}
             routing={state.routing}
@@ -151,6 +154,8 @@ export function NewTask({
             onChange={onRequestChange}
             onOpenSettings={onOpenSettings}
           />
+
+          <TaskPreflight onBlocked={setLowSpace} rows={state.task.selectedFile ? [{ ...state.task.request, input: state.task.selectedFile }] : []} />
 
           {reusePinned ? (
             <div className="inline-note tab-note" role="note">
@@ -205,7 +210,7 @@ export function NewTask({
               <strong>
                 {resourcesBlocked
                   ? t.newTask.resourcesMissing
-                  : hasFile
+                  : lowSpace ? (language === "zh" ? "预计空间不足" : "Low disk space") : hasFile
                     ? t.newTask.canStart
                     : t.newTask.waitingFile}
               </strong>
@@ -224,7 +229,7 @@ export function NewTask({
                       )
                       .join("、"),
                   )
-                  : hasFile
+                  : lowSpace ? (language === "zh" ? "释放空间后请重新检查" : "Free space and recheck") : hasFile
                     ? t.newTask.willDownload
                     : t.newTask.supportedFormats}
               </span>
@@ -241,7 +246,7 @@ export function NewTask({
             ) : (
               <SakugaButton
                 className="task-generate"
-                disabled={!hasFile || busy || nameRejected}
+                disabled={!hasFile || busy || nameRejected || lowSpace}
                 busy={busy}
                 onClick={onStart}
               >

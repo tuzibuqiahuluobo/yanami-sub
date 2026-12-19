@@ -336,6 +336,7 @@ export interface Gpu {
   index: number;
   name: string;
   memory_mb: number;
+  driver?: string;
 }
 
 export interface GpuSnapshot {
@@ -761,7 +762,13 @@ export type FlowOcrOperation = { id: string; action: string; state: "running" | 
 export type FlowOcrStatus = { version: string; backend: string; runtime_path: string; installed: string[]; schema: Record<string, FlowOcrCommand>;
   operation: FlowOcrOperation | null };
 
+export type SideResult = { path: string; heard: boolean; tracks: {kind: string; count: number; start: number; end: number}[] };
+export type Preflight = { drivers?: string[]; disks: {path: string; labels: string[]; need: number; free: number}[];
+  calls: number; seconds: number; unknown: number; translations: number };
+
 export interface DesktopApi {
+  prepareSideTrack(options: Record<string, string | number>): Promise<SideResult>;
+  taskPreflight(rows: Partial<TaskRequest>[]): Promise<Preflight>;
   flowOcrStatus(backend: string, discover?: boolean): Promise<FlowOcrStatus>;
   selectFlowOcrEnvironment(backend: string): Promise<FlowOcrOperation | null>;
   installFlowOcr(backend: string, confirmed: boolean): Promise<FlowOcrOperation>;

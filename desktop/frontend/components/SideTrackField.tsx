@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { desktopApi } from "@/lib/bridge";
-import type { TaskRequest } from "@/lib/types";
+import type { SideResult, TaskRequest } from "@/lib/types";
 import { CustomSelect } from "./CustomSelect";
 import { FieldHelp } from "./FieldHelp";
 import { useLanguage } from "./LanguageProvider";
-import { SakugaText } from "./SakugaControls";
+import { SakugaText, SakugaButton } from "./SakugaControls";
 
 export function SideTrackField({ request, disabled, onChange }: {
   request: Omit<TaskRequest, "input">;
@@ -16,27 +16,94 @@ export function SideTrackField({ request, disabled, onChange }: {
   const { language } = useLanguage();
   const zh = language === "zh";
   const [error, setError] = useState("");
-  const label = zh ? "背景字幕与弹幕（旁轨 JSON）" : "Background subtitles & chat (side-track JSON)";
-  const choose = async () => {
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<SideResult>();
+  const [draft, setDraft] = useState({ media: "", chat: "", audio: "present", media_language: "zh",
+    chat_language: "zh", media_offset: "0", chat_offset: "0" });
+  const [dirty, setDirty] = useState(false);
+  const mounted = useRef(false);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const locked = disabled || busy;
+  const change = (patch: Partial<typeof draft>) => {
+    setError("");
+    setDirty(true);
+    setDraft(old => ({ ...old, ...patch }));
+  };
+  const choose = async (key: "media" | "chat" | "json") => {
+    setBusy(true);
     setError("");
     try {
       const { path } = await desktopApi.selectSubtitleFile();
-      if (path) onChange({ side_track: path });
-    } catch {
-      setError(zh ? "无法选择文件，请粘贴路径。" : "Could not open picker. Paste a path.");
-    }
+      if (!mounted.current || !path) return;
+      if (key === "json") {
+        if (!/\.json$/i.test(path)) throw new Error(zh ? "请选择已打包的 JSON" : "Select a packed JSON");
+        onChange({ side_track: path });
+        setDirty(false);
+      } else change({ [key]: path });
+    } catch (e) { setError(String(e)); }
+    finally { setBusy(false); }
+  };
+  const pack = async (done: () => void) => {
+    setBusy(true);
+    setError("");
+    try {
+      const built = await desktopApi.prepareSideTrack({...draft, media_offset:draft.media_offset || "0", chat_offset:draft.chat_offset || "0"});
+      if (!mounted.current) return;
+      setResult(built);
+      setDirty(false);
+      onChange({ side_track: built.path });
+      done();
+    } catch (e) { setError(String(e)); }
+    finally { setBusy(false); }
   };
   if (!["translated-srt", "final-srt"].includes(request.stage)) return null;
+  const active = result?.path === request.side_track ? result : undefined;
+  const needsJudge = active?.heard && !request.diarize?.startsWith("judge-");
   return <div className="field field-wide">
-    <FieldHelp label={label} hint={zh ? "用 FineSub side-tracks add 打包已对齐的字幕或弹幕。相关内容会发送给翻译模型；录音含节目声时需开启说话人裁判。" : "Use FineSub side-tracks add to package synced captions or chat. Content goes to the translation model. Audible media needs a speaker judge."} />
-    <div className="batch-row-file">
-      <div className="field"><SakugaText label={label} value={request.side_track ?? ""} disabled={disabled} placeholder="*.json"
-        onChange={(event) => onChange({ side_track: event.target.value || null })} /></div>
-      <button type="button" className="button button-secondary button-compact" disabled={disabled} onClick={() => void choose()}>{zh ? "选文件" : "Browse"}</button>
-    </div>
+    <FieldHelp label={zh ? "背景字幕与直播弹幕" : "Background subtitles & chat"} hint={zh ? "只在本机转换，保存在任务目录的 .side-tracks。翻译时相关内容会发送给模型。请使用已对齐的文件。" : "Converted locally in .side-tracks. Translation sends relevant content to your model. Supply synced files."} />
+    <details className="inline-note">
+      <summary>{zh ? "导入旁轨 · 字幕、弹幕或已有 JSON" : "Import subtitles, chat or packed JSON"}</summary>
+      <div className="field">
+        {(["media", "chat"] as const).map(key => {
+          const name = key === "media" ? (zh ? "背景字幕" : "Media") : (zh ? "直播弹幕" : "Chat");
+          const lang = key === "media" ? "media_language" : "chat_language";
+          const offset = key === "media" ? "media_offset" : "chat_offset";
+          return <div className="field" key={key}>
+            <span>{name} · {key === "media" ? "SRT / VTT / ASS / SSA" : "YouTube .live_chat.json / Bilibili XML / SRT"}</span>
+            <div className="batch-row-file">
+              <div className="field"><SakugaText label={name} value={draft[key]} disabled={locked} placeholder={zh ? "可选文件路径" : "Optional path"}
+                onChange={e => change({ [key]: e.target.value })} /></div>
+              <SakugaButton compact variant="secondary" disabled={locked} onClick={() => void choose(key)}>{zh ? "选择" + name : "Choose " + name}</SakugaButton>
+            </div>
+            {draft[key] && <div className="speaker-model-grid">
+              <div className="field"><span>{zh ? "语言" : "Language"}</span>
+                <CustomSelect value={draft[lang]} disabled={locked} onChange={v => change({ [lang]: v })}
+                  options={["中文", "日本語", "English", "한국어", zh ? "其他" : "Other"].map((label,i) => ({label,value:["zh","ja","en","ko","und"][i]}))} /></div>
+              <label className="field"><span>{zh ? "偏移（秒，正数延后）" : "Offset (s, + delays)"}</span>
+                <input type="number" step="0.1" min="-86400" max="86400" disabled={locked} value={draft[offset]} onChange={e => change({ [offset]: e.target.value })} /></label>
+              {key === "media" && <div className="field"><span>{zh ? "录音里听得到节目声吗？" : "Is media audible?"}</span>
+                <CustomSelect value={draft.audio} disabled={locked} onChange={audio => change({ audio })}
+                  options={[{value:"present",label:zh?"听得到":"Yes"},{value:"partial",label:zh?"部分":"Partly"},{value:"absent",label:zh?"听不到":"No"}]} /></div>}
+            </div>}
+          </div>;
+        })}
+        <div className="knowledge-actions">
+          <SakugaButton compact busy={busy} disabled={locked || !(draft.media || draft.chat)} onClick={done => void pack(done)}>{zh ? "生成并使用旁轨" : "Build & use"}</SakugaButton>
+          <SakugaButton compact variant="secondary" disabled={locked} onClick={() => void choose("json")}>{zh ? "使用已有 JSON" : "Use existing JSON"}</SakugaButton>
+        </div>
+      </div>
+    </details>
+    {dirty && <small role="status">{zh ? "更改尚未应用，请点击「生成并使用旁轨」。" : "Changes pending. Click Build & use."}</small>}
     {error && <small role="alert">{error}</small>}
     {request.side_track && <>
-      {request.llm_difficulty !== "quality" && <small role="alert">{zh ? "旁轨需要将处理档位改为高质量，或清空文件路径。" : "Choose Quality or clear this path."}</small>}
+      <div className="batch-row-file"><div className="field"><SakugaText label="JSON" value={request.side_track} disabled={locked}
+        onChange={e => onChange({side_track:e.target.value || null})} /></div>
+        <SakugaButton compact variant="secondary" disabled={locked} onClick={() => onChange({side_track:null})}>{zh?"移除":"Remove"}</SakugaButton></div>
+      {active?.tracks.map(t => <small key={t.kind}>{t.kind === "media" ? (zh?"字幕":"Media") : (zh?"弹幕":"Chat")} · {t.count} · {t.start.toFixed(1)} – {t.end.toFixed(1)} s</small>)}
+      {(request.llm_difficulty !== "quality" || needsJudge) && <SakugaButton compact variant="secondary" disabled={locked}
+        onClick={() => onChange({ llm_difficulty:"quality", llm_preset_defaults:false, ...(needsJudge ? {diarize:"judge-text"} : {}) })}>
+        {zh ? "启用高质量翻译" + (needsJudge ? "和文字裁判（额外调用模型）" : "") : "Use Quality" + (needsJudge ? " + text judge (extra calls)" : "")}
+      </SakugaButton>}
       <span>{zh ? "弹幕筛选（模型筛选可能计费）" : "Chat filtering (model calls may cost extra)"}</span>
       <CustomSelect value={request.chat_condense ?? "auto"} disabled={disabled}
         onChange={(value) => onChange({ chat_condense: value as TaskRequest["chat_condense"] })}
