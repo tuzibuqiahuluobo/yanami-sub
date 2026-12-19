@@ -1,4 +1,4 @@
-[项目首页](../../README.md) · [手册目录](README.md) · [播放演示](media/batch.gif)
+[项目首页](../../README.md) · [手册目录](README.md) · [▶ 高清演示 · 1080p60](https://raw.githubusercontent.com/tuzibuqiahuluobo/yanami-sub/main/docs/manual/media/batch.mp4)
 
 # 批处理：一次处理多个视频
 

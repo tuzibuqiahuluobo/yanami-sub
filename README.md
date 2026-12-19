@@ -12,90 +12,25 @@
 2. 在「新建任务」拖入一个短视频，选择「原始字幕」和「本地 Whisper」。这条路线不需要翻译密钥；首次下载模型需要网络。
 3. 点「开始生成」，如有提示再点「开始处理」。任务完成后，在视频旁找同名 `.srt`，或从「历史记录」打开结果。
 
-![新建任务：选择视频、确认原始字幕和本地 Whisper、开始处理](docs/manual/media/task.gif)
+[![如何生成一段字幕 · 25 秒](docs/manual/media/task-cover.jpg)](https://raw.githubusercontent.com/tuzibuqiahuluobo/yanami-sub/main/docs/manual/media/task.mp4)
 
-[新建任务详细步骤](docs/manual/task.md) · [配置翻译](docs/manual/settings.md) · [视频已有字幕？直接下载或提取画面文字](docs/manual/tools.md)
+[▶ 观看新建任务演示 · 25 秒](https://raw.githubusercontent.com/tuzibuqiahuluobo/yanami-sub/main/docs/manual/media/task.mp4) · [新建任务详细步骤](docs/manual/task.md) · [配置翻译](docs/manual/settings.md) · [下载已有字幕](docs/manual/tools.md)
 
 ## 按页面学操作
 
-点击页面名阅读图文手册，展开「看演示」观看短循环。演示使用预览版和示例数据；频道订阅、旁轨自动对齐等功能仅在预览版提供。
+点击封面或 ▶ 打开 **1080p · 60 帧** 的无声演示，点击页面名查看图文步骤。如果浏览器下载了 MP4，直接在本地播放即可。
 
-### [批处理](docs/manual/batch.md) · 一次处理多个文件
+| 操作演示 | 跟着做 |
+| :--- | :--- |
+| [![一次处理多个文件](docs/manual/media/batch-cover.jpg)](https://raw.githubusercontent.com/tuzibuqiahuluobo/yanami-sub/main/docs/manual/media/batch.mp4) | **[批处理](docs/manual/batch.md) · [▶ 17 秒](https://raw.githubusercontent.com/tuzibuqiahuluobo/yanami-sub/main/docs/manual/media/batch.mp4)**<br>添加文件 → 核对队列和共享设置 → 开始批处理。 |
+| [![打开结果，继续翻译](docs/manual/media/history-cover.jpg)](https://raw.githubusercontent.com/tuzibuqiahuluobo/yanami-sub/main/docs/manual/media/history.mp4) | **[历史记录](docs/manual/history.md) · [▶ 11 秒](https://raw.githubusercontent.com/tuzibuqiahuluobo/yanami-sub/main/docs/manual/media/history.mp4)**<br>找到已完成的记录 → 打开结果。仅有原始字幕时，可继续纠错翻译。 |
+| [![为作品建立术语条目](docs/manual/media/knowledge-cover.jpg)](https://raw.githubusercontent.com/tuzibuqiahuluobo/yanami-sub/main/docs/manual/media/knowledge.mp4) | **[知识库](docs/manual/knowledge.md) · [▶ 14 秒](https://raw.githubusercontent.com/tuzibuqiahuluobo/yanami-sub/main/docs/manual/media/knowledge.mp4)**<br>条目 → 新建条目 → 填名称和简介 → 创建条目。 |
+| [![检查 Python、FFmpeg 和下载组件](docs/manual/media/resources-cover.jpg)](https://raw.githubusercontent.com/tuzibuqiahuluobo/yanami-sub/main/docs/manual/media/resources.mp4) | **[资源](docs/manual/resources.md) · [▶ 17 秒](https://raw.githubusercontent.com/tuzibuqiahuluobo/yanami-sub/main/docs/manual/media/resources.mp4)**<br>开始诊断 → 检查 Python 和 FFmpeg → 按需安装缺少的项目。 |
+| [![切换主题，调整界面动效](docs/manual/media/settings-cover.jpg)](https://raw.githubusercontent.com/tuzibuqiahuluobo/yanami-sub/main/docs/manual/media/settings.mp4) | **[设置](docs/manual/settings.md) · [▶ 14 秒](https://raw.githubusercontent.com/tuzibuqiahuluobo/yanami-sub/main/docs/manual/media/settings.mp4)**<br>外观与音效 → 选择主题 → 调整动画效果。 |
+| [![下载 YouTube 已有字幕](docs/manual/media/tools-cover.jpg)](https://raw.githubusercontent.com/tuzibuqiahuluobo/yanami-sub/main/docs/manual/media/tools.mp4) | **[工具](docs/manual/tools.md) · [▶ 20 秒](https://raw.githubusercontent.com/tuzibuqiahuluobo/yanami-sub/main/docs/manual/media/tools.mp4)**<br>字幕下载 → 粘贴视频链接 → 识别 → 选择轨道和格式 → 另存字幕。 |
+| [![描述问题并在本机打包日志](docs/manual/media/feedback-cover.jpg)](https://raw.githubusercontent.com/tuzibuqiahuluobo/yanami-sub/main/docs/manual/media/feedback.mp4) | **[反馈](docs/manual/feedback.md) · [▶ 20 秒](https://raw.githubusercontent.com/tuzibuqiahuluobo/yanami-sub/main/docs/manual/media/feedback.mp4)**<br>描述问题 → 选择材料 → 生成报告并打包日志。审阅后再决定是否公开提交。 |
 
-添加文件 → 核对队列和共享设置 → 开始批处理。
-
-<details>
-<summary>看演示：批处理</summary>
-
-![一次处理多个文件](docs/manual/media/batch.gif)
-
-</details>
-
-### [历史记录](docs/manual/history.md) · 打开结果，继续翻译
-
-找到已完成的记录 → 打开结果。仅有原始字幕时，可继续纠错翻译。
-
-<details>
-<summary>看演示：历史记录</summary>
-
-![打开结果，继续翻译](docs/manual/media/history.gif)
-
-</details>
-
-### [知识库](docs/manual/knowledge.md) · 为作品建立术语条目
-
-条目 → 新建条目 → 填名称和简介 → 创建条目。
-
-<details>
-<summary>看演示：知识库</summary>
-
-![为作品建立术语条目](docs/manual/media/knowledge.gif)
-
-</details>
-
-### [资源](docs/manual/resources.md) · 检查 Python、FFmpeg 和下载组件
-
-开始诊断 → 检查 Python 和 FFmpeg → 按需安装缺少的项目。
-
-<details>
-<summary>看演示：资源</summary>
-
-![检查 Python、FFmpeg 和下载组件](docs/manual/media/resources.gif)
-
-</details>
-
-### [设置](docs/manual/settings.md) · 切换主题，调整界面动效
-
-外观与音效 → 选择主题 → 调整动画效果。
-
-<details>
-<summary>看演示：设置</summary>
-
-![切换主题，调整界面动效](docs/manual/media/settings.gif)
-
-</details>
-
-### [工具](docs/manual/tools.md) · 下载 YouTube 已有字幕
-
-字幕下载 → 粘贴视频链接 → 识别 → 选择轨道和格式 → 另存字幕。
-
-<details>
-<summary>看演示：工具</summary>
-
-![下载 YouTube 已有字幕](docs/manual/media/tools.gif)
-
-</details>
-
-### [反馈](docs/manual/feedback.md) · 描述问题并在本机打包日志
-
-描述问题 → 选择材料 → 生成报告并打包日志。审阅后再决定是否公开提交。
-
-<details>
-<summary>看演示：反馈</summary>
-
-![描述问题并在本机打包日志](docs/manual/media/feedback.gif)
-
-</details>
+演示基于 0.3.5 RC1.6 的预览界面，使用示例文件和模拟数据。频道订阅、旁轨自动对齐等功能仅在预览版提供。
 
 [全部操作手册](docs/manual/README.md) · [常见安装问题](docs/manual/resources.md) · [知识库共享指南](docs/knowledge-sharing.zh-CN.md) · [旧版升级](docs/manual/settings.md)
 

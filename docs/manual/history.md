@@ -1,4 +1,4 @@
-[项目首页](../../README.md) · [手册目录](README.md) · [播放演示](media/history.gif)
+[项目首页](../../README.md) · [手册目录](README.md) · [▶ 高清演示 · 1080p60](https://raw.githubusercontent.com/tuzibuqiahuluobo/yanami-sub/main/docs/manual/media/history.mp4)
 
 # 历史记录：找回结果或继续翻译
 

@@ -1,4 +1,4 @@
-[项目首页](../../README.md) · [手册目录](README.md) · [播放演示](media/task.gif)
+[项目首页](../../README.md) · [手册目录](README.md) · [▶ 高清演示 · 1080p60](https://raw.githubusercontent.com/tuzibuqiahuluobo/yanami-sub/main/docs/manual/media/task.mp4)
 
 # 新建任务：从一段视频生成 SRT
 

@@ -1,4 +1,4 @@
-[项目首页](../../README.md) · [手册目录](README.md) · [播放演示](media/tools.gif)
+[项目首页](../../README.md) · [手册目录](README.md) · [▶ 高清演示 · 1080p60](https://raw.githubusercontent.com/tuzibuqiahuluobo/yanami-sub/main/docs/manual/media/tools.mp4)
 
 # 工具：下载已有字幕或提取画面文字
 

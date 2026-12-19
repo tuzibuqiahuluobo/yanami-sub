@@ -1,4 +1,4 @@
-[项目首页](../../README.md) · [手册目录](README.md) · [播放演示](media/resources.gif)
+[项目首页](../../README.md) · [手册目录](README.md) · [▶ 高清演示 · 1080p60](https://raw.githubusercontent.com/tuzibuqiahuluobo/yanami-sub/main/docs/manual/media/resources.mp4)
 
 # 资源：安装运行环境和排查下载失败
 
