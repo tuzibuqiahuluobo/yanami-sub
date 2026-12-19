@@ -1,5 +1,6 @@
 "use client";
 import { TaskPreflight } from "./TaskPreflight";
+import { CustomSelect } from "./CustomSelect";
 import { SideTrackField } from "./SideTrackField";
 
 import {
@@ -91,6 +92,8 @@ export function BatchQueue({
   const { showSuccess } = useToast();
   const [lowSpace, setLowSpace] = useState(false);
   const [items, setItems] = useState<BatchItemRequest[]>([]);
+  const [trackSource, setTrackSource] = useState("");
+  const trackItem = items.find(row => row.input === trackSource) ?? items[0];
   const invalidNames = items.some((item) => invalidOutputName(item.name));
   const [editingSource, setEditingSource] = useState<string | null>(null);
   const [urlDraft, setUrlDraft] = useState("");
@@ -477,7 +480,7 @@ export function BatchQueue({
                   <li key={item.input}>
                     <span className="batch-source-index">{index + 1}</span>
                     <span className="batch-source-name">
-                      <strong>{sourceLabel(item.input)}</strong>
+                      <strong>{sourceLabel(item.input)}{item.side_track && (language === "en" ? " · Track attached" : " · 已关联旁轨")}</strong>
                       <small>{item.input}</small>
                     </span>
                     <span className="batch-source-actions">
@@ -506,12 +509,6 @@ export function BatchQueue({
                       {/^https?:\/\//i.test(item.input) && item.download_video_source ? <LinkDownloadOptions
                         url={item.input} choice={item.link_format} locked={busy}
                         onSelect={(link_format) => changeItem(item.input, { link_format })} /> : null}
-                      <SideTrackField request={item} disabled={busy} onChange={(patch) => {
-                        if (patch.llm_preset_defaults === false && item.llm_preset_defaults) {
-                          onRequestChange({llm_preset_defaults:false});
-                          setItems(current => current.map(row => ({ ...row, llm_preset_defaults:false, ...(row.input === item.input ? patch : {}) })));
-                        } else changeItem(item.input, patch);
-                      }} />
                       {(item.stage === "translated-srt" || item.stage === "final-srt") ? (["llm_video", "refined_srt"] as const).map((field) => (
                         <div className="batch-row-file" key={field}>
                           <label className="field">
@@ -541,6 +538,25 @@ export function BatchQueue({
               apiKeys={apiKeys}
               disabled={busy}
               batchMode
+              batchSideTracks={trackItem ? (
+                <SideTrackField key={trackItem.input} request={trackItem} disabled={busy}
+                  initiallyOpen={trackSource === trackItem.input}
+                  target={locked => <div className="field">
+                    <span>{language === "en" ? "Target video · applies only to this item" : "目标视频 · 仅对所选视频生效"}</span>
+                    <CustomSelect ariaLabel={language === "en" ? "Target video" : "目标视频"}
+                      value={trackItem.input} disabled={locked} onChange={setTrackSource}
+                      options={items.map((row, i) => ({
+                        value: row.input,
+                        label: (i + 1) + ". " + sourceLabel(row.input) + (row.side_track ? (language === "en" ? " · Attached" : " · 已关联") : ""),
+                      }))} />
+                  </div>}
+                  onChange={(patch) => {
+                    if (patch.llm_preset_defaults === false && trackItem.llm_preset_defaults) {
+                      onRequestChange({llm_preset_defaults:false});
+                      setItems(current => current.map(row => ({ ...row, llm_preset_defaults:false, ...(row.input === trackItem.input ? patch : {}) })));
+                    } else changeItem(trackItem.input, patch);
+                  }} />
+              ) : <small className="field field-wide">{language === "en" ? "Add a video to import side tracks." : "导入旁轨：请先添加视频，再逐条关联字幕或弹幕。"}</small>}
               onOpenSettings={onOpenSettings}
               onChange={(changes) => {
                 const shared = sharedBatchSettings(changes);

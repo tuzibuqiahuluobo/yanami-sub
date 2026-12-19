@@ -8,7 +8,9 @@ import { FieldHelp } from "./FieldHelp";
 import { useLanguage } from "./LanguageProvider";
 import { SakugaText, SakugaButton } from "./SakugaControls";
 
-export function SideTrackField({ request, disabled, onChange }: {
+export function SideTrackField({ request, disabled, onChange, target, initiallyOpen = false }: {
+  target?: (locked: boolean) => React.ReactNode;
+  initiallyOpen?: boolean;
   request: Omit<TaskRequest, "input">;
   disabled?: boolean;
   onChange: (changes: Partial<TaskRequest>) => void;
@@ -16,10 +18,12 @@ export function SideTrackField({ request, disabled, onChange }: {
   const { language } = useLanguage();
   const zh = language === "zh";
   const [error, setError] = useState("");
+  const [expanded, setExpanded] = useState(initiallyOpen);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<SideResult>();
-  const [draft, setDraft] = useState({ media: "", chat: "", audio: "present", media_language: "zh",
-    chat_language: "zh", media_offset: "0", chat_offset: "0" });
+  const initialDraft = { media: "", chat: "", audio: "present", media_language: "zh",
+    chat_language: "zh", media_offset: "0", chat_offset: "0" };
+  const [draft, setDraft] = useState(initialDraft);
   const [dirty, setDirty] = useState(false);
   const mounted = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -61,8 +65,13 @@ export function SideTrackField({ request, disabled, onChange }: {
   const needsJudge = active?.heard && !request.diarize?.startsWith("judge-");
   return <div className="field field-wide">
     <FieldHelp label={zh ? "背景字幕与直播弹幕" : "Background subtitles & chat"} hint={zh ? "只在本机转换，保存在任务目录的 .side-tracks。翻译时相关内容会发送给模型。请使用已对齐的文件。" : "Converted locally in .side-tracks. Translation sends relevant content to your model. Supply synced files."} />
-    <details className="inline-note">
-      <summary>{zh ? "导入旁轨 · 字幕、弹幕或已有 JSON" : "Import subtitles, chat or packed JSON"}</summary>
+    <details className="side-import" open={expanded} onToggle={event => setExpanded(event.currentTarget.open)}>
+      <summary>{zh ? "导入旁轨 · 字幕、弹幕或已有 JSON" : "Import subtitles, chat or packed JSON"}
+        {request.side_track && <strong>{zh ? " · 已关联" : " · Attached"}</strong>}
+        {dirty && <strong>{zh ? " · 未应用" : " · Pending"}</strong>}
+      </summary>
+      {expanded && <div className="field">
+      {target?.(locked || dirty)}
       <div className="field">
         {(["media", "chat"] as const).map(key => {
           const name = key === "media" ? (zh ? "背景字幕" : "Media") : (zh ? "直播弹幕" : "Chat");
@@ -92,8 +101,7 @@ export function SideTrackField({ request, disabled, onChange }: {
           <SakugaButton compact variant="secondary" disabled={locked} onClick={() => void choose("json")}>{zh ? "使用已有 JSON" : "Use existing JSON"}</SakugaButton>
         </div>
       </div>
-    </details>
-    {dirty && <small role="status">{zh ? "更改尚未应用，请点击「生成并使用旁轨」。" : "Changes pending. Click Build & use."}</small>}
+    {dirty && <small role="status">{zh ? "更改尚未应用，请点击「生成并使用旁轨」。" : "Changes pending. Click Build & use."} <button type="button" className="button button-secondary button-compact" disabled={locked} onClick={() => { setDraft(initialDraft); setDirty(false); setError(""); }}>{zh ? "放弃草稿" : "Discard draft"}</button></small>}
     {error && <small role="alert">{error}</small>}
     {request.side_track && <>
       <div className="batch-row-file"><div className="field"><SakugaText label="JSON" value={request.side_track} disabled={locked}
@@ -109,5 +117,7 @@ export function SideTrackField({ request, disabled, onChange }: {
         onChange={(value) => onChange({ chat_condense: value as TaskRequest["chat_condense"] })}
         options={[{ value: "auto", label: zh ? "自动" : "Auto" }, { value: "literal", label: zh ? "字面匹配（本地）" : "Literal (local)" }, { value: "decisions", label: "Decisions" }, { value: "llm", label: "LLM" }]} />
     </>}
+      </div>}
+    </details>
   </div>;
 }

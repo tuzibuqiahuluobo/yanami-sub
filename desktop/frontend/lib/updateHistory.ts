@@ -17,6 +17,14 @@ export interface UpdateHistoryEntry {
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.5-rc.1.post4",
+    title: { zh: "0.3.5 RC1.4 · 旁轨入口与频道订阅修复", en: "0.3.5 RC1.4 · Side tracks and subscriptions" },
+    notes: {
+      zh: ["纠错翻译 → 补充信息下方展开导入旁轨，批处理按视频关联。", "修复工具页订阅与频道列表缺少桌面接口的问题。"],
+      en: ["Expand side tracks below extra information. Choose a video in batch mode.", "Restored desktop access to subscriptions and channel videos."],
+    },
+  },
+  {
     version: "0.3.5-rc.1.post3",
     title: { zh: "0.3.5 RC1.3 · 旁轨导入与空间预检", en: "0.3.5 RC1.3 · Side tracks & disk checks" },
     notes: {

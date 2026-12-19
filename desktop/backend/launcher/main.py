@@ -62,6 +62,8 @@ PUBLIC_BRIDGE_METHODS = (
     "select_subtitle_file",
     "prepare_side_track",
     "task_preflight",
+    "channel_videos",
+    "caption_subscriptions",
     "inspect_link_media",
     "save_link_subtitle",
     "core_tool",

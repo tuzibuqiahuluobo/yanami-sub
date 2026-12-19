@@ -29,6 +29,7 @@ interface TaskSettingsProps {
   apiKeys?: Record<ApiProvider, "configured" | "missing">;
   disabled?: boolean;
   batchMode?: boolean;
+  batchSideTracks?: React.ReactNode;
   onChange: (changes: Partial<Omit<TaskRequest, "input">>) => void;
   onOpenSettings?: (target: ApiProvider | "agents" | "routing") => void;
 }
@@ -70,6 +71,7 @@ export function TaskSettings({
   apiKeys,
   disabled,
   batchMode = false,
+  batchSideTracks,
   onChange: commitChanges,
   onOpenSettings,
 }: TaskSettingsProps) {
@@ -448,6 +450,7 @@ export function TaskSettings({
                 }
               />
             </label>
+            {batchMode ? batchSideTracks : <SideTrackField request={request} disabled={disabled} onChange={onChange} />}
             <div className="field">
               <span>{t.newTask.settings.knowledge}</span>
               <CustomSelect
@@ -967,7 +970,6 @@ export function TaskSettings({
                 />
               </div>
               {!batchMode ? <>
-              <SideTrackField request={request} disabled={disabled} onChange={onChange} />
               <label className="field">
                 <span>{t.newTask.settings.llmVideo}</span>
                 <SakugaText label={t.newTask.settings.llmVideo}
