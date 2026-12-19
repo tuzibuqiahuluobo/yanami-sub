@@ -17,6 +17,14 @@ export interface UpdateHistoryEntry {
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.5-rc.1.post6",
+    title: { zh: "0.3.5 RC1.6 · 悬浮启动窗口", en: "0.3.5 RC1.6 · Floating startup" },
+    notes: {
+      zh: ["Planet 启动窗口改为无边框圆角，支持拖动，悬停显示关闭按钮。", "主界面就绪后淡入图标和名称。按 Esc 可取消启动。"],
+      en: ["Drag the borderless Planet panel or hover to reveal Close.", "The logo fades in when ready. Press Esc to cancel."],
+    },
+  },
+  {
     version: "0.3.5-rc.1.post5",
     title: { zh: "0.3.5 RC1.5 · 画面自动对齐与 Planet 启动页", en: "0.3.5 RC1.5 · Visual sync and Planet startup" },
     notes: {

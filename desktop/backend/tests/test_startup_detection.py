@@ -260,7 +260,14 @@ def test_native_startup_window_renders_and_closes_without_a_webview(tmp_path):
                 bitmap.Save(str(tmp_path / "startup-window.png"), ImageFormat.Png)
                 assert form.ClientSize.Width == 460
                 assert form.Controls.Count == 1
-                assert form.Controls[0].AccessibleName or window._target > 0
+                from System.Drawing import Point
+                from System.Windows.Forms import FormBorderStyle
+                assert form.FormBorderStyle == getattr(FormBorderStyle, "None")
+                assert form.Width == form.ClientSize.Width
+                assert form.Height == form.ClientSize.Height
+                assert not form.Region.IsVisible(Point(0, 0))
+                assert form.Region.IsVisible(Point(230, 66))
+                assert form.Controls[0].Controls[0].AccessibleName == "取消启动 (Esc)"
             finally:
                 bitmap.Dispose()
 
@@ -271,6 +278,30 @@ def test_native_startup_window_renders_and_closes_without_a_webview(tmp_path):
         if window._thread is not None:
             assert window._thread.Join(3000), log
     assert not window.cancelled.is_set()
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Native WinForms startup")
+def test_startup_cancel_during_reveal_unblocks_finish():
+    log = []
+    window = StartupWindow(log.append)
+    window.start()
+    try:
+        from System import Action
+        form = window._form
+        assert form is not None, log
+
+        def cancel():
+            window._finish.set()
+            button = form.Controls[0].Controls[0]
+            button.Visible = True
+            button.PerformClick()
+
+        form.Invoke(Action(cancel))
+        assert window._shown_logo.wait(1)
+        assert window.cancelled.is_set()
+    finally:
+        window.close()
+        assert window._thread.Join(3000), log
 
 
 def test_task_precheck_hides_its_console_and_disables_interactive_input(monkeypatch):

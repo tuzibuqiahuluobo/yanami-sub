@@ -14,6 +14,87 @@ class StartupCancelled(Exception):
     pass
 
 
+def _shadow_window(form, radius):
+    """Static per-pixel alpha behind the form. No focus, input or taskbar entry."""
+    import ctypes as ct
+    from ctypes import wintypes as wt
+    from System.Drawing import Bitmap, Color, SolidBrush, Graphics
+    from System.Drawing.Drawing2D import GraphicsPath, SmoothingMode
+    from System.Drawing.Imaging import PixelFormat
+
+    user = ct.WinDLL("user32", use_last_error=True)
+    gdi = ct.WinDLL("gdi32", use_last_error=True)
+    user.CreateWindowExW.restype = wt.HWND
+    gdi.CreateCompatibleDC.restype = wt.HDC
+    gdi.SelectObject.restype = wt.HANDLE
+    # WS_EX_LAYERED | TRANSPARENT | TOOLWINDOW | NOACTIVATE, WS_POPUP.
+    hwnd = user.CreateWindowExW(0x080800A0, "STATIC", "", 0x80000000,
+                                0, 0, 0, 0, None, None, None, None)
+    if not hwnd:
+        raise ct.WinError(ct.get_last_error())
+    handle = wt.HWND(hwnd)
+    pad = 16
+    size = wt.SIZE(form.Width + 2*pad, form.Height + 2*pad)
+    try:
+        bitmap = Bitmap(size.cx, size.cy, PixelFormat.Format32bppPArgb)
+        graphics = Graphics.FromImage(bitmap)
+        try:
+            graphics.SmoothingMode = SmoothingMode.AntiAlias
+            for spread in range(pad, 0, -1):
+                path = GraphicsPath()
+                brush = SolidBrush(Color.FromArgb(1 + (pad-spread)//2, 0, 0, 0))
+                try:
+                    d = 2 * (radius + spread)
+                    left = pad-spread
+                    right, bottom = size.cx-left-d, size.cy-left-d
+                    for x,y,angle in ((left,left,180),(right,left,270),(right,bottom,0),(left,bottom,90)):
+                        path.AddArc(x, y, d, d, angle, 90)
+                    path.CloseFigure()
+                    graphics.FillPath(brush, path)
+                finally:
+                    path.Dispose()
+                    brush.Dispose()
+            image = wt.HANDLE(bitmap.GetHbitmap(Color.FromArgb(0,0,0,0)).ToInt64())
+        finally:
+            graphics.Dispose()
+            bitmap.Dispose()
+        dc = wt.HDC(gdi.CreateCompatibleDC(None))
+        previous = wt.HANDLE(gdi.SelectObject(dc, image))
+        try:
+            # AC_SRC_OVER, full opacity, per-pixel alpha.
+            blend = (ct.c_ubyte*4)(0, 0, 255, 1)
+            if not user.UpdateLayeredWindow(handle, None, None, ct.byref(size), dc,
+                                            ct.byref(wt.POINT()), 0, ct.byref(blend), 2):
+                raise ct.WinError(ct.get_last_error())
+        finally:
+            gdi.SelectObject(dc, previous)
+            gdi.DeleteDC(dc)
+            gdi.DeleteObject(image)
+
+        def follow(*_args):
+            if not form.Visible or form.WindowState.ToString() == "Minimized":
+                user.ShowWindow(handle, 0)
+                return
+            user.SetWindowPos(handle, wt.HWND(form.Handle.ToInt64()), form.Left-pad,
+                              form.Top-pad+4, 0, 0, 0x0051)  # show, no size/activation
+
+        form.LocationChanged += follow
+        form.VisibleChanged += follow
+        form.Activated += follow
+        follow()
+    except Exception:
+        user.DestroyWindow(handle)
+        raise
+
+    def dispose():
+        form.LocationChanged -= follow
+        form.VisibleChanged -= follow
+        form.Activated -= follow
+        user.DestroyWindow(handle)
+
+    return dispose
+
+
 class StartupWindow:
     def __init__(self, log: Callable[[str], None] = lambda _message: None):
         self.log = log
@@ -58,7 +139,7 @@ class StartupWindow:
             self.log(f"startup window unavailable: {type(error).__name__}: {error}")
 
     def _run(self) -> None:
-        form = timer = None
+        form = timer = shadow = None
         try:
             from pathlib import Path
             import math
@@ -66,10 +147,10 @@ class StartupWindow:
             import sys
             from System import Array, Byte
             from System.IO import MemoryStream
-            from System.Drawing import Bitmap, ColorTranslator, Font, FontStyle, Icon, Size, SolidBrush
+            from System.Drawing import Bitmap, Color, Point, Region, ColorTranslator, Font, FontStyle, Icon, Size, SolidBrush
             from System.Windows.Forms import (
                 Application, Form, FormBorderStyle, FormStartPosition, Timer,
-                FormWindowState, PictureBox, DockStyle, SystemInformation,
+                Button, FlatStyle, Keys, MouseButtons, Cursors, FormWindowState, PictureBox, DockStyle, SystemInformation,
             )
 
             Application.EnableVisualStyles()
@@ -77,8 +158,18 @@ class StartupWindow:
             self._form = form
             form.Text = "Yanami Sub · 准备启动"
             width, height = 460, 132
+            form.FormBorderStyle = getattr(FormBorderStyle, "None")
             form.ClientSize = Size(width, height)
-            form.FormBorderStyle = FormBorderStyle.FixedDialog
+            form.KeyPreview = True
+            from System.Drawing.Drawing2D import GraphicsPath
+            outline = GraphicsPath()
+            diameter = 38
+            for x,y,angle in ((0,0,180),(width-diameter,0,270),
+                              (width-diameter,height-diameter,0),(0,height-diameter,90)):
+                outline.AddArc(x, y, diameter, diameter, angle, 90)
+            outline.CloseFigure()
+            form.Region = Region(outline)
+            outline.Dispose()
             form.StartPosition = FormStartPosition.CenterScreen
             form.MaximizeBox = form.MinimizeBox = False
             color = ColorTranslator.FromHtml
@@ -86,6 +177,52 @@ class StartupWindow:
             panel = PictureBox()
             panel.Dock = DockStyle.Fill
             form.Controls.Add(panel)
+            cancel = Button()
+            cancel.Text = "×"
+            cancel.AccessibleName = "取消启动 (Esc)"
+            cancel.Font = Font("Segoe UI", 13)
+            cancel.FlatStyle = FlatStyle.Flat
+            cancel.FlatAppearance.BorderSize = 0
+            cancel.FlatAppearance.MouseOverBackColor = color("#3B425A")
+            cancel.ForeColor = color("#DEE5FF")
+            cancel.BackColor = color("#202433")
+            cancel.Cursor = Cursors.Hand
+            cancel.Size = Size(30, 30)
+            cancel.Location = Point(width-40, 8)
+            circle = GraphicsPath()
+            circle.AddEllipse(0, 0, 30, 30)
+            cancel.Region = Region(circle)
+            circle.Dispose()
+            cancel.Visible = False
+            panel.Controls.Add(cancel)
+            cancel.Click += lambda *_: form.Close()
+
+            def keyboard(_sender, event):
+                if event.KeyCode == Keys.Escape:
+                    event.Handled = True
+                    form.Close()
+                elif event.KeyCode == Keys.Tab:
+                    cancel.Visible = True
+                    cancel.Focus()
+                    event.Handled = True
+
+            def drag(_sender, event):
+                if event.Button == MouseButtons.Left:
+                    import ctypes
+                    user = ctypes.WinDLL("user32")
+                    user.ReleaseCapture()
+                    user.SendMessageW(ctypes.c_void_p(form.Handle.ToInt64()), 0xA1, 2, 0)
+
+            form.KeyDown += keyboard
+            panel.MouseDown += drag
+            panel.MouseEnter += lambda *_: setattr(cancel, "Visible", True)
+
+            def leave(*_):
+                if not panel.ClientRectangle.Contains(panel.PointToClient(form.MousePosition)):
+                    cancel.Visible = False
+
+            panel.MouseLeave += leave
+            cancel.MouseLeave += leave
             path = (Path(sys._MEIPASS) if getattr(sys,"frozen",False) else Path(__file__).resolve().parents[2]/"assets") / "yanami-sub.ico"
             import struct
             logo = logo_stream = None
@@ -121,22 +258,20 @@ class StartupWindow:
             progress = 0.
             last = time.monotonic()
             landed = None
+            reveal = 0.
 
             def paint(_sender, event):
                 g = event.Graphics
                 g.Clear(color("#0D0D0F"))
-                from System.Drawing.Drawing2D import GraphicsPath
-                outline = GraphicsPath()
-                for x,y,angle in [(5,5,180),(width-43,5,270),(width-43,height-43,0),(5,height-43,90)]:
-                    outline.AddArc(x,y,38,38,angle,90)
-                outline.CloseFigure()
-                g.SetClip(outline)
-                outline.Dispose()
                 if landed is not None:
                     g.FillRectangle(brushes[3],0,0,width,height)
                     if logo is not None:
                         g.DrawImage(logo, 111, 38, 56, 56)
                     g.DrawString("Yanami Sub", fonts[3], brushes[0], 178., 43.)
+                    if not reduced and reveal < 1:
+                        veil = SolidBrush(Color.FromArgb(int(255*(1-reveal)**2),19,20,28))
+                        g.FillRectangle(veil,0,0,width,height)
+                        veil.Dispose()
                     return
                 if reduced:
                     g.FillRectangle(brushes[3],0,0,width,height)
@@ -151,7 +286,7 @@ class StartupWindow:
             panel.Paint += paint
 
             def tick(_sender, _event):
-                nonlocal progress, last, landed
+                nonlocal progress, last, landed, reveal
                 now = time.monotonic()
                 if self._close.is_set():
                     form.Close()
@@ -168,7 +303,10 @@ class StartupWindow:
                     if landed is None:
                         landed = now
                         panel.Invalidate()
-                    elif now-landed >= (.18 if reduced else .48):
+                    if not reduced and reveal < 1:
+                        reveal = min(1., (now-landed)/.18)
+                        panel.Invalidate()
+                    if now-landed >= (.18 if reduced else .48):
                         self._shown_logo.set()
                 if self._activate.is_set():
                     self._activate.clear()
@@ -179,8 +317,17 @@ class StartupWindow:
             def closed(_sender, _event):
                 if not self._close.is_set():
                     self.cancelled.set()
+                self._shown_logo.set()
 
-            form.Shown += lambda _sender, _event: self._ready.set()
+            def shown(*_args):
+                nonlocal shadow
+                try:
+                    shadow = _shadow_window(form, diameter//2)
+                except Exception as error:
+                    self.log(f"startup shadow unavailable: {error}")
+                self._ready.set()
+
+            form.Shown += shown
             form.FormClosed += closed
             timer = Timer()
             timer.Interval = 15
@@ -194,6 +341,8 @@ class StartupWindow:
             self.log(f"startup window failed: {type(error).__name__}: {error}")
         finally:
             self._ready.set()
+            if shadow is not None:
+                shadow()
             if timer is not None:
                 timer.Dispose()
             if form is not None:
