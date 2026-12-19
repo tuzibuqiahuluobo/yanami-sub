@@ -69,9 +69,23 @@ def llm_call_options(request: Any, *, route: Any = None, knowledge: str | None =
     return options
 
 
+def validate_side_track(request: Any) -> None:
+    if not request.side_track or request.stage not in {"translated-srt", "final-srt"}:
+        return
+    from finesub.llm.side_tracks import tracks
+    if not tracks.usable(profile_for_request(request)):
+        raise ValueError("旁轨仅支持高质量翻译 / Side tracks require Quality translation")
+    try:
+        content = tracks.load(request.side_track)
+    except tracks.SideTrackError as exc:
+        raise ValueError(f"请选择 FineSub 旁轨 JSON / Expected FineSub side-track JSON: {exc}") from exc
+    if content.media_heard and request.diarize not in {"judge-text", "judge-audio"}:
+        raise ValueError("旁轨包含节目声，请开启文字或音频裁判 / Audible media requires a speaker judge")
+
+
 def speech_call_options(request: Any) -> dict[str, Any]:
     keys = ("diarize", "diarize_backend", "diarize_max_speakers", "speaker_tracks",
-            "asr", "asr_aligner", "asr_repair", "squeeze_repair", "gap_fill", "row_fill")
+            "asr", "song_rescue", "asr_aligner", "asr_repair", "squeeze_repair", "gap_fill", "row_fill")
     if unified_llm_contract():
         options = {key: getattr(request, key) for key in keys}
         aligner = options["asr_aligner"]

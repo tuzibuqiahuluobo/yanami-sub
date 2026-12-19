@@ -1,4 +1,5 @@
 "use client";
+import { SideTrackField } from "./SideTrackField";
 import { presetLabel } from "../lib/routingLabels";
 
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
@@ -247,15 +248,16 @@ export function TaskSettings({
               hint={language === "en" ? "Joint transcription skips Whisper and separation; timestamps and speaker labels come from the selected engine." : "一体转写不运行 Whisper 和人声分离，时间轴与说话人标签由所选引擎提供。"} />
             <CustomSelect ariaLabel={language === "en" ? "Transcription engine" : "语音识别引擎"}
               value={request.asr ?? "local"} disabled={disabled} onChange={(value) => onChange({
-                asr: value as TaskRequest["asr"], asr_rows: value === "moss-diarization-aligner" ? "mai2" : null, moss_pro_paid: false,
+                asr: value as TaskRequest["asr"], asr_rows: value === "moss-diarization-aligner" ? "mai2" : null, moss_pro_paid: false, gemini_transcribe_paid: false,
               })}
               options={[
                 { value: "local", label: language === "en" ? "Local Whisper (default)" : "本地 Whisper（默认，不上传）" },
                 { value: "moss-local", label: language === "en" ? "Local MOSS · NVIDIA 8 GB+ GPU" : "本地 MOSS（NVIDIA RTX 30+，显存至少 8 GB）" },
                 { value: "moss-diarization-aligner", label: language === "en" ? "Cloud transcript + local MOSS speakers" : "混合转写：云端出字幕，本地 MOSS 分说话人" },
-                { value: "gemini-35t", label: "Gemini 3.5 Transcribe · Cloud" },
+                { value: "gemini-transcribe", label: "Gemini Transcribe 1 · Cloud" },
                 { value: "moss-pro", label: "MOSS Pro · Cloud" },
-                { value: "mai2", label: "MAI-Transcribe-2 · Cloud" },
+                { value: "qwen-asr", label: "Qwen-Audio 3.1 · Cloud" },
+                { value: "mai2", label: "MAI-Transcribe-2.5 · Cloud" },
                 { value: "scribe", label: "ElevenLabs Scribe · Cloud" },
               ]} />
             {request.asr === "moss-local" ? <small className="field-help" role="note">{language === "en" ? "Local MOSS downloads additional weights on first use and requires a supported NVIDIA GPU." : "本地 MOSS 首次需下载模型，仅支持符合条件的 NVIDIA 显卡。"}</small> : null}
@@ -263,16 +265,17 @@ export function TaskSettings({
               <span>{language === "en" ? "Cloud subtitle source" : "云端字幕来源"}</span>
               <CustomSelect ariaLabel={language === "en" ? "Cloud subtitle source" : "云端字幕来源"}
                 value={request.asr_rows ?? ""} disabled={disabled}
-                onChange={(value) => onChange({ asr_rows: value as TaskRequest["asr_rows"] })}
+                onChange={(value) => onChange({ gemini_transcribe_paid: false, asr_rows: value as TaskRequest["asr_rows"] })}
                 options={[
-                  { value: "mai2", label: "MAI-Transcribe-2" },
+                  { value: "mai2", label: "MAI-Transcribe-2.5" },
                   { value: "scribe", label: "ElevenLabs Scribe" },
-                  { value: "gemini-35t", label: "Gemini 3.5 Transcribe" },
+                  { value: "gemini-transcribe", label: "Gemini Transcribe 1" },
                 ]} />
               <small className="field-help">{language === "en" ? "The provider supplies text and timing. Local MOSS labels the speakers and needs an NVIDIA RTX 30+ GPU with at least 8 GB of VRAM." : "云端服务生成文字和时间轴，本地 MOSS 判断每行是谁说的；需要 NVIDIA RTX 30 系列或更新显卡和至少 8 GB 显存。"}</small>
             </div> : null}
             {request.asr && !["local", "moss-local"].includes(request.asr) ? <div className="inline-note" role="note">
               <p>{language === "en" ? "Starting uploads this task’s audio to the selected provider. Quota and charges follow your account. Configure credentials in Settings first." : "开始后会将本次音频上传到对应服务商，额度和费用取决于你的账号。请先在设置中配置凭据。"}</p>
+              {(request.asr === "gemini-transcribe" || request.asr_rows === "gemini-transcribe") ? <SakugaCheck className="checkbox-row" checked={!!request.gemini_transcribe_paid} disabled={disabled} onChecked={(gemini_transcribe_paid) => onChange({ gemini_transcribe_paid })}>{language === "en" ? "Allow paid Gemini transcription when free quota runs out or no free key is set (this run only)" : "免费额度用完或未配置免费密钥时，允许使用 Gemini 付费转写（仅本次）"}</SakugaCheck> : null}
               {request.asr === "moss-pro" ? <SakugaCheck className="checkbox-row" checked={request.moss_pro_paid ?? false} disabled={disabled} onChecked={(moss_pro_paid) => onChange({ moss_pro_paid })}>{language === "en" ? "Allow MOSS Pro prepaid balance after free quota (this task only)" : "免费额度用完后允许使用 MOSS Pro 预付余额（仅本次，不记忆）"}</SakugaCheck> : null}
               <button type="button" className="button button-secondary button-compact" onClick={() => onOpenSettings?.("routing")}>{language === "en" ? "Configure cloud credentials" : "配置云端凭据"}</button>
             </div> : null}
@@ -283,6 +286,11 @@ export function TaskSettings({
               <div className="field"><span>{language === "en" ? "Cloud transcription repair" : "云端转写补漏"}</span>
                 <CustomSelect value={request.asr_repair ?? "on"} disabled={disabled} onChange={(value) => onChange({ asr_repair: value as TaskRequest["asr_repair"] })}
                   options={[{ value: "on", label: language === "en" ? "On (recommended)" : "开启（推荐）" }, { value: "off", label: language === "en" ? "Off" : "关闭" }, { value: "quota", label: language === "en" ? "Allow additional Gemini daily requests" : "允许额外消耗 Gemini 每日请求额度" }]} /></div>
+              {request.asr && request.asr !== "local" && <div className="field">
+                <span>{language === "en" ? "Recover missing songs (may cost extra)" : "补回漏识别的歌曲（可能额外计费）"}</span>
+                <CustomSelect value={request.song_rescue ?? "auto"} disabled={disabled} onChange={(value) => onChange({ song_rescue: value as TaskRequest["song_rescue"] })}
+                  options={[{ value: "auto", label: language === "en" ? "Auto" : "自动" }, { value: "on", label: language === "en" ? "On" : "开启" }, { value: "off", label: language === "en" ? "Off" : "关闭" }]} />
+              </div>}
               {(["squeeze_repair", "gap_fill", "row_fill"] as const).map((key) => <div className="field" key={key}>
                 <span>{({ squeeze_repair: language === "en" ? "Repair collapsed cues" : "修复一闪而过的字幕", gap_fill: language === "en" ? "Fill missing speech gaps" : "补回漏识别的空档", row_fill: language === "en" ? "Recover missing words (optional)" : "补回行内漏字（可选）" })[key]}</span>
                 <CustomSelect value={request[key] ?? (key === "row_fill" ? "off" : "auto")} disabled={disabled} onChange={(value) => onChange({ [key]: value })}
@@ -959,6 +967,7 @@ export function TaskSettings({
                 />
               </div>
               {!batchMode ? <>
+              <SideTrackField request={request} disabled={disabled} onChange={onChange} />
               <label className="field">
                 <span>{t.newTask.settings.llmVideo}</span>
                 <SakugaText label={t.newTask.settings.llmVideo}

@@ -262,18 +262,22 @@ export interface TaskRequest {
   lang_redecode: "auto" | "on" | "off";
   asr_decode_batch: number | "auto";
   asr_context: "off" | "terms" | "full";
-  asr?: "local" | "mai2" | "moss-pro" | "gemini-35t" | "moss-local" | "scribe" | "moss-diarization-aligner";
-  asr_rows?: "mai2" | "scribe" | "gemini-35t" | null;
+  asr?: "local" | "qwen-asr" | "mai2" | "moss-pro" | "gemini-transcribe" | "moss-local" | "scribe" | "moss-diarization-aligner";
+  asr_rows?: "mai2" | "scribe" | "gemini-transcribe" | null;
   asr_aligner?: "auto" | "on" | "off" | boolean;
   asr_repair?: "on" | "off" | "quota";
   squeeze_repair?: "auto" | "on" | "off";
   gap_fill?: "auto" | "on" | "off";
   row_fill?: "on" | "off";
+  song_rescue?: "auto" | "on" | "off";
+  side_track?: string | null;
+  chat_condense?: "auto" | "decisions" | "llm" | "literal";
+  gemini_transcribe_paid?: boolean;
   moss_pro_paid?: boolean;
   word: boolean;
   asr_stabilize_profile: -1 | 0 | 1 | 2;
   diarize?: "off" | "acoustics" | "judge-text" | "judge-audio";
-  diarize_backend?: "nemotron3" | "diarizen" | "sortformer" | null;
+  diarize_backend?: "nemotron3" | null;
   diarize_max_speakers?: number | null;
   speaker_tracks?: "off" | "srt" | "ass" | "both";
   /** One-run override of the shared subtitle-length knob; null follows it. */
@@ -486,6 +490,7 @@ export type KnowledgeMaintenanceCommand =
   | "revert"
   | "restore"
   | "refresh"
+  | "report"
   | "phase-b"
   | "candidates"
   | "verify"

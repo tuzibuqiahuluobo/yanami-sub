@@ -8,6 +8,8 @@
 
 0.3.4 基于 [FineSub v0.7.3](https://github.com/caca2331/finesub/releases/tag/v0.7.3)，正式加入 FlowOCR 画面字幕提取、Agent CLI 一键安装和可关闭的界面动效，并修复知识库搜索与恢复区的排版。
 
+预览版 [0.3.5 RC1.2](docs/release-notes-v0.3.5-rc.1.post2.md) 同步 FineSub 0.8.0。NVIDIA 驱动需 580+，更新后需重建运行环境。新建任务和批处理均支持 Qwen、Gemini Transcribe 1、歌曲补识别和高质量翻译旁轨。桌面转写任务关闭上游匿名统计。
+
 ## 安装与开始
 
 1. 从 [Releases](https://github.com/tuzibuqiahuluobo/yanami-sub/releases) 下载对应版本的安装器。
@@ -16,7 +18,7 @@
 4. 在“新建任务”选择本地音视频或粘贴链接，确认识别引擎、输出阶段与模型来源后开始。
 5. 只需原始字幕时无需 LLM 凭据；需要纠错翻译时配置 API 密钥，或安装、登录对应 Agent CLI。
 
-**[预览版 0.3.5 RC1.1](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.5-rc.1.post1) · 频道字幕**：在「工具 → 字幕下载」输入 YouTube @账号或频道链接，或在「米家三姐妹」选择原神、星铁、绝区零日服官号。点封面或标题下载单条字幕，勾选视频可按语言批量保存 SRT。默认仅人工字幕，可开启自动字幕。
+**[预览版 0.3.5 RC1.2](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.5-rc.1.post2) · 频道字幕**：在「工具 → 字幕下载」输入 YouTube @账号或频道链接，或在「米家三姐妹」选择原神、星铁、绝区零日服官号。点封面或标题下载单条字幕，勾选视频可按语言批量保存 SRT。默认仅人工字幕，可开启自动字幕。
 
 - **我的订阅**：在频道旁点「订阅」。软件运行时约每 15 分钟检查新视频，往期按视频年龄分批复查；退出软件后不检查。首次读取历史字幕只建立记录。开启「特别关注」后约每 30 分钟复查该视频，优先检查常用语言的人工字幕修订。实际时间受网络、任务数量和限速影响。
 - **手动检查**：可查最新、查已知缺失、重试失败或完整扫描；完整扫描可能耗时较长，支持暂停和继续。首次扫描前就有的字幕无法区分是否刚刚补上。
@@ -32,10 +34,11 @@ URL 下载还需要 yt-dlp。首次准备运行环境、模型、URL 下载和�
 | --- | --- | --- |
 | Whisper（默认） | 本地分离、识别、稳定化 | 不把音频交给云端识别服务；GPU 推荐，部分计算可回退 CPU |
 | 本地 MOSS | 本地一体转写与说话人标注 | NVIDIA RTX 30 系列或更新，至少 8 GB 显存；首用额外下载约 1.7 GB 模型并编译内核 |
-| 混合转写 | MAI2、Scribe 或 Gemini 3.5 Transcribe 生成文字与时间轴，本地 MOSS 标记说话人 | 同时需要所选云端凭据和可运行本地 MOSS 的 NVIDIA 显卡 |
-| Gemini 3.5 Transcribe | 云端一体转写 | 使用 Gemini 免费 key，消耗服务方额度 |
+| 混合转写 | MAI2、Scribe 或 Gemini Transcribe 1 生成文字与时间轴，本地 MOSS 标记说话人 | 同时需要所选云端凭据和可运行本地 MOSS 的 NVIDIA 显卡 |
+| Gemini Transcribe 1 | 云端一体转写 | 默认免费，仅本次可选付费回退 |
+| Qwen-Audio 3.1 | 云端一体转写 | 百炼北京地域 QWEN_ASR，可能计费 |
 | MOSS Pro | 云端一体转写 | 配置 MOSS_PRO；超免费额度使用余额须在本次任务中明确开启，默认关闭 |
-| MAI-Transcribe-2 | 云端一体转写 | 支持 Vercel AI Gateway、OpenRouter 或 Azure，额度随账号 |
+| MAI-Transcribe-2.5 | 云端一体转写 | 支持 Vercel AI Gateway、OpenRouter 或 Azure，额度随账号 |
 | ElevenLabs Scribe | 云端一体转写 | 在设置中填写 ElevenLabs 凭据，额度随账号 |
 
 **选择云端引擎并开始任务，会将音频上传给对应服务商。** 额度、价格和模型可用性以账号为准，不保证永久免费。云端原始回答缓存用于续跑，请勿随意删除。切换引擎不会覆盖已有识别产物；要重新识别请新建任务。
@@ -116,7 +119,7 @@ Windows 10 / 11，64 位。Whisper 建议至少 8 GB 内存；支持的 NVIDIA G
 
 - [桌面端维护与发布](desktop/README_DEV.md) · [GitHub Actions 构建](desktop/docs/cloud-build.md)
 - [核心兼容矩阵](docs/core-compatibility.md) · [来源与第三方许可](NOTICE.md)
-- 核心固定提交：[889cb7e](https://github.com/caca2331/finesub/tree/889cb7e1908680f2ecab58af7306935159aa581e)，由 [core-source.json](desktop/resources/core-source.json) 管理。
+- 核心固定提交：[3ffc8ea](https://github.com/caca2331/finesub/tree/3ffc8ea07e4ba27599c2c3f32108570a2ce716da)，由 [core-source.json](desktop/resources/core-source.json) 管理。
 - 桌面迁移锚点：[FineSub 0.5.0pre/desktop](https://github.com/caca2331/finesub/tree/0.5.0pre/desktop)。
 
 维护者：[tuzibuqiahuluobo](https://github.com/tuzibuqiahuluobo)。FineSub 原作者 / 上游维护者：[caca2331](https://github.com/caca2331)。桌面署名贡献者：caca2331、tuzibuqiahuluobo、回不去的星光。

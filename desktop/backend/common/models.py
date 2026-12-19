@@ -191,8 +191,14 @@ class LocalAgentStatus(DesktopModel):
     detected_path: str = ""
 
 
-AsrBackend = Literal["local", "mai2", "moss-pro", "gemini-35t", "moss-local", "scribe", "moss-diarization-aligner"]
-AsrRowsBackend = Literal["mai2", "scribe", "gemini-35t"]
+def _upgrade_asr(value):
+    return "gemini-transcribe" if value == "gemini-35t" else value
+
+
+SpeakerBackend = Annotated[Literal["nemotron3"] | None,
+                           BeforeValidator(lambda v: None if v in ("diarizen", "sortformer") else v)]
+AsrBackend = Literal["local", "qwen-asr", "mai2", "moss-pro", "gemini-transcribe", "moss-local", "scribe", "moss-diarization-aligner"]
+AsrRowsBackend = Literal["mai2", "scribe", "gemini-transcribe"]
 
 
 class TaskDefaults(BaseModel):
@@ -210,13 +216,14 @@ class TaskDefaults(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     model_name: str | None = None
-    asr: AsrBackend | None = None
-    asr_rows: AsrRowsBackend | None = None
+    asr: Annotated[AsrBackend, BeforeValidator(_upgrade_asr)] | None = None
+    asr_rows: Annotated[AsrRowsBackend, BeforeValidator(_upgrade_asr)] | None = None
     asr_aligner: Literal["auto", "on", "off"] | bool | None = None
     asr_repair: Literal["on", "off", "quota"] | None = None
     squeeze_repair: Literal["auto", "on", "off"] | None = None
     gap_fill: Literal["auto", "on", "off"] | None = None
     row_fill: Literal["on", "off"] | None = None
+    song_rescue: Literal["auto", "on", "off"] | None = None
     moss_pro_paid: bool | None = None
     device: Literal["cuda", "cpu"] | None = None
     gpu_index: int | None = None
@@ -246,7 +253,7 @@ class TaskDefaults(BaseModel):
     llm_preset: str | None = Field(default=None, max_length=200)
     llm_preset_defaults: bool | None = None
     diarize: Literal["off", "acoustics", "judge-text", "judge-audio"] | None = None
-    diarize_backend: Literal["nemotron3", "diarizen", "sortformer"] | None = None
+    diarize_backend: SpeakerBackend = None
     diarize_max_speakers: int | None = Field(default=None, ge=1)
     speaker_tracks: Literal["off", "srt", "ass", "both"] | None = None
     llm_fast: Literal["auto", "on", "off"] | None = None
@@ -395,18 +402,22 @@ class TaskRequest(DesktopModel):
     lang_redecode: Literal["auto", "on", "off"] = "auto"
     asr_decode_batch: AsrDecodeBatch = "auto"
     asr_context: Literal["off", "terms", "full"] = "terms"
-    asr: AsrBackend = "local"
-    asr_rows: AsrRowsBackend | None = None
+    asr: Annotated[AsrBackend, BeforeValidator(_upgrade_asr)] = "local"
+    asr_rows: Annotated[AsrRowsBackend, BeforeValidator(_upgrade_asr)] | None = None
     asr_aligner: Literal["auto", "on", "off"] | bool = "auto"
     asr_repair: Literal["on", "off", "quota"] = "on"
     squeeze_repair: Literal["auto", "on", "off"] = "auto"
     gap_fill: Literal["auto", "on", "off"] = "auto"
     row_fill: Literal["on", "off"] = "off"
+    song_rescue: Literal["auto", "on", "off"] = "auto"
+    gemini_transcribe_paid: bool = False
+    side_track: str | None = None
+    chat_condense: Literal["auto", "decisions", "llm", "literal"] = "auto"
     moss_pro_paid: bool = False
     word: bool = False
     asr_stabilize_profile: Literal[-1, 0, 1, 2] = 0
     diarize: Literal["off", "acoustics", "judge-text", "judge-audio"] = "off"
-    diarize_backend: Literal["nemotron3", "diarizen", "sortformer"] | None = None
+    diarize_backend: SpeakerBackend = None
     diarize_max_speakers: int | None = Field(default=None, ge=1)
     speaker_tracks: Literal["off", "srt", "ass", "both"] = "off"
     # None = follow config.toml, then the calibrated default. Set per task only
@@ -506,7 +517,7 @@ class TaskRequest(DesktopModel):
             return normalized or None
         return value
 
-    @field_validator("llm_video", "style", "refined_srt", mode="before")
+    @field_validator("side_track", "llm_video", "style", "refined_srt", mode="before")
     @classmethod
     def normalize_optional_text(cls, value: object) -> object:
         if isinstance(value, str):
@@ -570,6 +581,7 @@ class KnowledgeCommandRequest(DesktopModel):
         "revert",
         "restore",
         "refresh",
+        "report",
         "phase-b",
         "candidates",
         "verify",
@@ -710,6 +722,8 @@ class BatchRequest(DesktopModel):
         model_sources: set[str] = set()
         agent_tiers: set[str] = set()
         presets: set[tuple[str, bool]] = set()
+        if len({item.gemini_transcribe_paid for item in self.items}) > 1:
+            raise ValueError("批次内 Gemini 付费转写设置必须一致 / Use one Gemini payment policy per batch")
         moss_payment = {item.moss_pro_paid for item in self.items}
         if len(moss_payment) > 1:
             raise ValueError("同一批次须使用相同的 MOSS 付费许可 / Use the same MOSS payment choice in a batch")

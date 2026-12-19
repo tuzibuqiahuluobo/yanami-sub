@@ -106,7 +106,7 @@ export type AppAction =
  * remembered too, but by processingDevice, which writes the fields it becomes.
  */
 export const REMEMBERED_TASK_FIELDS = [
-  "asr", "asr_rows", "asr_aligner", "asr_repair", "squeeze_repair", "gap_fill", "row_fill",
+  "asr", "song_rescue", "asr_rows", "asr_aligner", "asr_repair", "squeeze_repair", "gap_fill", "row_fill",
   "stage",
   "model_name",
   "language",
@@ -198,6 +198,8 @@ const defaultRequest: Omit<TaskRequest, "input"> = {
   asr: "local",
   asr_aligner: "auto",
   asr_repair: "on",
+  song_rescue: "auto",
+  gemini_transcribe_paid: false,
   moss_pro_paid: false,
   word: false,
   asr_stabilize_profile: 0,

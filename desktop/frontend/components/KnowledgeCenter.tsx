@@ -628,6 +628,7 @@ export function KnowledgeCenter({ tasks, routing }: KnowledgeCenterProps) {
             <div className="section-heading"><div><h2>{t.knowledge.maintenance.healthTitle}</h2><p>{t.knowledge.maintenance.healthHint}</p></div></div>
             <div className="knowledge-command-row">
               <button type="button" className="button button-secondary" disabled={busy} onClick={() => void runMaintenance("refresh")}><RefreshCw size={15} />{t.knowledge.maintenance.rebuild}</button>
+              <button type="button" className="button button-secondary" disabled={busy} onClick={() => void runMaintenance("report")}>{language === "zh" ? "命中与风格报告（只读）" : "Usage & style report (read-only)"}</button>
               <button type="button" className="button button-secondary" disabled={busy} onClick={() => void runMaintenance("phase-b")}>{t.knowledge.maintenance.phasePreview}</button>
               <button type="button" className="button button-secondary" disabled={busy} onClick={() => confirmAction(t.knowledge.maintenance.phaseConfirm, () => void runMaintenance("phase-b", ["--execute"]))}>{t.knowledge.maintenance.phaseApply}</button>
             </div>

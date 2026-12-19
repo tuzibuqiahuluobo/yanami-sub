@@ -79,7 +79,9 @@ def test_url_identity_and_core_output_claim_rollback(tmp_path):
                 pytest.fail("must not reopen an owned claim")
 
 
-def test_worker_admits_both_case_sensitive_urls_with_the_real_core_builder(tmp_path):
+def test_worker_admits_both_case_sensitive_urls_with_the_real_core_builder(monkeypatch, tmp_path):
+    # No torch in the launcher test environment; only exercise URL handoff.
+    monkeypatch.setattr("finesub.speech.recognition.asr_backend.resolve_backend", lambda *a, **kw: "ct2")
     from finesub.scheduler import ItemResult
 
     urls = ["https://example.test/watch?v=AbC", "https://example.test/watch?v=abc"]

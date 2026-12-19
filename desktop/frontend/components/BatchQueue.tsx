@@ -1,4 +1,5 @@
 "use client";
+import { SideTrackField } from "./SideTrackField";
 
 import {
   ArrowDown,
@@ -161,6 +162,7 @@ export function BatchQueue({
         output: null,
         name: "",
         llm_video: null,
+        side_track: null,
         refined_srt: null,
         link_format: null,
         group: "",
@@ -502,6 +504,7 @@ export function BatchQueue({
                       {/^https?:\/\//i.test(item.input) && item.download_video_source ? <LinkDownloadOptions
                         url={item.input} choice={item.link_format} locked={busy}
                         onSelect={(link_format) => changeItem(item.input, { link_format })} /> : null}
+                      <SideTrackField request={item} disabled={busy} onChange={(patch) => changeItem(item.input, patch)} />
                       {(item.stage === "translated-srt" || item.stage === "final-srt") ? (["llm_video", "refined_srt"] as const).map((field) => (
                         <div className="batch-row-file" key={field}>
                           <label className="field">

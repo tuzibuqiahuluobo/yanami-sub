@@ -12,7 +12,7 @@ from desktop.backend.worker.main import WorkerReporter
 from desktop.backend.worker.main import speech_model_provenance
 
 
-@pytest.mark.parametrize("backend", ["local", "moss-local", "moss-pro", "mai2", "gemini-35t"])
+@pytest.mark.parametrize("backend", ["local", "qwen-asr", "moss-local", "moss-pro", "mai2", "gemini-transcribe"])
 def test_joint_asr_options_reach_single_and_batch_without_desktop_payment_flag(backend):
     row = BatchItemRequest(input="a.wav", asr=backend, asr_repair="quota", asr_aligner=True)
     batch = _item_options(row, {"download": 2, "asr": 1, "llm": 2}, task_id="t")
@@ -27,7 +27,7 @@ def test_batch_cannot_mix_payment_consent():
 
 
 @pytest.mark.parametrize("provider,key", [
-    ("mai2", "FINESUB_KEY_VERCEL_STT"), ("scribe", "ELEVENLABS"), ("gemini-35t", "GEMINI_FREE"),
+    ("mai2", "FINESUB_KEY_VERCEL_STT"), ("scribe", "ELEVENLABS"), ("gemini-transcribe", "GEMINI_FREE"),
 ])
 def test_hybrid_asr_forwards_cloud_rows_and_checks_the_selected_provider(tmp_path, monkeypatch, provider, key):
     from inspect import signature

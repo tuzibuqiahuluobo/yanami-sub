@@ -59,6 +59,7 @@ _MANAGED_MANIFEST_FIELDS = {
 }
 _DESKTOP_ROW_FIELDS = {
     "cleanup_intermediate",
+    "gemini_transcribe_paid",
     "moss_pro_paid",
     "gpu_index",
     "gpu_name",
@@ -370,7 +371,7 @@ class BatchManager:
             data = item.model_dump(exclude={"group", "priority"})
             return TaskRequest.model_validate({
                 **data, "stage": "translated-srt" if item.stage == "translated-srt" else "final-srt",
-                "output": str(output), "resume": True, "moss_pro_paid": False,
+                "output": str(output), "resume": True, "gemini_transcribe_paid": False, "moss_pro_paid": False,
             })
 
     def import_manifest(self, path: str | Path) -> tuple[BatchRequest, list[str]]:
@@ -399,6 +400,7 @@ class BatchManager:
                 if field in desktop:
                     normalized[field] = desktop[field]
             try:
+                normalized.update(moss_pro_paid=False, gemini_transcribe_paid=False)
                 items.append(BatchItemRequest.model_validate(normalized))
             except ValueError as error:
                 raise ValueError(f"批次清单第 {index} 行无效：{error}") from error
@@ -438,6 +440,8 @@ class BatchManager:
                 row.pop("llm_planning_media", None)
             row.pop("output", None)
             desktop = {field: row.pop(field) for field in _DESKTOP_ROW_FIELDS if field in row}
+            desktop.pop("moss_pro_paid", None)
+            desktop.pop("gemini_transcribe_paid", None)
             if index == 0:
                 desktop["batch"] = batch_options
             normalized = {
@@ -537,6 +541,7 @@ class BatchManager:
         context = self._worker_context
         environment = os.environ.copy()
         environment.update(context.environment)
+        environment["FINESUB_NO_TELEMETRY"] = "1"
         apply_network_route(environment, network_routes()[0])
         pinned, _notice = device_environment(request.items[0], self.available_gpus)
         environment.update(pinned)

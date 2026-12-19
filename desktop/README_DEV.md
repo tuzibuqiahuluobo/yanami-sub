@@ -136,7 +136,7 @@ Python extras 位于根目录 `pyproject.toml`：
 Windows 自带的 `Microsoft YaHei UI`、`Segoe UI`、`Cascadia Mono` 和
 `Consolas`，不携带 Web Font。
 
-最终用户的 Windows/Python 3.12/CUDA 12.8 AI 环境锁在：
+最终用户的 Windows/Python 3.12/CUDA 13.0 AI 环境锁在：
 
 ```text
 src/finesub_bootstrap/pylock.win-py312.toml
@@ -156,7 +156,7 @@ uv pip compile pyproject.toml `
   --extra desktop-worker `
   --python-platform x86_64-pc-windows-msvc `
   --python-version 3.12 `
-  --torch-backend cu128 `
+  --torch-backend cu130 `
   --format pylock.toml `
   --output-file src/finesub_bootstrap/pylock.win-py312.toml
 ```

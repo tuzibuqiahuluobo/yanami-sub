@@ -14,13 +14,14 @@ def batch_source_key(source: str) -> str:
 def new_item_values(source: str) -> dict:
     return {
         "input": source.strip(), "output": None, "name": "", "group": "", "priority": 0,
-        "llm_video": None, "refined_srt": None, "link_format": None,
+        "llm_video": None, "side_track": None, "refined_srt": None, "link_format": None,
     }
 
 
 def validate_item_materials(items) -> None:
     """Do not execute legacy manifests that accidentally broadcast one file."""
     for field, label in (("llm_video", "补充视频 / supplemental video"),
+                         ("side_track", "旁轨 / side track"),
                          ("refined_srt", "人工精修字幕 / refined subtitles")):
         seen = {}
         for index, item in enumerate(items, 1):

@@ -24,7 +24,7 @@ def url_case(tmp_path, monkeypatch):
     from finesub.media import source
 
     monkeypatch.setitem(sys.modules, "finesub.speech.runtime.device",
-                        SimpleNamespace(validate_device_token=lambda _: None))
+                        SimpleNamespace(is_apple_silicon=lambda: False, validate_device_token=lambda _: None))
     output = tmp_path / "managed.srt"
     mp4, audio = tmp_path / "video-id.mp4", tmp_path / "video-id.m4a"
     for path in (mp4, audio):
@@ -40,6 +40,7 @@ def url_case(tmp_path, monkeypatch):
     monkeypatch.setattr(source, "download_video", saved("video", mp4))
     monkeypatch.setattr(source, "download_audio", saved("audio", audio))
     monkeypatch.setattr(stages, "source_title_line", lambda _: "视频标题: Sample")
+    monkeypatch.setattr("finesub.media.ffmpeg.media_has_video_stream", lambda path: path == mp4)
     original = stages._correction_request
 
     def stop_before_asr(paths, source_path, stage, **options):

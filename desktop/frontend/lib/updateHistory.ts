@@ -17,6 +17,14 @@ export interface UpdateHistoryEntry {
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.5-rc.1.post2",
+    title: { zh: "0.3.5 RC1.2 · FineSub 0.8.0", en: "0.3.5 RC1.2 · FineSub 0.8.0" },
+    notes: {
+      zh: ["升级后重建 Python 环境。CUDA 13 需要 NVIDIA 驱动 580+，否则使用 CPU。", "新增 Qwen、Gemini Transcribe 1、补歌、高质量翻译旁轨与知识库只读报告。旧 Gemini 任务请新建重跑。"],
+      en: ["Rebuild Python after upgrading. CUDA 13 requires NVIDIA driver 580+.", "Qwen, Gemini Transcribe 1, song recovery, Quality side tracks and knowledge reports. Restart legacy Gemini jobs as new tasks."],
+    },
+  },
+  {
     version: "0.3.5-rc.1.post1",
     title: { zh: "0.3.5 RC1.1 · 订阅与字幕更新", en: "0.3.5 RC1.1 · Caption subscriptions" },
     notes: {

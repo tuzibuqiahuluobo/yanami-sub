@@ -39,20 +39,13 @@ export function SpeakerSettings({ request, disabled, onChange }: {
       </label>
       {!joint ? <details><summary>{zh ? "高级：模型与人数限制" : "Advanced: model and speaker limit"}</summary>
         <div className="speaker-model-grid">
-          <div className="field"><span>{zh ? "说话人模型" : "Diarization model"}</span>
-            <CustomSelect value={request.diarize_backend ?? ""} disabled={disabled}
-              ariaLabel={zh ? "说话人模型" : "Diarization model"}
-              onChange={(value) => onChange({ diarize_backend: (value || null) as TaskRequest["diarize_backend"] })}
-              options={[{ value: "", label: zh ? "核心默认（Nemotron-3，可商用）" : "Core default (Nemotron-3, commercial use allowed)" },
-                { value: "nemotron3", label: "Nemotron-3" }, { value: "diarizen", label: zh ? "DiariZen（研究，仅非商业）" : "DiariZen (research, non-commercial only)" },
-                { value: "sortformer", label: zh ? "Sortformer（研究，需自行导出）" : "Sortformer (research, user-exported model required)" }]} />
-          </div>
+          <div className="field"><span>{zh ? "说话人模型" : "Diarization model"}</span><strong>Nemotron-3</strong></div>
           <label className="field"><span>{zh ? "人数上限（建议留空）" : "Speaker cap (leave blank recommended)"}</span>
             <input type="number" min={1} step={1} disabled={disabled} value={request.diarize_max_speakers ?? ""}
               onChange={(event) => onChange({ diarize_max_speakers: event.target.value ? Number(event.target.value) : null })} />
           </label>
         </div>
-        <small className="field-help">{zh ? "限制人数可能把不同的人误合并。DiariZen 仅限非商业；Sortformer 需预先导出模型并设置 FINESUB_DIARIZATION_ARTIFACTS。已有时间线仍按核心规则复用，换模型不会自动覆盖。" : "A cap can wrongly merge different people. DiariZen is non-commercial; Sortformer requires an exported model and FINESUB_DIARIZATION_ARTIFACTS. Existing timelines are reused; changing the model does not overwrite them."}</small>
+        <small className="field-help">{zh ? "限制人数可能把不同的人误合并。已有时间线仍按核心规则复用。" : "A cap can wrongly merge different people. Existing timelines are reused."}</small>
       </details> : null}
     </> : null}
   </div>;

@@ -62,6 +62,7 @@ _PROVIDER_TIER_ENV_NAMES = {
     "GEMINI_PAID": "GEMINI_PAID",
 }
 _ASR_ENV_NAMES = {
+    "Qwen-Audio 3.1": "QWEN_ASR",
     "MOSS Pro": "MOSS_PRO",
     "ElevenLabs Scribe": "ELEVENLABS",
     "MAI2 Vercel AI Gateway": "FINESUB_KEY_VERCEL_STT",
@@ -116,7 +117,9 @@ class SettingsStore:
         """Validate launch-time capabilities before the worker starts."""
         keys = self._read_keys()
         asr_provider = request.asr_rows if request.asr == "moss-diarization-aligner" else request.asr
-        required = {"moss-pro": ["MOSS_PRO"], "gemini-35t": ["GEMINI_FREE"], "scribe": ["ELEVENLABS"]}
+        required = {"moss-pro": ["MOSS_PRO"], "qwen-asr": ["QWEN_ASR"], "scribe": ["ELEVENLABS"]}
+        if asr_provider == "gemini-transcribe" and not (request.gemini_transcribe_paid and keys.get("GEMINI_PAID")):
+            required[asr_provider] = ["GEMINI_FREE"]
         if asr_provider in required and not all(keys.get(name) for name in required[asr_provider]):
             return BridgeError(code="asr_credentials_required", message="所选云端转写缺少凭据，请在设置中填写。 / Configure credentials for the selected cloud transcription.", action="open_settings")
         if asr_provider == "mai2" and not (keys.get("FINESUB_KEY_VERCEL_STT") or keys.get("FINESUB_KEY_OPENROUTER_STT") or (keys.get("FINESUB_KEY_AZURE_SPEECH") and keys.get("FINESUB_AZURE_SPEECH_ENDPOINT"))):
@@ -319,7 +322,7 @@ class SettingsStore:
                 )
             for target_id in targets:
                 target = routes.targets[target_id]
-                if target.backend == "conversational_agent":
+                if target.backend in {"conversational_agent", "decisions"}:
                     continue
                 if target.backend == "local_agent":
                     if (
@@ -629,7 +632,7 @@ class SettingsStore:
             agent_tiers = self._configured_agent_tiers()
             allowed_backends = routes.policies[execution.policy_id].allowed_backends
             for target in routes.targets.values():
-                if target.backend == "conversational_agent":
+                if target.backend in {"conversational_agent", "decisions"}:
                     continue
                 fact = routes.target_fact(target.id)
                 provider = routes.provider_for_target(target.id)
@@ -680,7 +683,7 @@ class SettingsStore:
                     group_id: list(group.target_ids)
                     for group_id, group in routes.model_groups.items()
                     if not group_id.startswith(("target:", "preferred:"))
-                    and all(routes.targets[target_id].backend != "conversational_agent" for target_id in group.target_ids)
+                    and all(routes.targets[target_id].backend not in {"conversational_agent", "decisions"} for target_id in group.target_ids)
                 },
                 task_groups=list(TASK_GROUP_IDS),
                 local_agent_bound=routes.binds_local_agent(),

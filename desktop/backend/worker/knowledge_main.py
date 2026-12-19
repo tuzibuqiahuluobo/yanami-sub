@@ -26,6 +26,7 @@ _MAINTENANCE_COMMANDS = {
     "revert",
     "restore",
     "refresh",
+    "report",
     "phase-b",
     "candidates",
     "verify",
@@ -216,7 +217,14 @@ def _run_cli(kind: str, command: str, args: list[str], content: str = "") -> dic
     if any("\x00" in value for value in args):
         raise ValueError("command argument contains a NUL byte")
 
-    if kind == "maintenance":
+    if kind == "maintenance" and command == "report":
+        from finesub.llm.knowledge.node.repo import KnowledgeRepo
+        from finesub.llm.knowledge.report import build_report
+        if args:
+            raise ValueError("Unexpected report arguments")
+        repo = KnowledgeRepo.open(_root(), auto_import=False)
+        return {"command": command, "exit_code": 0, "output": "\n".join(build_report(repo.store))}
+    elif kind == "maintenance":
         from finesub.llm.knowledge import maintain as module
     else:
         from finesub.llm.knowledge.share import cli as module
