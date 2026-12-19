@@ -281,6 +281,7 @@ def test_bridge_exposes_only_the_public_desktop_api(tmp_path: Path) -> None:
         "get_diagnostics",
         "select_input_file",
         "select_subtitle_file",
+        "side_frame",
         "prepare_side_track",
         "task_preflight",
         "channel_videos",

@@ -60,6 +60,7 @@ PUBLIC_BRIDGE_METHODS = (
     "get_diagnostics",
     "select_input_file",
     "select_subtitle_file",
+    "side_frame",
     "prepare_side_track",
     "task_preflight",
     "channel_videos",
@@ -1019,7 +1020,10 @@ def create_application(
             if startup.cancelled.is_set():
                 window.destroy()
                 return
-            startup.close()
+            startup.finish()
+            if startup.cancelled.is_set():
+                window.destroy()
+                return
             window.show()
             session.write("startup checks complete; main window shown")
 

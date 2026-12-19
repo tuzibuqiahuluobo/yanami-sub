@@ -29,6 +29,7 @@ interface TaskSettingsProps {
   apiKeys?: Record<ApiProvider, "configured" | "missing">;
   disabled?: boolean;
   batchMode?: boolean;
+  recording?: string;
   batchSideTracks?: React.ReactNode;
   onChange: (changes: Partial<Omit<TaskRequest, "input">>) => void;
   onOpenSettings?: (target: ApiProvider | "agents" | "routing") => void;
@@ -71,6 +72,7 @@ export function TaskSettings({
   apiKeys,
   disabled,
   batchMode = false,
+  recording,
   batchSideTracks,
   onChange: commitChanges,
   onOpenSettings,
@@ -450,7 +452,7 @@ export function TaskSettings({
                 }
               />
             </label>
-            {batchMode ? batchSideTracks : <SideTrackField request={request} disabled={disabled} onChange={onChange} />}
+            {batchMode ? batchSideTracks : <SideTrackField recording={recording} request={request} disabled={disabled} onChange={onChange} />}
             <div className="field">
               <span>{t.newTask.settings.knowledge}</span>
               <CustomSelect

@@ -322,9 +322,23 @@ class DesktopBridge:
             )
         return self._guard(lambda: {"path": self.file_selector()})
 
+    def side_frame(self, recording: str, seconds: float) -> dict[str, Any]:
+        from desktop.backend.jobs.tool_worker import invoke_worker
+        return self._guard(lambda: invoke_worker(self.jobs.worker_context, "desktop.backend.worker.visual_sync",
+                                                {"frame": recording, "seconds": seconds}, timeout=35))
+
     def prepare_side_track(self, payload: dict) -> dict[str, Any]:
         from desktop.backend.common.side_import import prepare
-        return self._guard(lambda: prepare(self._task_logs_root() / ".side-tracks", payload))
+        def run():
+            options = dict(payload)
+            alignment = None
+            if options.get("original"):
+                from desktop.backend.jobs.tool_worker import invoke_worker
+                video = {key: options.pop(key) for key in ("original", "recording", "region")}
+                alignment = invoke_worker(self.jobs.worker_context, "desktop.backend.worker.visual_sync",
+                                          video, timeout=9000)
+            return prepare(self._task_logs_root() / ".side-tracks", options, alignment)
+        return self._guard(run)
 
     def task_preflight(self, rows: list[dict]) -> dict[str, Any]:
         def estimate():

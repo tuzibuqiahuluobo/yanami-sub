@@ -145,7 +145,7 @@ export function NewTask({
             </div>
             <span className="section-hint">{t.newTask.outputHint}</span>
           </div>
-          <TaskSettings key={state.task.selectedFile ?? "empty"}
+          <TaskSettings recording={state.task.selectedFile ?? ""} key={state.task.selectedFile ?? "empty"}
             request={state.task.request}
             capabilities={state.capabilities}
             routing={state.routing}

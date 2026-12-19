@@ -259,7 +259,8 @@ def test_native_startup_window_renders_and_closes_without_a_webview(tmp_path):
                 form.DrawToBitmap(bitmap, Rectangle(0, 0, form.Width, form.Height))
                 bitmap.Save(str(tmp_path / "startup-window.png"), ImageFormat.Png)
                 assert form.ClientSize.Width == 460
-                assert form.Controls.Count == 3
+                assert form.Controls.Count == 1
+                assert form.Controls[0].AccessibleName or window._target > 0
             finally:
                 bitmap.Dispose()
 

@@ -17,6 +17,14 @@ export interface UpdateHistoryEntry {
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.5-rc.1.post5",
+    title: { zh: "0.3.5 RC1.5 · 画面自动对齐与 Planet 启动页", en: "0.3.5 RC1.5 · Visual sync and Planet startup" },
+    notes: {
+      zh: ["单次与批处理可用原视频对齐旁轨，支持框选画中画、预览跳转与回放。", "启动时显示行星进度与应用图标。"],
+      en: ["Align side tracks visually, crop inset videos and review replay sections.", "Planet startup progress and app reveal."],
+    },
+  },
+  {
     version: "0.3.5-rc.1.post4",
     title: { zh: "0.3.5 RC1.4 · 旁轨入口与频道订阅修复", en: "0.3.5 RC1.4 · Side tracks and subscriptions" },
     notes: {

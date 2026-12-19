@@ -4,11 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { desktopApi } from "@/lib/bridge";
 import type { SideResult, TaskRequest } from "@/lib/types";
 import { CustomSelect } from "./CustomSelect";
+import { RegionPicker, SyncSummary } from "./VisualSync";
 import { FieldHelp } from "./FieldHelp";
 import { useLanguage } from "./LanguageProvider";
 import { SakugaText, SakugaButton } from "./SakugaControls";
 
-export function SideTrackField({ request, disabled, onChange, target, initiallyOpen = false }: {
+export function SideTrackField({ recording = "", request, disabled, onChange, target, initiallyOpen = false }: {
+  recording?: string;
   target?: (locked: boolean) => React.ReactNode;
   initiallyOpen?: boolean;
   request: Omit<TaskRequest, "input">;
@@ -21,6 +23,11 @@ export function SideTrackField({ request, disabled, onChange, target, initiallyO
   const [expanded, setExpanded] = useState(initiallyOpen);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<SideResult>();
+  const [preview,setPreview] = useState<SideResult>();
+  const [automatic,setAutomatic] = useState(false);
+  const [original,setOriginal] = useState("");
+  const [region,setRegion] = useState("auto");
+  const local = !!recording && !/^https?:/i.test(recording);
   const initialDraft = { media: "", chat: "", audio: "present", media_language: "zh",
     chat_language: "zh", media_offset: "0", chat_offset: "0" };
   const [draft, setDraft] = useState(initialDraft);
@@ -30,6 +37,7 @@ export function SideTrackField({ request, disabled, onChange, target, initiallyO
   const locked = disabled || busy;
   const change = (patch: Partial<typeof draft>) => {
     setError("");
+    setPreview(undefined);
     setDirty(true);
     setDraft(old => ({ ...old, ...patch }));
   };
@@ -41,6 +49,7 @@ export function SideTrackField({ request, disabled, onChange, target, initiallyO
       if (!mounted.current || !path) return;
       if (key === "json") {
         if (!/\.json$/i.test(path)) throw new Error(zh ? "请选择已打包的 JSON" : "Select a packed JSON");
+        setPreview(undefined);
         onChange({ side_track: path });
         setDirty(false);
       } else change({ [key]: path });
@@ -51,8 +60,9 @@ export function SideTrackField({ request, disabled, onChange, target, initiallyO
     setBusy(true);
     setError("");
     try {
-      const built = await desktopApi.prepareSideTrack({...draft, media_offset:draft.media_offset || "0", chat_offset:draft.chat_offset || "0"});
+      const built = await desktopApi.prepareSideTrack({...draft, ...(automatic ? {original, recording, region} : {}), media_offset:draft.media_offset || "0", chat_offset:draft.chat_offset || "0"});
       if (!mounted.current) return;
+      if (automatic) { setPreview(built); done(); return; }
       setResult(built);
       setDirty(false);
       onChange({ side_track: built.path });
@@ -72,6 +82,23 @@ export function SideTrackField({ request, disabled, onChange, target, initiallyO
       </summary>
       {expanded && <div className="field">
       {target?.(locked || dirty)}
+      <span>{zh?"字幕对齐方式":"Subtitle alignment"}</span>
+      <CustomSelect ariaLabel={zh?"字幕对齐方式":"Subtitle alignment"} value={automatic?"auto":"manual"} disabled={locked}
+        onChange={v=>{setAutomatic(v==="auto");setPreview(undefined);setDirty(!!draft.media||!!draft.chat);}}
+        options={[{value:"manual",label:zh?"手动偏移":"Manual offset"},{value:"auto",label:zh?"画面自动对齐（实验）":"Visual sync (experimental)"}]}/>
+      {automatic && (!local ? <small role="alert">{zh?"请先选择本地主播录播视频。网络链接需先下载。":"Choose a local recording first."}</small> : <>
+        <small>{zh?"本机分析原片与录播的暂停、跳转和回放。仅调整背景字幕，不改变弹幕。请先安装 Python 和 FFmpeg。":"Local analysis of pauses, seeks and replays. Chat is unchanged. Requires Python and FFmpeg."}</small>
+        <div className="batch-row-file">
+          <div className="field"><SakugaText label={zh?"原节目视频":"Original video"} placeholder={zh?"与背景字幕对应的原视频":"Original video path"} value={original} disabled={locked}
+            onChange={e=>{setOriginal(e.target.value);change({});}} /></div>
+          <SakugaButton compact variant="secondary" disabled={locked} onClick={async ()=>{
+            setBusy(true);
+            try {const file=await desktopApi.selectInputFile();if(file.path){setOriginal(file.path);change({});}}
+            catch(e){setError(String(e));}finally{setBusy(false);}
+          }}>{zh?"选择原视频":"Choose original"}</SakugaButton>
+        </div>
+        <RegionPicker recording={recording} region={region} disabled={locked} change={v=>{setRegion(v);change({});}}/>
+      </>)}
       <div className="field">
         {(["media", "chat"] as const).map(key => {
           const name = key === "media" ? (zh ? "背景字幕" : "Media") : (zh ? "直播弹幕" : "Chat");
@@ -97,16 +124,24 @@ export function SideTrackField({ request, disabled, onChange, target, initiallyO
           </div>;
         })}
         <div className="knowledge-actions">
-          <SakugaButton compact busy={busy} disabled={locked || !(draft.media || draft.chat)} onClick={done => void pack(done)}>{zh ? "生成并使用旁轨" : "Build & use"}</SakugaButton>
+          <SakugaButton compact busy={busy} disabled={locked || (automatic ? !local || !original || !draft.media : !(draft.media || draft.chat))} onClick={done => void pack(done)}>{automatic ? (zh?"分析并预览":"Analyze & preview") : (zh ? "生成并使用旁轨" : "Build & use")}</SakugaButton>
           <SakugaButton compact variant="secondary" disabled={locked} onClick={() => void choose("json")}>{zh ? "使用已有 JSON" : "Use existing JSON"}</SakugaButton>
         </div>
       </div>
-    {dirty && <small role="status">{zh ? "更改尚未应用，请点击「生成并使用旁轨」。" : "Changes pending. Click Build & use."} <button type="button" className="button button-secondary button-compact" disabled={locked} onClick={() => { setDraft(initialDraft); setDirty(false); setError(""); }}>{zh ? "放弃草稿" : "Discard draft"}</button></small>}
+    {automatic && busy && <small role="status">{zh?"正在本机处理，请勿切换任务。长视频可能需要几分钟。":"Processing locally. Stay on this task."}</small>}
+    {preview?.alignment && <>
+      <SyncSummary data={preview.alignment}/>
+      <SakugaButton compact disabled={locked} onClick={done=>{
+        setResult(preview);onChange({side_track:preview.path});setDirty(false);setPreview(undefined);done();
+      }}>{zh?"确认使用对齐旁轨":"Apply alignment"}</SakugaButton>
+    </>}
+    {dirty && <small role="status">{automatic ? (zh?"尚未应用，请预览后确认。":"Preview and confirm first.") : zh ? "更改尚未应用，请点击「生成并使用旁轨」。" : "Changes pending. Click Build & use."} <button type="button" className="button button-secondary button-compact" disabled={locked} onClick={() => { setDraft(initialDraft); setPreview(undefined);setOriginal("");setRegion("auto"); setDirty(false); setError(""); }}>{zh ? "放弃草稿" : "Discard draft"}</button></small>}
     {error && <small role="alert">{error}</small>}
     {request.side_track && <>
       <div className="batch-row-file"><div className="field"><SakugaText label="JSON" value={request.side_track} disabled={locked}
         onChange={e => onChange({side_track:e.target.value || null})} /></div>
         <SakugaButton compact variant="secondary" disabled={locked} onClick={() => onChange({side_track:null})}>{zh?"移除":"Remove"}</SakugaButton></div>
+      {active?.alignment && <SyncSummary data={active.alignment}/>}
       {active?.tracks.map(t => <small key={t.kind}>{t.kind === "media" ? (zh?"字幕":"Media") : (zh?"弹幕":"Chat")} · {t.count} · {t.start.toFixed(1)} – {t.end.toFixed(1)} s</small>)}
       {(request.llm_difficulty !== "quality" || needsJudge) && <SakugaButton compact variant="secondary" disabled={locked}
         onClick={() => onChange({ llm_difficulty:"quality", llm_preset_defaults:false, ...(needsJudge ? {diarize:"judge-text"} : {}) })}>

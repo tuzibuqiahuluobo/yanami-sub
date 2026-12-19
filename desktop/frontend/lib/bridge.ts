@@ -890,6 +890,7 @@ function previewApi(): DesktopApi {
     async openTasksDirectory() {
       return { path: "C:\\Yanami Sub\\tasks" };
     },
+    async sideFrame() { throw Error("仅桌面端支持画面预览"); },
     async prepareSideTrack() { throw new Error("请在桌面端导入 / Requires desktop app"); },
     async taskPreflight(rows) { return { disks: [], seconds: 0, calls: 0, unknown: rows.length, translations: 0 }; },
     async selectSubtitleFile() { return { path: String.raw`D:\subtitles\refined.srt` }; },
@@ -1131,6 +1132,7 @@ function nativeApi(): DesktopApi {
       call("get_task_knowledge_feedback", taskId),
     runRefinedKnowledgeUpdate: (request) =>
       call("run_refined_knowledge_update", request),
+    sideFrame: (recording, seconds) => call("side_frame", recording, seconds),
     prepareSideTrack: (options) => call("prepare_side_track", options),
     taskPreflight: (rows) => call("task_preflight", rows),
     selectSubtitleFile: () => call("select_subtitle_file"),

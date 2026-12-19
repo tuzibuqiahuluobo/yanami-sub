@@ -539,7 +539,7 @@ export function BatchQueue({
               disabled={busy}
               batchMode
               batchSideTracks={trackItem ? (
-                <SideTrackField key={trackItem.input} request={trackItem} disabled={busy}
+                <SideTrackField recording={trackItem.input} key={trackItem.input} request={trackItem} disabled={busy}
                   initiallyOpen={trackSource === trackItem.input}
                   target={locked => <div className="field">
                     <span>{language === "en" ? "Target video · applies only to this item" : "目标视频 · 仅对所选视频生效"}</span>

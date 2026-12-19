@@ -1,5 +1,7 @@
 """Prepare per-input FineSub side tracks locally, without sending text to a model."""
 from pathlib import Path
+from bisect import bisect_left, bisect_right
+import json
 import tempfile
 import uuid
 
@@ -20,7 +22,26 @@ class ImportOptions(BaseModel):
     audio: Literal["present", "partial", "absent"] = "present"
 
 
-def prepare(root: Path, payload: dict):
+def remap(items, segments, offset):
+    cues = []
+    ordered = sorted(items, key=lambda item: item["start"])
+    starts = [item["start"] for item in ordered]
+    longest = max((item["end"]-item["start"] for item in ordered), default=0)
+    for span in segments:
+        start, end, source, speed = (span[k] for k in ("start","end","source","speed"))
+        lower = bisect_right(starts, source-longest)
+        upper = bisect_left(starts, source+(end-start)*speed)
+        for item in ordered[lower:upper]:
+            a = max(start, start + (item["start"] - source) / speed)
+            b = min(end, start + (item["end"] - source) / speed)
+            if b - a >= .08 and b + offset > 0:
+                cues.append(dict(item, start=max(0., a + offset), end=b + offset))
+                if len(cues) > 150000:
+                    raise ValueError("匹配结果过多，请分段处理")
+    return cues
+
+
+def prepare(root: Path, payload: dict, alignment=None):
     from finesub.llm.side_tracks import tracks
 
     values = ImportOptions.model_validate(payload)
@@ -43,7 +64,16 @@ def prepare(root: Path, payload: dict):
         if values.media:
             tracks.add_track(temp, values.media, track_id="media", label="Background",
                              language=values.media_language, audio=values.audio,
-                             reliability="User-supplied subtitles", offset=values.media_offset)
+                             reliability="User-supplied subtitles", offset=0 if alignment else values.media_offset)
+            if alignment:
+                data = json.loads(temp.read_text(encoding="utf-8"))
+                media = data["tracks"][0]
+                media["items"] = remap(media["items"], alignment["segments"], values.media_offset)
+                if not media["items"]:
+                    raise ValueError("匹配区间没有对应字幕，请核对原片和字幕时间轴 / No matching cues")
+                alignment["examples"] = [{"time":item["start"],"text":item["text"][:120]}
+                                         for item in media["items"][:5]]
+                temp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
         if values.chat:
             tracks.add_chat_track(temp, values.chat, track_id="chat", label="Chat",
                                   language=values.chat_language, offset=values.chat_offset)
@@ -56,5 +86,8 @@ def prepare(root: Path, payload: dict):
                              end=max(i.end if i.end is not None else i.start for i in track.items)))
         target = root / (uuid.uuid4().hex + ".json")
         temp.replace(target)
-    return dict(path=str(target), tracks=rows, heard=content.media_heard)
+    result = dict(path=str(target), tracks=rows, heard=content.media_heard)
+    if alignment:
+        result["alignment"] = alignment
+    return result
 
