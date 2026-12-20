@@ -1,12 +1,44 @@
-<p align="center"><img src="desktop/frontend/public/icon.png" alt="Yanami Sub 应用图标" width="96" height="96"></p>
+<p align="center"><img src="desktop/frontend/public/icon.png" alt="Yanami Sub" width="96" height="96"></p>
 
 <h1 align="center">Yanami Sub</h1>
 
-基于 [FineSub](https://github.com/caca2331/finesub) 的 Windows 桌面字幕工作台，提供单任务、批处理、本地 Agent / API 路由、知识库、资源管理和应用内更新。
+<p align="center">
+  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.4"><img src="https://img.shields.io/badge/Release-v0.3.4-1683d8?style=flat-square" alt="Release v0.3.4"></a>
+  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.5-rc.1.post6"><img src="https://img.shields.io/badge/Preview-v0.3.5_RC1.6-8067df?style=flat-square" alt="Preview v0.3.5 RC1.6"></a>
+  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/stargazers"><img src="https://img.shields.io/github/stars/tuzibuqiahuluobo/yanami-sub?style=flat-square&amp;label=Stars&amp;color=f5a008" alt="GitHub Stars"></a>
+  <img src="https://img.shields.io/badge/Python-3.12-24bd90?style=flat-square" alt="Python 3.12">
+  <img src="https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-65758c?style=flat-square" alt="Windows 10 / 11 x64">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3%2B-1683d8?style=flat-square" alt="GPLv3+"></a>
+</p>
 
-**[下载正式版 0.3.4](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.4)** · [预览版 0.3.5 RC1.6](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.5-rc.1.post6) · [中文操作手册](docs/manual/README.md)
+<p align="center"><strong>在 Windows 上为直播录像、视频切片和播客生成带时间轴的字幕。</strong></p>
 
-## 第一次使用：生成一份字幕
+<p align="center">
+  <a href="#快速上手">快速上手</a> ·
+  <a href="docs/manual/README.md">完整操作手册</a> ·
+  <a href="#按页面学操作">操作演示</a> ·
+  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/releases">更新日志</a> ·
+  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/issues">问题反馈</a>
+</p>
+
+<p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a></p>
+
+<details>
+<summary>English Summary</summary>
+
+Yanami Sub is a Windows desktop app built on [FineSub](https://github.com/caca2331/finesub). Transcribe locally with Whisper, translate with a local agent or API, and reuse terminology across batches.
+
+[English README](README.en.md) · [Download for Windows](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/latest)
+
+</details>
+
+## 快速上手
+
+基于 [FineSub](https://github.com/caca2331/finesub) 的字幕工作台。先用本地 Whisper 生成原文字幕；需要翻译时，再配置本地 Agent 或 API。
+
+**[下载正式版 0.3.4](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.4)** · [试用预览版 0.3.5 RC1.6](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.5-rc.1.post6)
+
+### 第一次使用：生成一份字幕
 
 1. 在 Windows 10 / 11（64 位）运行安装包。打开「[资源](docs/manual/resources.md)」，点「开始诊断」，按提示准备 Python 和 FFmpeg。
 2. 在「新建任务」拖入一个短视频，选择「原始字幕」和「本地 Whisper」。这条路线不需要翻译密钥；首次下载模型需要网络。
