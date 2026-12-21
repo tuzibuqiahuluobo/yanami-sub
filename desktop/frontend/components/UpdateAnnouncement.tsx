@@ -1,4 +1,5 @@
 "use client";
+import { localizedNotes } from "@/lib/updateHistory";
 
 import {
   ChevronDown,
@@ -150,6 +151,7 @@ export function UpdateAnnouncement({
   }, [open, onClose, update?.version]);
 
   if (!open || !update?.available) return null;
+  const notes = localizedNotes(update.version, language);
 
   const kind = update.kind === "full"
     ? t.settings.updates.full
@@ -226,7 +228,17 @@ export function UpdateAnnouncement({
         <div className="update-announcement-scroll">
           <section className="update-announcement-current">
             <span>{t.settings.updates.announcementCurrent}</span>
-            {update.releaseNotes ? (
+            {notes ? (
+              <>
+                <ReleaseNotes source={notes} />
+                {update.releaseNotes && update.version !== "0.9.9-preview" && (
+                  <details>
+                    <summary>{language === "ja" ? "リリースノート原文" : "Original release notes"}</summary>
+                    <ReleaseNotes source={update.releaseNotes} />
+                  </details>
+                )}
+              </>
+            ) : update.releaseNotes ? (
               <ReleaseNotes source={update.releaseNotes} />
             ) : (
               <p>{t.settings.updates.announcementNoNotes}</p>

@@ -1,6 +1,6 @@
 {
   "name": "yanami-sub-frontend",
-  "version": "0.3.5-rc.1.post6",
+  "version": "0.3.5-rc.1.post7",
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",

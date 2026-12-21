@@ -964,7 +964,7 @@ export interface FeedbackFields {
   steps: string;
   expected: string;
   actual: string;
-  language: "zh" | "en";
+  language: import("./translations").Language;
 }
 
 export interface FeedbackAttachment { name: string; data: string }

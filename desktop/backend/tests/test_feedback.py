@@ -10,6 +10,18 @@ from desktop.backend.launcher import feedback_issue
 from desktop.backend.launcher.feedback import collect_diagnostics, log_catalog, log_location, redact, safe_path, issue_url
 
 
+def test_japanese_issue_template_preserves_user_text():
+    from desktop.backend.launcher.feedback_issue import issue_draft
+
+    title, report = issue_draft(
+        {"language": "ja", "actual": "原文・Sample"},
+        version="preview", system="Windows", contents=[], clean=lambda value: value,
+    )
+    assert title == "原文・Sample"
+    assert "## 再現手順\n\n未記入" in report
+    assert "## 実際の結果\n\n原文・Sample" in report
+
+
 def test_diagnostic_snapshots_are_bounded_redacted_and_local(tmp_path):
     tasks, logs, updates = (tmp_path / name for name in ("tasks", "logs", "updates"))
     task = tasks / "中文 ピロリン"

@@ -1215,6 +1215,12 @@ class DesktopBridge:
                 ui=values.ui,
                 task_defaults=values.task_defaults,
             )
+            if values.ui and "language" in values.ui and self.tray is not None:
+                try:
+                    self.tray.set_language(str(saved.ui.get("language", "zh")))
+                except Exception:
+                    # A tray being torn down cannot invalidate a successful save.
+                    pass
             return _success({"preferences": saved})
         except (ValidationError, ValueError):
             return _failure(

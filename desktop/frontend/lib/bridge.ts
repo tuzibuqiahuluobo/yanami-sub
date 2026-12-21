@@ -1,3 +1,4 @@
+import { currentLanguage, interfaceMessage } from "./interfaceMessages";
 import type {
   ApiEnvelope,
   BatchCompletion,
@@ -45,7 +46,7 @@ export class BridgeCallError extends Error {
     public readonly action?: string | null,
     public readonly resourceIds?: string[] | null,
   ) {
-    super(message);
+    super(interfaceMessage(message, currentLanguage()));
     this.name = "BridgeCallError";
   }
 }

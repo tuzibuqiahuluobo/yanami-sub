@@ -14,6 +14,19 @@ class StartupCancelled(Exception):
     pass
 
 
+def startup_language() -> str:
+    """Read the saved UI language before importing the runtime or desktop bridge."""
+    import json
+    from desktop.backend.launcher.instance import instance_domain
+
+    try:
+        prefs = json.loads((instance_domain() / "settings.json").read_text(encoding="utf-8-sig"))
+        language = prefs.get("ui", {}).get("language")
+        return language if language in ("en", "ja") else "zh"
+    except (OSError, ValueError, AttributeError):
+        return "zh"
+
+
 def _shadow_window(form, radius):
     """Static per-pixel alpha behind the form. No focus, input or taskbar entry."""
     import ctypes as ct
@@ -103,19 +116,31 @@ class StartupWindow:
         self._activate = threading.Event()
         self._ready = threading.Event()
         self.events = SimpleNamespace(shown=self._ready)
-        self._message = "正在检查安装文件，请稍后…"
+        self._language = startup_language()
+        self._message = self._label("正在检查安装文件，请稍后…", "Checking files…", "ファイルを確認中…")
         self._target = 12
         self._finish = threading.Event()
         self._shown_logo = threading.Event()
         self._thread = None
         self._form = None
 
+    def _label(self, zh: str, en: str, ja: str) -> str:
+        return {"zh": zh, "en": en, "ja": ja}[self._language]
+
     def update(self, message: str) -> None:
         step = re.search(r"(\d+)/(\d+)", message)
         target = (94 if "主界面" in message else 44+int(44*int(step[1])/max(1,int(step[2]))) if step
                   else 42 if "Agent" in message else 30 if "环境" in message else 16)
         self._target = max(self._target, min(94, target))
-        self._message = message
+        if target == 94:
+            self._message = self._label(message, "Opening Yanami Sub…", "メイン画面を開いています…")
+        elif step or "Agent" in message:
+            suffix = f" {step[0]}" if step else ""
+            self._message = self._label(message, "Checking CLI" + suffix, "Agent を確認中" + suffix)
+        elif target == 30:
+            self._message = self._label(message, "Preparing runtime…", "実行環境を準備中…")
+        else:
+            self._message = self._label(message, "Checking files…", "ファイルを確認中…")
         self.log(f"startup check: {message}")
 
     def start(self) -> None:
@@ -156,7 +181,7 @@ class StartupWindow:
             Application.EnableVisualStyles()
             form = Form()
             self._form = form
-            form.Text = "Yanami Sub · 准备启动"
+            form.Text = "Yanami Sub · " + self._label("准备启动", "Starting", "起動中")
             width, height = 460, 132
             form.FormBorderStyle = getattr(FormBorderStyle, "None")
             form.ClientSize = Size(width, height)
@@ -179,7 +204,7 @@ class StartupWindow:
             form.Controls.Add(panel)
             cancel = Button()
             cancel.Text = "×"
-            cancel.AccessibleName = "取消启动 (Esc)"
+            cancel.AccessibleName = self._label("取消启动", "Cancel startup", "起動をキャンセル") + " (Esc)"
             cancel.Font = Font("Segoe UI", 13)
             cancel.FlatStyle = FlatStyle.Flat
             cancel.FlatAppearance.BorderSize = 0
@@ -278,7 +303,7 @@ class StartupWindow:
                     g.FillRectangle(brushes[2], 0, height-5, int(width*progress/100), 5)
                 else:
                     g.DrawImageUnscaled(texture, int((progress/100-1)*width), 0)
-                g.DrawString("正在启动", fonts[0], brushes[0], 29., 36.)
+                g.DrawString(self._label("正在启动", "Starting", "起動中"), fonts[0], brushes[0], 29., 36.)
                 g.DrawString(self._message[:22], fonts[1], brushes[1], 30., 72.)
                 number = f"{int(progress)}%"
                 g.DrawString(number, fonts[2], brushes[0], float(width-28-g.MeasureString(number,fonts[2]).Width), 40.)

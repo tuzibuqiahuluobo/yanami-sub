@@ -8,7 +8,7 @@ import {
   useState,
 } from "react";
 import { saveUi, subscribePreferences, uiValue } from "@/lib/preferences";
-import { type Language, translations } from "@/lib/translations";
+import { type Language, translations, interfaceLanguage } from "@/lib/translations";
 
 
 const DEFAULT_LANGUAGE: Language = "zh";
@@ -33,7 +33,7 @@ function loadLanguage(): Language {
   if (typeof window === "undefined") {
     return DEFAULT_LANGUAGE;
   }
-  return uiValue<Language>("language", DEFAULT_LANGUAGE) === "en" ? "en" : "zh";
+  return interfaceLanguage(uiValue<Language>("language", DEFAULT_LANGUAGE));
 }
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
@@ -51,6 +51,9 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const t = translations[language];
+  useEffect(() => {
+    document.documentElement.lang = language === "zh" ? "zh-Hans" : language;
+  }, [language]);
 
   return (
     <LanguageContext.Provider value={{ language, setLanguage, t }}>

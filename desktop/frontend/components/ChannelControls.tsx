@@ -7,11 +7,12 @@ import { useLanguage } from "./LanguageProvider";
 type Katana = HTMLElement & { value: string; close: (fx: boolean) => void };
 
 export function CaptionFilter({ automatic, change }: { automatic: boolean; change: (on: boolean) => void }) {
-  const zh = useLanguage().language === "zh";
+  const { language } = useLanguage();
+  const zh = language === "zh";
   const animated = useSakugaMotion();
   const ref = useRef<Katana>(null);
   const value = automatic ? "all" : "manual";
-  const label = zh ? "自动字幕" : "Automatic captions";
+  const label = language === "ja" ? "自動字幕" : zh ? "自动字幕" : "Automatic captions";
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -32,8 +33,8 @@ export function CaptionFilter({ automatic, change }: { automatic: boolean; chang
       document.removeEventListener("focusin", outside);
     };
   }, [value, animated, label]);
-  const options = [<option key="manual" value="manual">{zh ? "仅人工字幕" : "Manual only"}</option>,
-    <option key="all" value="all">{zh ? "包含自动字幕" : "Include automatic"}</option>];
+  const options = [<option key="manual" value="manual">{language === "ja" ? "手動字幕のみ" : zh ? "仅人工字幕" : "Manual only"}</option>,
+    <option key="all" value="all">{language === "ja" ? "自動字幕を含める" : zh ? "包含自动字幕" : "Include automatic"}</option>];
   if (!animated || !customElements.get("sakuga-select")) return <select className="caption-filter" name="captions" aria-label={label} value={value}
     onChange={e => change(e.target.value === "all")}>{options}</select>;
   return createElement("sakuga-select", { key: label, ref, name: "captions", className: "caption-filter",
@@ -42,7 +43,8 @@ export function CaptionFilter({ automatic, change }: { automatic: boolean; chang
 }
 
 export function CaptionDialog({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
-  const zh = useLanguage().language === "zh";
+  const { language } = useLanguage();
+  const zh = language === "zh";
   const animated = useSakugaMotion() && !!customElements.get("sakuga-popover");
   const dialog = useRef<HTMLDialogElement>(null);
   const scroll = useRef<HTMLElement & { open(): void }>(null);
@@ -65,7 +67,7 @@ export function CaptionDialog({ title, close, children }: { title: string; close
   }, [animated]);
   const content = <section className="caption-sheet">
     <div className="channel-row"><h3>{title}</h3>
-      <button className="button button-secondary" onClick={close}>{zh ? "关闭" : "Close"}</button></div>
+      <button className="button button-secondary" onClick={close}>{language === "ja" ? "閉じる" : zh ? "关闭" : "Close"}</button></div>
     {children}
   </section>;
   return <dialog className="caption-dialog" ref={dialog} aria-label={title}

@@ -219,13 +219,6 @@
 }
 
 /* Something in the other tab needs attention (e.g. a missing API key). */
-.tab-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--warning, #b26a00);
-}
-
 .tab-panel {
   display: grid;
   gap: 10px;

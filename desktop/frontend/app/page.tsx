@@ -1,4 +1,5 @@
 "use client";
+import { currentLanguage, interfaceMessage } from "@/lib/interfaceMessages";
 
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
@@ -82,7 +83,7 @@ function toBridgeError(error: unknown): BridgeError {
   }
   return {
     code: "internal_error",
-    message: error instanceof Error ? error.message : "操作失败，请稍后重试。",
+    message: error instanceof Error ? error.message : interfaceMessage("操作失败，请稍后重试。", currentLanguage()),
   };
 }
 
@@ -891,7 +892,7 @@ function HomeContent() {
           const missing = blockingResources(state.resources);
           if (!missing.length) return focusResource("");
           guideBlocked({ code: "runtime_required", action: "open_resources",
-            message: language === "en" ? "Install the required components before starting." : "开始任务前需要安装所需组件。",
+            message: language === "ja" ? "タスクを開始する前に必要なコンポーネントをインストールする必要があります。" : language === "en" ? "Install the required components before starting." : "开始任务前需要安装所需组件。",
             resource_ids: missing.map((resource) => resource.id) }, "new-task");
         }}
         onOpenSettings={focusSettings}
@@ -903,11 +904,11 @@ function HomeContent() {
 
   const guideReady = guide?.target === "resources" && guide.resourceIds.length > 0 &&
     missingRequiredResources(guide.resourceIds, state.resources, submittingResources).length === 0;
-  const guideMessage = language !== "en" || !guide ? guide?.error.message ?? "" :
+  const guideMessage = language === "zh" || !guide ? guide?.error.message ?? "" :
     guide.target === "resources" && guide.resourceIds.length
-      ? `Install the required components before continuing: ${guide.resourceIds.map((id) => id === "uv" ? "Python runtime" : id).join(", ")}.`
+      ? language === "ja" ? `必要なコンポーネントをインストールしてください：${guide.resourceIds.map(id => id === "uv" ? "Python 実行環境" : id).join("、")}` : `Install the required components before continuing: ${guide.resourceIds.map((id) => id === "uv" ? "Python runtime" : id).join(", ")}.`
       : guide.error.code === "api_key_required"
-        ? "Configure a Gemini API key or choose another model source."
+        ? language === "ja" ? "Gemini API キーを設定するか、別のモデルを選択してください。" : "Configure a Gemini API key or choose another model source."
         : guide.error.message;
 
   return (

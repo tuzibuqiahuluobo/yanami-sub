@@ -32,22 +32,23 @@ function Cover({ id }: { id: string }) {
 }
 
 export function SubtitleTools({ onOpenResources, initialOcrVideo = "" }: { onOpenResources: () => void; initialOcrVideo?: string }) {
-  const zh = useLanguage().language === "zh";
+  const { language } = useLanguage();
+  const zh = language === "zh";
   const [view, setView] = useState(initialOcrVideo ? "flowocr" : "captions");
   const [url, setUrl] = useState("");
   const [source, setSource] = useState("");
   const [video, show] = useState<ChannelVideo>();
   const model = useCaptions();
-  const presets = [["@Genshin_JP", zh ? "原神" : "Genshin Impact"], ["@Houkaistarrail_jp", zh ? "星铁" : "Star Rail"], ["@ZZZ_JP", zh ? "绝区零" : "Zenless Zone Zero"]];
+  const presets = [["@Genshin_JP", language === "ja" ? "原神" : zh ? "原神" : "Genshin Impact"], ["@Houkaistarrail_jp", language === "ja" ? "崩壊：スターレイル" : zh ? "星铁" : "Star Rail"], ["@ZZZ_JP", language === "ja" ? "ゼンレスゾーンゼロ" : zh ? "绝区零" : "Zenless Zone Zero"]];
   const browse = (account: string) => { setView("captions"); setUrl(account); setSource(account); };
   const channel = source && (!source.includes("/") || /^@|(?:^|\.)youtube\.com\/(?:@|channel\/|c\/|user\/)/i.test(source.replace(/^https?:\/\//i, "")));
   return <div className="page page-subtitle-tools">
     <header className="page-header"><div>
-      <h1>{zh ? "工具" : "Tools"}</h1>
-      <p>{zh ? "下载视频已有字幕，或从本地视频画面识别字幕。" : "Download captions or recognize text in local video."}</p>
+      <h1>{language === "ja" ? "ツール" : zh ? "工具" : "Tools"}</h1>
+      <p>{language === "ja" ? "動画の既存字幕をダウンロードするか、ローカル動画の画面から字幕を読み取ります。" : zh ? "下载视频已有字幕，或从本地视频画面识别字幕。" : "Download captions or recognize text in local video."}</p>
     </div></header>
     <div className="tool-switch">
-      {[["captions", zh ? "字幕下载" : "Caption download"], ["games", zh ? "米家三姐妹" : "HoYoverse JP"], ["subscriptions", (zh ? "我的订阅" : "Subscriptions") + (model?.unread.length ? " · " + model.unread.length : "")], ["flowocr", "FlowOCR"]].map(([id, name]) =>
+      {[["captions", language === "ja" ? "字幕のダウンロード" : zh ? "字幕下载" : "Caption download"], ["games", language === "ja" ? "HoYoverse 公式" : zh ? "米家三姐妹" : "HoYoverse JP"], ["subscriptions", (language === "ja" ? "登録チャンネル" : zh ? "我的订阅" : "Subscriptions") + (model?.unread.length ? " · " + model.unread.length : "")], ["flowocr", "FlowOCR"]].map(([id, name]) =>
         <button key={id} type="button" className={"button button-" + (view === id ? "primary" : "secondary")} aria-pressed={view === id}
           onClick={() => { setView(id); setSource(id === "games" ? presets[0][0] : ""); }}>{name}</button>)}
       {view !== "flowocr" && <CaptionFilter automatic={!!model?.settings.automatic} change={on => model?.preference("automatic", on)} />}
@@ -55,16 +56,16 @@ export function SubtitleTools({ onOpenResources, initialOcrVideo = "" }: { onOpe
     {view === "flowocr" ? <FlowOcrTool initialVideo={initialOcrVideo} onOpenResources={onOpenResources} /> :
     <section className="primary-panel channel-panel">
       {view === "subscriptions" ? <SubscriptionPanel browse={browse} show={show} /> : <>
-      <div className="section-heading"><h2><Captions size={19} />{view === "games" ? (zh ? "米家三姐妹" : "HoYoverse JP") : (zh ? "YouTube 字幕下载" : "YouTube subtitle download")}</h2></div>
+      <div className="section-heading"><h2><Captions size={19} />{view === "games" ? (language === "ja" ? "HoYoverse 公式" : zh ? "米家三姐妹" : "HoYoverse JP") : (language === "ja" ? "YouTube字幕ダウンロード" : zh ? "YouTube 字幕下载" : "YouTube subtitle download")}</h2></div>
       {view === "games" ? <div className="channel-row">{presets.map(([id, name]) =>
         <button className={"button button-" + (source === id ? "primary" : "secondary")} key={id} aria-pressed={source === id} onClick={() => setSource(id)}>{name}</button>)}</div> :
       <form className="subtitle-tool-form" onSubmit={event => { event.preventDefault(); setSource(url.trim()); }}>
-        <label className="field"><span>{zh ? "视频链接、@账号或频道链接" : "Video URL, @handle or channel URL"}</span>
+        <label className="field"><span>{language === "ja" ? "動画リンク、@アカウント、またはチャンネルリンク" : zh ? "视频链接、@账号或频道链接" : "Video URL, @handle or channel URL"}</span>
           <input autoComplete="off" placeholder="https://www.youtube.com/…  /  @Genshin_JP" value={url} required
             onChange={event => { setUrl(event.target.value); setSource(""); }} /></label>
-        <SakugaButton type="submit" disabled={!url.trim()}><Search size={16} />{zh ? "识别" : "Look up"}</SakugaButton>
+        <SakugaButton type="submit" disabled={!url.trim()}><Search size={16} />{language === "ja" ? "認識" : zh ? "识别" : "Look up"}</SakugaButton>
       </form>}
-      <p className="field-help">{zh ? "只读取已有字幕，不下载视频、不调用模型。" : "Reads existing captions only. No video downloads or model calls."}</p>
+      <p className="field-help">{language === "ja" ? "既存のキャプションのみを読み取り、ビデオをダウンロードせず、モデルを呼び出さない。" : zh ? "只读取已有字幕，不下载视频、不调用模型。" : "Reads existing captions only. No video downloads or model calls."}</p>
       {source && (channel ? <Videos key={source} account={source} show={show} /> : <CaptionResults key={source} url={source} />)}
       </>}
       {model?.status && <p className="field-help" role="status">{model.status}</p>}
@@ -74,7 +75,8 @@ export function SubtitleTools({ onOpenResources, initialOcrVideo = "" }: { onOpe
 }
 
 function Videos({ account, show }: { account: string; show: (v: ChannelVideo) => void }) {
-  const zh = useLanguage().language === "zh";
+  const { language } = useLanguage();
+  const zh = language === "zh";
   const model = useCaptions();
   const [canonical, setCanonical] = useState("");
   const [rows, setRows] = useState<ChannelVideo[]>([]);
@@ -115,14 +117,14 @@ function Videos({ account, show }: { account: string; show: (v: ChannelVideo) =>
     {canonical && <div className="channel-row">
       <strong>{canonical.split("/").at(-2)}</strong>
       <button type="button" className="button button-secondary" disabled={model?.busy} onClick={() => model?.run(subscribed ? "remove" : "add", {account:accountKey, cid, initial: rows.slice(0,30)})}>
-        {subscribed ? (zh ? "取消订阅" : "Unsubscribe") : (zh ? "订阅" : "Subscribe")}</button>
-      {next !== null && <button className="text-button" onClick={() => setIndexing(!indexing)}>{indexing ? (zh ? "停止加载" : "Stop loading") : (zh ? "加载全频道标题" : "Load all titles")}</button>}
+        {subscribed ? (language === "ja" ? "購読を解除" : zh ? "取消订阅" : "Unsubscribe") : (language === "ja" ? "登録" : zh ? "订阅" : "Subscribe")}</button>
+      {next !== null && <button className="text-button" onClick={() => setIndexing(!indexing)}>{indexing ? (language === "ja" ? "読み込みを停止" : zh ? "停止加载" : "Stop loading") : (language === "ja" ? "全チャンネルのタイトルを読み込む" : zh ? "加载全频道标题" : "Load all titles")}</button>}
       <small>{rows.length}</small>
-      <input type="search" aria-label={zh ? "筛选视频" : "Filter videos"} placeholder={zh ? "筛选已加载的视频标题" : "Filter loaded titles"} value={query} onChange={e => setQuery(e.target.value)} />
+      <input type="search" aria-label={language === "ja" ? "ビデオをフィルタ" : zh ? "筛选视频" : "Filter videos"} placeholder={language === "ja" ? "読み込まれたビデオのタイトルをフィルタします" : zh ? "筛选已加载的视频标题" : "Filter loaded titles"} value={query} onChange={e => setQuery(e.target.value)} />
     </div>}
     {!!selected.length && <div className="batch-captions">
       <DownloadOptions videos={selected} />
-      <button className="text-button" onClick={() => setSelected([])}>{zh ? "清空选择" : "Clear"}</button>
+      <button className="text-button" onClick={() => setSelected([])}>{language === "ja" ? "選択をクリア" : zh ? "清空选择" : "Clear"}</button>
     </div>}
     <div className="channel-grid">
       {filtered.slice(0, limit).map(v => {
@@ -134,19 +136,19 @@ function Videos({ account, show }: { account: string; show: (v: ChannelVideo) =>
       </button>
       <div className="channel-row">
         <label><input type="checkbox" checked={checked} disabled={!checked && selected.length >= 500}
-          onChange={() => setSelected(checked ? selected.filter(r => r !== v) : [...selected,v])} /> {zh ? "选中" : "Select"}</label>
+          onChange={() => setSelected(checked ? selected.filter(r => r !== v) : [...selected,v])} /> {language === "ja" ? "チェック" : zh ? "选中" : "Select"}</label>
         {subscribed && <button className="text-button" disabled={model?.busy} aria-pressed={watch}
-          onClick={() => model?.run("watch",{account:accountKey,video:v,watch:!watch})}>{watch ? (zh ? "★ 已关注" : "★ Watching") : (zh ? "☆ 特别关注" : "☆ Watch")}</button>}
+          onClick={() => model?.run("watch",{account:accountKey,video:v,watch:!watch})}>{watch ? (language === "ja" ? "★ 気遣い" : zh ? "★ 已关注" : "★ Watching") : (language === "ja" ? "☆特に注意" : zh ? "☆ 特别关注" : "☆ Watch")}</button>}
       </div></article>;
       })}
     </div>
     {error && <p role="alert">{error}</p>}
-    {busy ? <p role="status">{zh ? "正在读取频道…" : "Reading channel…"}</p> :
-      error ? <button className="button button-secondary" onClick={load}>{zh ? "重试" : "Retry"}</button> :
+    {busy ? <p role="status">{language === "ja" ? "チャンネルを読み込み中..." : zh ? "正在读取频道…" : "Reading channel…"}</p> :
+      error ? <button className="button button-secondary" onClick={load}>{language === "ja" ? "再試行" : zh ? "重试" : "Retry"}</button> :
       filtered.length > limit || next !== null ? <button className="button button-secondary" onClick={() => {
         if (filtered.length <= limit && next !== null) void load();
         setLimit(Math.min(limit, filtered.length) + 10);
-      }}>{zh ? "展开更多 · 每次 10 个" : "Show 10 more"}</button> :
-      <small>{zh ? "共 " + filtered.length + " 个视频" : filtered.length + " videos"}</small>}
+      }}>{language === "ja" ? "拡大 · 1 回あたり 10 個" : zh ? "展开更多 · 每次 10 个" : "Show 10 more"}</button> :
+      <small>{language === "ja" ? "合計 " + filtered.length + " 本の動画" : zh ? "共 " + filtered.length + " 个视频" : filtered.length + " videos"}</small>}
   </section>;
 }

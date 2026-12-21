@@ -1,7 +1,18 @@
 import { zh } from "./translations.zh";
 import { en } from "./translations.en";
+import { ja } from "./translations.ja";
 
-export type Language = "zh" | "en";
+export type Language = "zh" | "en" | "ja";
+
+export const languageOptions = [
+  { value: "zh", label: "简体中文" },
+  { value: "en", label: "English" },
+  { value: "ja", label: "日本語" },
+] as const;
+
+export function interfaceLanguage(value: unknown): Language {
+  return value === "en" || value === "ja" ? value : "zh";
+}
 
 /** The shape of one language's copy: whatever Chinese says, in strings.
  *
@@ -15,6 +26,6 @@ type DeepStringly<T> = {
 
 export type Translations = DeepStringly<typeof zh>;
 
-export const translations: Record<Language, Translations> = { zh, en };
+export const translations: Record<Language, Translations> = { zh, en, ja };
 
 export type TranslationKey = keyof Translations;

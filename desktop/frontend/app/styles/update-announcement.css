@@ -13,7 +13,9 @@
   border: 1px solid var(--glass-border);
   border-radius: 22px;
   color: var(--text);
-  background: var(--glass-bg);
+  background: var(--panel);
+  --muted: var(--text-secondary);
+  overflow-wrap: anywhere;
   box-shadow: var(--glass-shadow);
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
@@ -88,6 +90,8 @@
 
 .update-announcement-scroll {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--panel-subtle);
   gap: 14px;
   overflow-y: auto;
   padding: 20px 24px;
@@ -96,16 +100,23 @@
 
 .update-announcement-current {
   display: grid;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--panel);
   gap: 10px;
 }
 
 .update-announcement-notes {
   display: grid;
   gap: 8px;
-  color: var(--muted);
-  font-size: 0.8333rem;
-  line-height: 1.62;
+  color: var(--text);
+  font-size: 0.9333rem;
+  line-height: 1.7;
 }
+
+.update-announcement-notes li::marker { color: var(--text-secondary); }
+.update-announcement-footer > div { flex-wrap: wrap; }
 
 .update-announcement-notes h3 {
   margin: 7px 0 0;

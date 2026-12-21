@@ -1346,7 +1346,7 @@ def test_knowledge_file_dialogs_preview_and_export_only_text(tmp_path: Path) -> 
     assert bridge.select_knowledge_document()["data"]["path"] is None
 
 
-@pytest.mark.parametrize("filename,content", [("binary.exe", b"MZ"), ("huge.md", b"x" * (2 * 1024 * 1024 + 1)), ("empty.md", b" "), ("bad.md", b"\xff"), ("null.md", b"a\x00b")])
+@pytest.mark.parametrize("filename,content", [("binary.exe", b"MZ"), ("huge.md", b"x" * (2 * 1024 * 1024 + 1)), ("empty.md", b" "), ("bad.md", b"\xff"), ("null.md", b"a\x00b")], ids=["binary", "oversize", "empty", "bad-encoding", "null-byte"])
 def test_knowledge_file_dialog_rejects_bad_documents(tmp_path, filename, content):
     bridge = DesktopBridge(jobs=FakeJobs(), resources=FakeResources(), settings=SettingsStore(tmp_path / "data"))
     source = tmp_path / filename

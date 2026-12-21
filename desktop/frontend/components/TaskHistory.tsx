@@ -42,12 +42,12 @@ function taskId(snapshot: JobSnapshot): string {
 }
 
 
-function taskTime(snapshot: JobSnapshot): string {
+function taskTime(snapshot: JobSnapshot, language: string): string {
   const seconds = snapshot.updated_at ?? snapshot.created_at;
   if (!seconds) {
     return "";
   }
-  return new Intl.DateTimeFormat("zh-CN", {
+  return new Intl.DateTimeFormat(language, {
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
@@ -143,12 +143,12 @@ export function TaskHistory({
                   <strong>{fileName(snapshot.request?.input ?? t.history.unknownFile)}</strong>
                   <span>
                     {stateLabel}
-                    {taskTime(snapshot) ? ` · ${taskTime(snapshot)}` : ""}
+                    {taskTime(snapshot, language) ? ` · ${taskTime(snapshot, language)}` : ""}
                   </span>
                   {snapshot.error ? (
                     <small className="field-with-help">
-                      <span>{summarizeTaskError(snapshot.error)}</span>
-                      <Hint label={language === "en" ? "Error details" : "错误详情"} hint={snapshot.error} />
+                      <span>{summarizeTaskError(snapshot.error, language)}</span>
+                      <Hint label={language === "ja" ? "エラーの詳細" : language === "en" ? "Error details" : "错误详情"} hint={snapshot.error} />
                     </small>
                   ) : null}
                 </div>

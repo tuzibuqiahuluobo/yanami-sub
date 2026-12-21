@@ -22,7 +22,7 @@ export function BatchCompletionObserver({ enabled }: { enabled: boolean }) {
         lastRun.current = current.run_id;
         const { done, failed, skipped } = current;
         const succeeded = current.state === "completed" && done > 0 && !failed && !skipped;
-        const message = language === "en" ? `Batch ended: ${done} complete, ${failed} failed, ${skipped} partial/skipped. Log: ${current.log_path}` : `批处理结束：完成 ${done}，失败 ${failed}，部分完成/跳过 ${skipped}。日志：${current.log_path}`;
+        const message = language === "ja" ? `一括処理終了：完了 ${done}、失敗 ${failed}、一部完了・スキップ ${skipped}。ログ：${current.log_path}` : language === "en" ? `Batch ended: ${done} complete, ${failed} failed, ${skipped} partial/skipped. Log: ${current.log_path}` : `批处理结束：完成 ${done}，失败 ${failed}，部分完成/跳过 ${skipped}。日志：${current.log_path}`;
         (succeeded ? showSuccess : showNotice)(message, `batch-ended-${current.batch_id}-${current.run_id}`);
         if (succeeded) void playNotification("batch");
       } catch { /* Keep observed state through bridge failures. */ }
