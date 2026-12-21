@@ -696,3 +696,15 @@
   font-size: 0.8rem;
 }
 
+.side-import {
+  min-width: 0;
+  border: 1px solid var(--border);
+  background: var(--panel-subtle);
+  border-radius: var(--radius-control);
+  padding: 0 14px;
+  overflow-wrap: anywhere;
+}
+.side-import > summary { padding: 12px 0; cursor: pointer; font-size: .84rem; }
+.side-import > summary strong { color: var(--accent); }
+.side-import > .field { padding: 10px 0 14px; gap: 14px; }
+

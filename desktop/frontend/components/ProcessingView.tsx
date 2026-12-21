@@ -1,4 +1,5 @@
 "use client";
+import { interfaceMessage } from "@/lib/interfaceMessages";
 
 import {
   Check,
@@ -84,8 +85,8 @@ export function ProcessingView({
     "raw-srt": t.processing.stages.rawSrt,
     "translated-srt": t.processing.stages.translatedSrt,
     "final-srt": t.processing.stages.finalSrt,
-    diarize: language === "en" ? "Speaker labels" : "说话人标记",
-    "speaker-tracks": language === "en" ? "Speaker exports" : "分轨导出",
+    diarize: language === "ja" ? "話し手タグ" : language === "en" ? "Speaker labels" : "说话人标记",
+    "speaker-tracks": language === "ja" ? "トラックのエクスポート" : language === "en" ? "Speaker exports" : "分轨导出",
   };
   const headline = task.phase === "failed"
     ? t.processing.failedHeadline
@@ -130,10 +131,10 @@ export function ProcessingView({
             <h2>{headline}</h2>
             <span>
               {task.phase === "failed"
-                ? summarizeTaskError(task.error?.message)
-                : task.statusMessage || t.processing.initializing}
+                ? summarizeTaskError(task.error?.message, language)
+                : interfaceMessage(task.statusMessage, language) || t.processing.initializing}
             </span>
-            {task.phase === "failed" && task.error?.message && <Hint label={language === "en" ? "Error details" : "错误详情"} hint={task.error.message} />}
+            {task.phase === "failed" && task.error?.message && <Hint label={language === "ja" ? "エラーの詳細" : language === "en" ? "Error details" : "错误详情"} hint={task.error.message} />}
           </div>
         </div>
 

@@ -182,7 +182,7 @@ export async function migrateLegacyKeys(): Promise<boolean> {
   }
   const language = store.getItem(LEGACY_LANGUAGE);
   if (language !== null && cache.ui.language === undefined) {
-    ui.language = language === "en" ? "en" : "zh";
+    ui.language = language === "en" || language === "ja" ? language : "zh";
   }
   const closeAction = store.getItem(LEGACY_CLOSE_ACTION);
   if (closeAction !== null && cache.ui.closeWindowAction === undefined) {

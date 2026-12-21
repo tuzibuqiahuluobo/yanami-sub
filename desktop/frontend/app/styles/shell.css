@@ -212,12 +212,20 @@
 
 /* The startup update check has nowhere else to speak: the settings page is
    two clicks away and says nothing until it is opened. */
-.nav-dot {
-  width: 6px;
-  height: 6px;
-  margin-left: auto;
+.nav-dot, .unread-dot, .tab-dot {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: var(--accent, #6b6bd6);
+  background: #ed394b;
+}
+.unread-dot {
+  margin-inline-end: 6px;
+  vertical-align: middle;
+}
+.nav-dot {
+  margin-left: auto;
 }
 
 .sidebar-meta {

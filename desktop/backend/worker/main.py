@@ -33,7 +33,7 @@ from finesub_bootstrap.locks import (
 
 from desktop.backend.common.models import TaskRequest
 from desktop.backend.common.artifact_diagnostics import TASK_DIAGNOSTICS, append_artifact_diagnostics, paths_from_output
-from desktop.backend.common.core_compat import effective_task_request, llm_call_options, speech_call_options
+from desktop.backend.common.core_compat import effective_task_request, llm_call_options, validate_side_track, speech_call_options
 from desktop.backend.settings.local_agents import install_local_agent_command_overrides
 from desktop.backend.worker.agent_health_check import (
     check_agent_health,
@@ -509,6 +509,8 @@ def _execute_pipeline(
     knowledge: str | None = None,
     route: SourceRoute | None = None,
 ) -> Any:
+    if stage in {"translated-srt", "final-srt"}:
+        validate_side_track(request)
     _prepare_task_knowledge(request, stage=stage, knowledge=knowledge,
         config_files=getattr(route, "backup_files", None))
     from desktop.backend.worker.url_input import run_after_url_download
@@ -545,6 +547,8 @@ def _execute_pipeline(
         style_mode=request.style_mode,
         download_video_source=request.download_video_source,
         refined_srt=request.refined_srt,
+        side_track=request.side_track if stage in {'translated-srt', 'final-srt'} else None,
+        chat_condense=request.chat_condense if request.side_track and stage in {'translated-srt', 'final-srt'} else None,
         task_id=task_id,
         postprocess_profile=request.postprocess_profile,
         max_retries_per_window=request.max_retries_per_window,

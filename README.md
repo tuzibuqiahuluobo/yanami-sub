@@ -3,8 +3,8 @@
 <h1 align="center">Yanami Sub</h1>
 
 <p align="center">
-  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.4"><img src="https://img.shields.io/badge/Release-v0.3.4-1683d8?style=flat-square" alt="Release v0.3.4"></a>
-  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.5-rc.1.post6"><img src="https://img.shields.io/badge/Preview-v0.3.5_RC1.6-8067df?style=flat-square" alt="Preview v0.3.5 RC1.6"></a>
+  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.5"><img src="https://img.shields.io/badge/Release-v0.3.5-1683d8?style=flat-square" alt="Release v0.3.5"></a>
+  <img src="https://img.shields.io/badge/UI-中文%20%7C%20English%20%7C%20日本語-8067df?style=flat-square" alt="简体中文 · English · 日本語">
   <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/stargazers"><img src="https://img.shields.io/github/stars/tuzibuqiahuluobo/yanami-sub?style=flat-square&amp;label=Stars&amp;color=f5a008" alt="GitHub Stars"></a>
   <img src="https://img.shields.io/badge/Python-3.12-24bd90?style=flat-square" alt="Python 3.12">
   <img src="https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-65758c?style=flat-square" alt="Windows 10 / 11 x64">
@@ -36,7 +36,13 @@ Yanami Sub is a Windows desktop app built on [FineSub](https://github.com/caca23
 
 基于 [FineSub](https://github.com/caca2331/finesub) 的字幕工作台。先用本地 Whisper 生成原文字幕；需要翻译时，再配置本地 Agent 或 API。
 
-**[下载正式版 0.3.4](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.4)** · [试用预览版 0.3.5 RC1.6](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.5-rc.1.post6)
+**[下载 0.3.5 正式版 · Windows x64](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/download/v0.3.5/Yanami-Sub-0.3.5-Setup.exe)** · [更新说明](docs/release-notes-v0.3.5.md)
+
+> 从 0.3.4 升级？请在「资源」重建 Python 环境。CUDA 13 需要 NVIDIA 580 或更高版本驱动，不兼容时可选择 CPU。
+
+- **界面语言**：在「设置 → 外观与音效 → 界面语言」切换简体中文、English、日本語，不改变字幕和知识库词条。
+- **[频道字幕](docs/manual/tools.md)**：输入 YouTube @账号，批量下载字幕，或订阅频道，跟踪旧视频新增的字幕。
+- **[旁轨自动对齐](docs/manual/task.md)**：提供原节目视频和字幕，按画面匹配录播。预览暂停、回放等片段后，可单次处理或批量生成。
 
 ### 第一次使用：生成一份字幕
 
@@ -62,7 +68,7 @@ Yanami Sub is a Windows desktop app built on [FineSub](https://github.com/caca23
 | ![下载 YouTube 已有字幕](docs/manual/media/tools.webp) | **[工具](docs/manual/tools.md)**<br>字幕下载 → 粘贴视频链接 → 识别 → 选择轨道和格式 → 另存字幕。 |
 | ![描述问题并在本机打包日志](docs/manual/media/feedback.webp) | **[反馈](docs/manual/feedback.md)**<br>描述问题 → 选择材料 → 生成报告并打包日志。审阅后再决定是否公开提交。 |
 
-演示基于 0.3.5 RC1.6 的预览界面，使用示例文件和模拟数据。频道订阅、旁轨自动对齐等功能仅在预览版提供。
+演示录自 RC1.6，使用示例文件和模拟数据，个别按钮和文案与正式版略有不同。
 
 [全部操作手册](docs/manual/README.md) · [常见安装问题](docs/manual/resources.md) · [知识库共享指南](docs/knowledge-sharing.zh-CN.md) · [旧版升级](docs/manual/settings.md)
 
@@ -70,7 +76,7 @@ Yanami Sub is a Windows desktop app built on [FineSub](https://github.com/caca23
 
 - [桌面端维护与发布](desktop/README_DEV.md) · [GitHub Actions 构建](desktop/docs/cloud-build.md)
 - [核心兼容矩阵](docs/core-compatibility.md) · [来源与第三方许可](NOTICE.md)
-- 核心固定提交：[889cb7e](https://github.com/caca2331/finesub/tree/889cb7e1908680f2ecab58af7306935159aa581e)，由 [core-source.json](desktop/resources/core-source.json) 管理。
+- 核心固定提交：[3ffc8ea](https://github.com/caca2331/finesub/tree/3ffc8ea07e4ba27599c2c3f32108570a2ce716da)，由 [core-source.json](desktop/resources/core-source.json) 管理。
 - 桌面迁移锚点：[FineSub 0.5.0pre/desktop](https://github.com/caca2331/finesub/tree/0.5.0pre/desktop)。
 
 维护者：[tuzibuqiahuluobo](https://github.com/tuzibuqiahuluobo)。FineSub 原作者 / 上游维护者：[caca2331](https://github.com/caca2331)。桌面署名贡献者：caca2331、tuzibuqiahuluobo、回不去的星光。

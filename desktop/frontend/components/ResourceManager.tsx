@@ -1,4 +1,5 @@
 "use client";
+import { resourceDetail } from "@/lib/formatters";
 
 import {
   Activity,
@@ -558,7 +559,7 @@ export function ResourceManager({
                       <Check size={12} />
                     )}
                     {getResourceInfo(resource.id, t).title}
-                    {resource.detail && <Hint label={language === "en" ? "Resource details" : "组件详情"} hint={resource.detail} />}
+                    {resource.detail && <Hint label={language === "ja" ? "コンポーネントの詳細" : language === "en" ? "Resource details" : "组件详情"} hint={resourceDetail(resource.detail, language)} />}
                   </span>
                 );
               })}
@@ -766,7 +767,7 @@ export function ResourceManager({
                   <div className="resource-card-copy">
                     <div>
                       <h2>{resourceInfo.title}</h2>
-                      {required ? <span className="resource-required-label">{language === "en" ? "Required for this task" : "此任务必需"}</span> : null}
+                      {required ? <span className="resource-required-label">{language === "ja" ? "このタスクに必要" : language === "en" ? "Required for this task" : "此任务必需"}</span> : null}
                       <span
                         className={`resource-label${ready ? " is-ready" : ""
                           }${running ? " is-busy" : ""}${failed ? " is-failed" : ""
@@ -795,8 +796,8 @@ export function ResourceManager({
                     </div>
                     <p>{resourceInfo.detail}</p>
                     {required ? <p className="resource-required-reason">{resource.id === "yt-dlp"
-                      ? (language === "en" ? "Link tasks need yt-dlp to download media." : "链接任务需要 yt-dlp 下载媒体。")
-                      : (language === "en" ? "Install this component before continuing the task." : "继续任务前需要安装此组件。")}</p> : null}
+                      ? (language === "ja" ? "リンクされたタスクには、yt-dlp ダウンロードメディアが必要です。" : language === "en" ? "Link tasks need yt-dlp to download media." : "链接任务需要 yt-dlp 下载媒体。")
+                      : (language === "ja" ? "このコンポーネントは、タスクを進める前にインストールする必要があります。" : language === "en" ? "Install this component before continuing the task." : "继续任务前需要安装此组件。")}</p> : null}
                     <div className="resource-meta">
                       <small>
                         {resource.version === "on-demand"
@@ -848,7 +849,7 @@ export function ResourceManager({
                                 ? t.resources.actions.checkAndInstall
                               : t.resources.actions.downloadAndInstall}
                   </button>
-                  {blockedBy && <Hint label={language === "en" ? "Required resource" : "所需组件"}
+                  {blockedBy && <Hint label={language === "ja" ? "必要な部品" : language === "en" ? "Required resource" : "所需组件"}
                     hint={t.resources.blockedBy.replace("{resource}", getResourceInfo(blockedBy, t).title || blockedBy)} />}
                 </div>
                 {install && !submitting ? (
@@ -943,7 +944,7 @@ export function ResourceManager({
                   </div>
                 ) : resource.detail ? (
                   <p className={failed ? "resource-error" : "resource-detail"}>
-                    {resource.detail}
+                    {resourceDetail(resource.detail, language)}
                   </p>
                 ) : null}
               </div>

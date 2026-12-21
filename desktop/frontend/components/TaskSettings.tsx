@@ -1,4 +1,5 @@
 "use client";
+import { SideTrackField } from "./SideTrackField";
 import { presetLabel } from "../lib/routingLabels";
 
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
@@ -28,6 +29,8 @@ interface TaskSettingsProps {
   apiKeys?: Record<ApiProvider, "configured" | "missing">;
   disabled?: boolean;
   batchMode?: boolean;
+  recording?: string;
+  batchSideTracks?: React.ReactNode;
   onChange: (changes: Partial<Omit<TaskRequest, "input">>) => void;
   onOpenSettings?: (target: ApiProvider | "agents" | "routing") => void;
 }
@@ -69,6 +72,8 @@ export function TaskSettings({
   apiKeys,
   disabled,
   batchMode = false,
+  recording,
+  batchSideTracks,
   onChange: commitChanges,
   onOpenSettings,
 }: TaskSettingsProps) {
@@ -202,7 +207,7 @@ export function TaskSettings({
       </div>
 
       <div className="task-tabs" data-tab={tab} role="tablist"
-        aria-label={language === "en" ? "Processing options" : "处理选项"}
+        aria-label={language === "ja" ? "処理オプション" : language === "en" ? "Processing options" : "处理选项"}
         onKeyDown={(event) => {
           let next: SettingsTab;
           if (event.key === "Home") next = "speech";
@@ -243,59 +248,66 @@ export function TaskSettings({
       {tab === "speech" ? (
         <div className="field-grid" role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-speech`}>
           <div className="field field-wide">
-            <FieldHelp label={language === "en" ? "Transcription engine" : "语音识别引擎"}
-              hint={language === "en" ? "Joint transcription skips Whisper and separation; timestamps and speaker labels come from the selected engine." : "一体转写不运行 Whisper 和人声分离，时间轴与说话人标签由所选引擎提供。"} />
-            <CustomSelect ariaLabel={language === "en" ? "Transcription engine" : "语音识别引擎"}
+            <FieldHelp label={language === "ja" ? "音声認識エンジン" : language === "en" ? "Transcription engine" : "语音识别引擎"}
+              hint={language === "ja" ? "ユニファイド トランスレーショナルは Whisper と人の声分離を実行せず、タイムラインとスピーカー ラベルは選択したエンジンによって提供されます。" : language === "en" ? "Joint transcription skips Whisper and separation; timestamps and speaker labels come from the selected engine." : "一体转写不运行 Whisper 和人声分离，时间轴与说话人标签由所选引擎提供。"} />
+            <CustomSelect ariaLabel={language === "ja" ? "音声認識エンジン" : language === "en" ? "Transcription engine" : "语音识别引擎"}
               value={request.asr ?? "local"} disabled={disabled} onChange={(value) => onChange({
-                asr: value as TaskRequest["asr"], asr_rows: value === "moss-diarization-aligner" ? "mai2" : null, moss_pro_paid: false,
+                asr: value as TaskRequest["asr"], asr_rows: value === "moss-diarization-aligner" ? "mai2" : null, moss_pro_paid: false, gemini_transcribe_paid: false,
               })}
               options={[
-                { value: "local", label: language === "en" ? "Local Whisper (default)" : "本地 Whisper（默认，不上传）" },
-                { value: "moss-local", label: language === "en" ? "Local MOSS · NVIDIA 8 GB+ GPU" : "本地 MOSS（NVIDIA RTX 30+，显存至少 8 GB）" },
-                { value: "moss-diarization-aligner", label: language === "en" ? "Cloud transcript + local MOSS speakers" : "混合转写：云端出字幕，本地 MOSS 分说话人" },
-                { value: "gemini-35t", label: "Gemini 3.5 Transcribe · Cloud" },
+                { value: "local", label: language === "ja" ? "ローカル Whisper（標準・アップロードなし）" : language === "en" ? "Local Whisper (default)" : "本地 Whisper（默认，不上传）" },
+                { value: "moss-local", label: language === "ja" ? "ローカルの MOSS (NVIDIA RTX 30+、最低 8 GB のメモリ)" : language === "en" ? "Local MOSS · NVIDIA 8 GB+ GPU" : "本地 MOSS（NVIDIA RTX 30+，显存至少 8 GB）" },
+                { value: "moss-diarization-aligner", label: language === "ja" ? "ハイブリッドトランスレーション: クラウド字幕、ネイティブ MOSS スピーカー" : language === "en" ? "Cloud transcript + local MOSS speakers" : "混合转写：云端出字幕，本地 MOSS 分说话人" },
+                { value: "gemini-transcribe", label: "Gemini Transcribe 1 · Cloud" },
                 { value: "moss-pro", label: "MOSS Pro · Cloud" },
-                { value: "mai2", label: "MAI-Transcribe-2 · Cloud" },
+                { value: "qwen-asr", label: "Qwen-Audio 3.1 · Cloud" },
+                { value: "mai2", label: "MAI-Transcribe-2.5 · Cloud" },
                 { value: "scribe", label: "ElevenLabs Scribe · Cloud" },
               ]} />
-            {request.asr === "moss-local" ? <small className="field-help" role="note">{language === "en" ? "Local MOSS downloads additional weights on first use and requires a supported NVIDIA GPU." : "本地 MOSS 首次需下载模型，仅支持符合条件的 NVIDIA 显卡。"}</small> : null}
+            {request.asr === "moss-local" ? <small className="field-help" role="note">{language === "ja" ? "オンプレミスの MOSS は、NVIDIA グラフィックス カードのみに対応するモデルを初めてダウンロードする必要があります。" : language === "en" ? "Local MOSS downloads additional weights on first use and requires a supported NVIDIA GPU." : "本地 MOSS 首次需下载模型，仅支持符合条件的 NVIDIA 显卡。"}</small> : null}
             {request.asr === "moss-diarization-aligner" ? <div className="field">
-              <span>{language === "en" ? "Cloud subtitle source" : "云端字幕来源"}</span>
-              <CustomSelect ariaLabel={language === "en" ? "Cloud subtitle source" : "云端字幕来源"}
+              <span>{language === "ja" ? "クラウド字幕のソース" : language === "en" ? "Cloud subtitle source" : "云端字幕来源"}</span>
+              <CustomSelect ariaLabel={language === "ja" ? "クラウド字幕のソース" : language === "en" ? "Cloud subtitle source" : "云端字幕来源"}
                 value={request.asr_rows ?? ""} disabled={disabled}
-                onChange={(value) => onChange({ asr_rows: value as TaskRequest["asr_rows"] })}
+                onChange={(value) => onChange({ gemini_transcribe_paid: false, asr_rows: value as TaskRequest["asr_rows"] })}
                 options={[
-                  { value: "mai2", label: "MAI-Transcribe-2" },
+                  { value: "mai2", label: "MAI-Transcribe-2.5" },
                   { value: "scribe", label: "ElevenLabs Scribe" },
-                  { value: "gemini-35t", label: "Gemini 3.5 Transcribe" },
+                  { value: "gemini-transcribe", label: "Gemini Transcribe 1" },
                 ]} />
-              <small className="field-help">{language === "en" ? "The provider supplies text and timing. Local MOSS labels the speakers and needs an NVIDIA RTX 30+ GPU with at least 8 GB of VRAM." : "云端服务生成文字和时间轴，本地 MOSS 判断每行是谁说的；需要 NVIDIA RTX 30 系列或更新显卡和至少 8 GB 显存。"}</small>
+              <small className="field-help">{language === "ja" ? "クラウド サービスによって生成されるテキストとタイムライン、ローカルの MOSS は、行ごとに誰が言ったかを判断し、NVIDIA RTX 30 シリーズまたはグラフィック カードの更新と、少なくとも 8 GB のメモリが必要です。" : language === "en" ? "The provider supplies text and timing. Local MOSS labels the speakers and needs an NVIDIA RTX 30+ GPU with at least 8 GB of VRAM." : "云端服务生成文字和时间轴，本地 MOSS 判断每行是谁说的；需要 NVIDIA RTX 30 系列或更新显卡和至少 8 GB 显存。"}</small>
             </div> : null}
             {request.asr && !["local", "moss-local"].includes(request.asr) ? <div className="inline-note" role="note">
-              <p>{language === "en" ? "Starting uploads this task’s audio to the selected provider. Quota and charges follow your account. Configure credentials in Settings first." : "开始后会将本次音频上传到对应服务商，额度和费用取决于你的账号。请先在设置中配置凭据。"}</p>
-              {request.asr === "moss-pro" ? <SakugaCheck className="checkbox-row" checked={request.moss_pro_paid ?? false} disabled={disabled} onChecked={(moss_pro_paid) => onChange({ moss_pro_paid })}>{language === "en" ? "Allow MOSS Pro prepaid balance after free quota (this task only)" : "免费额度用完后允许使用 MOSS Pro 预付余额（仅本次，不记忆）"}</SakugaCheck> : null}
-              <button type="button" className="button button-secondary button-compact" onClick={() => onOpenSettings?.("routing")}>{language === "en" ? "Configure cloud credentials" : "配置云端凭据"}</button>
+              <p>{language === "ja" ? "開始時にこの音声をサービスプロバイダーにアップロードします。金額と料金はアカウントによって異なります。設定で資格情報を設定してください。" : language === "en" ? "Starting uploads this task’s audio to the selected provider. Quota and charges follow your account. Configure credentials in Settings first." : "开始后会将本次音频上传到对应服务商，额度和费用取决于你的账号。请先在设置中配置凭据。"}</p>
+              {(request.asr === "gemini-transcribe" || request.asr_rows === "gemini-transcribe") ? <SakugaCheck className="checkbox-row" checked={!!request.gemini_transcribe_paid} disabled={disabled} onChecked={(gemini_transcribe_paid) => onChange({ gemini_transcribe_paid })}>{language === "ja" ? "無料クレジットが終了した場合、または無料キーが設定されていない場合は、Gemini による有料トランスコーディングが許可されます (この場合のみ)。" : language === "en" ? "Allow paid Gemini transcription when free quota runs out or no free key is set (this run only)" : "免费额度用完或未配置免费密钥时，允许使用 Gemini 付费转写（仅本次）"}</SakugaCheck> : null}
+              {request.asr === "moss-pro" ? <SakugaCheck className="checkbox-row" checked={request.moss_pro_paid ?? false} disabled={disabled} onChecked={(moss_pro_paid) => onChange({ moss_pro_paid })}>{language === "ja" ? "無料枠利用後、MOSS Pro プリペイド残高の使用が可能(今回のみ、記憶なし)" : language === "en" ? "Allow MOSS Pro prepaid balance after free quota (this task only)" : "免费额度用完后允许使用 MOSS Pro 预付余额（仅本次，不记忆）"}</SakugaCheck> : null}
+              <button type="button" className="button button-secondary button-compact" onClick={() => onOpenSettings?.("routing")}>{language === "ja" ? "クラウド認証情報の設定" : language === "en" ? "Configure cloud credentials" : "配置云端凭据"}</button>
             </div> : null}
           </div>
           <SpeakerSettings request={request} disabled={disabled} onChange={onChange} />
-          <details className="field field-wide"><summary>{language === "en" ? "Recognition repair and alignment" : "识别补漏与时间对齐（高级）"}</summary>
+          <details className="field field-wide"><summary>{language === "ja" ? "補足と時間配置の識別(上級)" : language === "en" ? "Recognition repair and alignment" : "识别补漏与时间对齐（高级）"}</summary>
             <div className="speaker-model-grid">
-              <div className="field"><span>{language === "en" ? "Cloud transcription repair" : "云端转写补漏"}</span>
+              <div className="field"><span>{language === "ja" ? "雲の補筆" : language === "en" ? "Cloud transcription repair" : "云端转写补漏"}</span>
                 <CustomSelect value={request.asr_repair ?? "on"} disabled={disabled} onChange={(value) => onChange({ asr_repair: value as TaskRequest["asr_repair"] })}
-                  options={[{ value: "on", label: language === "en" ? "On (recommended)" : "开启（推荐）" }, { value: "off", label: language === "en" ? "Off" : "关闭" }, { value: "quota", label: language === "en" ? "Allow additional Gemini daily requests" : "允许额外消耗 Gemini 每日请求额度" }]} /></div>
+                  options={[{ value: "on", label: language === "ja" ? "オン（推奨）" : language === "en" ? "On (recommended)" : "开启（推荐）" }, { value: "off", label: language === "ja" ? "オフ" : language === "en" ? "Off" : "关闭" }, { value: "quota", label: language === "ja" ? "Gemini の 1 日あたりのリクエスト容量を増やす" : language === "en" ? "Allow additional Gemini daily requests" : "允许额外消耗 Gemini 每日请求额度" }]} /></div>
+              {request.asr && request.asr !== "local" && <div className="field">
+                <span>{language === "ja" ? "欠落した曲の復元(追加料金がかかる場合があります)" : language === "en" ? "Recover missing songs (may cost extra)" : "补回漏识别的歌曲（可能额外计费）"}</span>
+                <CustomSelect value={request.song_rescue ?? "auto"} disabled={disabled} onChange={(value) => onChange({ song_rescue: value as TaskRequest["song_rescue"] })}
+                  options={[{ value: "auto", label: language === "ja" ? "自動" : language === "en" ? "Auto" : "自动" }, { value: "on", label: language === "ja" ? "オン" : language === "en" ? "On" : "开启" }, { value: "off", label: language === "ja" ? "オフ" : language === "en" ? "Off" : "关闭" }]} />
+              </div>}
               {(["squeeze_repair", "gap_fill", "row_fill"] as const).map((key) => <div className="field" key={key}>
-                <span>{({ squeeze_repair: language === "en" ? "Repair collapsed cues" : "修复一闪而过的字幕", gap_fill: language === "en" ? "Fill missing speech gaps" : "补回漏识别的空档", row_fill: language === "en" ? "Recover missing words (optional)" : "补回行内漏字（可选）" })[key]}</span>
+                <span>{({ squeeze_repair: language === "ja" ? "表示時間が短すぎる字幕を修正" : language === "en" ? "Repair collapsed cues" : "修复一闪而过的字幕", gap_fill: language === "ja" ? "認識が抜けた区間を補完" : language === "en" ? "Fill missing speech gaps" : "补回漏识别的空档", row_fill: language === "ja" ? "行内の抜けた単語を補完（任意）" : language === "en" ? "Recover missing words (optional)" : "补回行内漏字（可选）" })[key]}</span>
                 <CustomSelect value={request[key] ?? (key === "row_fill" ? "off" : "auto")} disabled={disabled} onChange={(value) => onChange({ [key]: value })}
-                  options={[...(key === "row_fill" ? [] : [{ value: "auto", label: language === "en" ? "Automatic (recommended)" : "自动（推荐）" }]), { value: "on", label: language === "en" ? "On" : "开启" }, { value: "off", label: language === "en" ? "Off" : "关闭" }]} /></div>)}
+                  options={[...(key === "row_fill" ? [] : [{ value: "auto", label: language === "ja" ? "自動 (推奨)" : language === "en" ? "Automatic (recommended)" : "自动（推荐）" }]), { value: "on", label: language === "ja" ? "オン" : language === "en" ? "On" : "开启" }, { value: "off", label: language === "ja" ? "オフ" : language === "en" ? "Off" : "关闭" }]} /></div>)}
             </div>
-            <div className="field"><span>{language === "en" ? "Local forced alignment" : "本地强制对齐"}</span>
-              <CustomSelect ariaLabel={language === "en" ? "Local forced alignment" : "本地强制对齐"}
+            <div className="field"><span>{language === "ja" ? "ローカル配置を強制" : language === "en" ? "Local forced alignment" : "本地强制对齐"}</span>
+              <CustomSelect ariaLabel={language === "ja" ? "ローカル配置を強制" : language === "en" ? "Local forced alignment" : "本地强制对齐"}
                 value={typeof request.asr_aligner === "boolean" ? (request.asr_aligner ? "on" : "off") : request.asr_aligner ?? "auto"}
                 disabled={disabled} onChange={value => onChange({ asr_aligner: value as "auto" | "on" | "off" })}
-                options={[{ value: "auto", label: language === "en" ? "Automatic (recommended)" : "自动（推荐）" },
-                  { value: "on", label: language === "en" ? "On" : "开启" }, { value: "off", label: language === "en" ? "Off" : "关闭" }]} />
+                options={[{ value: "auto", label: language === "ja" ? "自動 (推奨)" : language === "en" ? "Automatic (recommended)" : "自动（推荐）" },
+                  { value: "on", label: language === "ja" ? "オン" : language === "en" ? "On" : "开启" }, { value: "off", label: language === "ja" ? "オフ" : language === "en" ? "Off" : "关闭" }]} />
             </div>
-            <small className="field-help">{language === "en" ? "Options apply only to supported engines. Repair may increase processing time; quota mode can spend more requests." : "各选项仅在支持的引擎中生效。补漏会增加处理时间；quota 模式会额外消耗请求额度。"}</small>
+            <small className="field-help">{language === "ja" ? "各オプションはサポートされているエンジンでのみ有効になります。オーバーフローは処理時間を増やし、quota モードではリクエスト枠が余分に消費されます。" : language === "en" ? "Options apply only to supported engines. Repair may increase processing time; quota mode can spend more requests." : "各选项仅在支持的引擎中生效。补漏会增加处理时间；quota 模式会额外消耗请求额度。"}</small>
           </details>
           <div className="field">
             <span>{t.newTask.settings.language}</span>
@@ -359,20 +371,20 @@ export function TaskSettings({
               switching back to final-srt must find them where they were. */}
           <div className="field-grid">
             {unifiedMedia ? <div className="field field-wide">
-              <FieldHelp label={language === "en" ? "Preset for this task" : "本次任务预设"}
-                hint={language === "en" ? "The preset changes this task’s options, but keeps your knowledge-base read/write choice and global routing unchanged." : "切换预设只改变本任务的处理参数，保留知识库读写选择，不修改全局路由。"} />
+              <FieldHelp label={language === "ja" ? "このタスクのプリセット" : language === "en" ? "Preset for this task" : "本次任务预设"}
+                hint={language === "ja" ? "プリセットを切り替えて、このタスクの処理パラメータのみを変更し、ナレッジベースで読み取り/書き込みオプションを保持し、グローバル ルートを変更しません。" : language === "en" ? "The preset changes this task’s options, but keeps your knowledge-base read/write choice and global routing unchanged." : "切换预设只改变本任务的处理参数，保留知识库读写选择，不修改全局路由。"} />
               <CustomSelect value={request.llm_preset ?? ""} disabled={disabled || !translationSelected}
-                ariaLabel={language === "en" ? "Task preset" : "任务预设"}
+                ariaLabel={language === "ja" ? "タスクのプリセット" : language === "en" ? "Task preset" : "任务预设"}
                 onChange={(value) => {
                   const chosen = routing?.presets.find((item) => item.id === (value || routing.active_preset_id));
                   commitChanges({ ...chosen?.defaults, knowledge: request.knowledge, llm_preset: value, llm_preset_defaults: false });
                 }}
-                options={[{ value: "", label: language === "en" ? "Use settings preset" : "跟随设置中的预设" },
-                  ...(routing?.presets ?? []).map((item) => ({ value: item.id, label: presetLabel(item.id, item.name, language === "en") }))]} />
+                options={[{ value: "", label: language === "ja" ? "設定のプリセットに従う" : language === "en" ? "Use settings preset" : "跟随设置中的预设" },
+                  ...(routing?.presets ?? []).map((item) => ({ value: item.id, label: presetLabel(item.id, item.name, language) }))]} />
             </div> : null}
             {source === "agent" ? <div className="field field-wide task-route-field">
               <FieldHelp label={t.newTask.settings.agentChoice}
-                hint={language === "en" ? `Some AGY models accept audio or video. Codex, Claude, DSH and ${unifiedMedia ? "CodeBuddy" : "WorkBuddy"} use text. Web search needs a matching route and account access. CLI detection does not verify sign-in.` : `AGY 部分模型支持音频或视频；Codex、Claude、DSH、${unifiedMedia ? "CodeBuddy" : "WorkBuddy"} 使用纯文本。联网搜索需要相应路由和账号权限；检测到 CLI 不代表已登录。`} />
+                hint={language === "ja" ? `AGYモデルでは、オーディオまたはビデオがサポートされており、Codex、Claude、DSH、${unifiedMedia ? "CodeBuddy" : "WorkBuddy"} プレーンテキストを使用します。ネットワーク検索には、適切なルーティングとアカウント権限が必要です。CLI が検出されても、ログオンしているわけではありません。` : language === "en" ? `Some AGY models accept audio or video. Codex, Claude, DSH and ${unifiedMedia ? "CodeBuddy" : "WorkBuddy"} use text. Web search needs a matching route and account access. CLI detection does not verify sign-in.` : `AGY 部分模型支持音频或视频；Codex、Claude、DSH、${unifiedMedia ? "CodeBuddy" : "WorkBuddy"} 使用纯文本。联网搜索需要相应路由和账号权限；检测到 CLI 不代表已登录。`} />
               <CustomSelect
                 value={request.llm_agent ?? ""}
                 disabled={disabled || !translationSelected}
@@ -387,7 +399,7 @@ export function TaskSettings({
                 ]}
               />
               <small className="field-help">{t.newTask.settings.agentChoiceHint}</small>
-              {unifiedMedia ? <small className="field-help">{language === "en" ? "CodeBuddy must be selected explicitly; its upstream fallback group may spend credits. The all-agents automatic order excludes it." : "CodeBuddy 需要手动指定；其上游候选组可能消耗积分。自动依次尝试所有 Agent 时不会启用它。"}</small> : null}
+              {unifiedMedia ? <small className="field-help">{language === "ja" ? "CodeBuddy は手動で指定する必要があります。上流の候補グループがポイントを消費する可能性があります。すべてのエージェントを自動的に試行するときに有効になりません。" : language === "en" ? "CodeBuddy must be selected explicitly; its upstream fallback group may spend credits. The all-agents automatic order excludes it." : "CodeBuddy 需要手动指定；其上游候选组可能消耗积分。自动依次尝试所有 Agent 时不会启用它。"}</small> : null}
                 {onOpenSettings ? <button type="button" className="button button-secondary button-compact agent-setup-shortcut" onClick={() => onOpenSettings("agents")}>{t.newTask.settings.agentChoiceSetup}<span aria-hidden="true">→</span></button> : null}
             </div> : null}
             {source === "manual" ? <div className="field field-wide task-route-field">
@@ -415,16 +427,16 @@ export function TaskSettings({
                 options={routeOptions}
               />
               <small className="field-help">{t.newTask.settings.llmRouteHint}</small>
-              <small className="field-help">{language === "en" ? "If any fallback candidate cannot process audio/video, correction uses text; local speech recognition is unaffected." : "如回退候选不能全部处理音频/视频，纠错会改用纯文本；本地语音识别不受影响。"}</small>
+              <small className="field-help">{language === "ja" ? "音声/ビデオを完全に処理できない場合、修正はプレーンテキストに変更され、ローカル音声認識は影響を受けません。" : language === "en" ? "If any fallback candidate cannot process audio/video, correction uses text; local speech recognition is unaffected." : "如回退候选不能全部处理音频/视频，纠错会改用纯文本；本地语音识别不受影响。"}</small>
             </div> : null}
             {translationSelected && workBuddySelected ? (
               <div className="field field-wide task-route-field">
-                <strong>{unifiedMedia ? (language === "en" ? "CodeBuddy quick workflow" : "CodeBuddy 快速流程") : (language === "en" ? "WorkBuddy quick workflow" : "WorkBuddy 快速流程")}</strong>
-                {unifiedMedia ? <small className="field-help">{language === "en" ? "CodeBuddy models and their fallbacks may spend credits; check your account plan and vendor billing." : "CodeBuddy 模型及其回退候选可能消耗积分，请确认账号套餐及厂商计费。"}</small> : null}
-                <small className="field-help">{language === "en" ? "Keep correction and translation; use text/efficiency mode without web research or knowledge-base processing. This reduces extra calls, but context and terminology checks may be less thorough. Model choice, concurrency and budget checks are unchanged." : "保留纠错翻译，使用纯文本效率模式，关闭联网调查和知识库处理。可减少额外调用，但背景与术语校验可能减少；不更换模型、不提高并发，保留窗口预算检查。"}</small>
+                <strong>{unifiedMedia ? (language === "ja" ? "CodeBuddy 高速プロセス" : language === "en" ? "CodeBuddy quick workflow" : "CodeBuddy 快速流程") : (language === "ja" ? "WorkBuddy 高速プロセス" : language === "en" ? "WorkBuddy quick workflow" : "WorkBuddy 快速流程")}</strong>
+                {unifiedMedia ? <small className="field-help">{language === "ja" ? "CodeBuddy モデルとそのフォールバックの候補は、クレジットを消費する可能性があります。アカウントのパッケージとメーカーの課金を確認してください。" : language === "en" ? "CodeBuddy models and their fallbacks may spend credits; check your account plan and vendor billing." : "CodeBuddy 模型及其回退候选可能消耗积分，请确认账号套餐及厂商计费。"}</small> : null}
+                <small className="field-help">{language === "ja" ? "誤り訂正を訂正し、テキストの効率性モードを維持し、ネットワーク調査とナレッジベース処理をオフにします。追加の呼び出しは削減できますが、背景と用語のチェックは減少します。モデルの交換、並行処理、ウィンドウの予算チェックは維持されます。" : language === "en" ? "Keep correction and translation; use text/efficiency mode without web research or knowledge-base processing. This reduces extra calls, but context and terminology checks may be less thorough. Model choice, concurrency and budget checks are unchanged." : "保留纠错翻译，使用纯文本效率模式，关闭联网调查和知识库处理。可减少额外调用，但背景与术语校验可能减少；不更换模型、不提高并发，保留窗口预算检查。"}</small>
                 <button type="button" className="button button-secondary button-compact" disabled={disabled || workBuddyQuickActive}
                   onClick={() => onChange(WORKBUDDY_QUICK_SETTINGS)}>
-                  {workBuddyQuickActive ? (language === "en" ? "Quick settings applied" : "已应用快速设置") : (language === "en" ? "Apply quick settings" : "应用快速设置")}
+                  {workBuddyQuickActive ? (language === "ja" ? "クイック設定を適用" : language === "en" ? "Quick settings applied" : "已应用快速设置") : (language === "ja" ? "クイック設定を適用" : language === "en" ? "Apply quick settings" : "应用快速设置")}
                 </button>
               </div>
             ) : null}
@@ -440,6 +452,7 @@ export function TaskSettings({
                 }
               />
             </label>
+            {batchMode ? batchSideTracks : <SideTrackField recording={recording} request={request} disabled={disabled} onChange={onChange} />}
             <div className="field">
               <span>{t.newTask.settings.knowledge}</span>
               <CustomSelect
@@ -749,7 +762,7 @@ export function TaskSettings({
                         (routing?.targets.length ?? 0),
                     ),
                   )}
-                  {routing && <Hint label={language === "en" ? "Model IDs" : "模型完整 ID"} hint={[
+                  {routing && <Hint label={language === "ja" ? "モデル完全 ID" : language === "en" ? "Model IDs" : "模型完整 ID"} hint={[
                     ...Object.keys(routing.model_groups), ...routing.targets.map((target) => target.id),
                   ].join(", ")} />}
                 </small>

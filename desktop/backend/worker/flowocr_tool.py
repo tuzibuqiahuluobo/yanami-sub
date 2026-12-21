@@ -255,7 +255,7 @@ class FlowOcrTool:
         except (OSError, ValueError):
             pass
         extras = islice(_installed_pythons(runtime.paths.user_data, backend), 256) if discover else ()
-        deadline = time.monotonic() + 25 if discover else None
+        started = time.monotonic() if discover else None
         seen: set[Path] = set()
         for python in chain(candidates, extras):
             if not python.is_absolute() or python in seen:
@@ -263,7 +263,7 @@ class FlowOcrTool:
             if discover and python not in candidates and python.drive.startswith("\\\\"):
                 continue
             seen.add(python)
-            remaining = deadline - time.monotonic() if deadline is not None else 25
+            remaining = 25 - (time.monotonic() - started) if started is not None else 25
             if remaining <= 0:
                 break
             try:
@@ -367,6 +367,10 @@ class FlowOcrTool:
         if not missing:
             return
         cache = runtime.paths.cache / "downloads" / MODEL_PACK_NAME
+        from desktop.backend.common.preflight import MIB, enforce, volumes
+        enforce(volumes([(cache.parent, "OCR cache", 0 if cache.is_file() else MODEL_PACK.size / MIB),
+                         (Path(env["FLOWOCR_DATA_ROOT"]) if env.get("FLOWOCR_DATA_ROOT") else cache.parent,
+                          "OCR models", 2 * MODEL_PACK.size / MIB)]))
         cli = self._scripts(python) / "flowocr-models.exe"
 
         def download_progress(progress):
@@ -408,6 +412,9 @@ class FlowOcrTool:
                 raise ValueError("此目录的 CPU / NVIDIA 依赖不匹配，请选择正确的已有环境。 / Select an existing runtime for the correct backend.")
             if not runtime.python_executable.is_file():
                 raise ValueError("请先在资源页安装 Python 运行环境，或选择已有 FlowOCR 环境 / Install Python from Resources or choose an existing FlowOCR environment.")
+            from desktop.backend.common.preflight import enforce, volumes
+            budget = 700 if backend == "cpu" else 4000
+            enforce(volumes([(home, "FlowOCR", budget), (runtime.paths.cache, "FlowOCR cache", budget)]))
             uv = runtime.uv_executable()
             env = self._env()
             downloads = runtime.paths.cache / "downloads"

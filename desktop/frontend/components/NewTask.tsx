@@ -1,4 +1,6 @@
 "use client";
+import { useState } from "react";
+import { TaskPreflight } from "./TaskPreflight";
 
 import { ArrowRight, FileScan, ShieldCheck } from "lucide-react";
 
@@ -53,6 +55,7 @@ export function NewTask({
   onOpenFlowOcr,
 }: NewTaskProps) {
   const { t, language } = useLanguage();
+  const [lowSpace, setLowSpace] = useState(false);
   const hasFile = Boolean(state.task.selectedFile);
   // Offering "start" when the run would be refused for a missing component
   // wastes a click and answers with an error banner. The model weights are not
@@ -90,7 +93,7 @@ export function NewTask({
           {/* <p className="page-kicker">{t.newTask.kicker}</p> */}
           <h1>{t.newTask.pageTitle}</h1>
           <p>
-            {cloudAsr ? (language === "en" ? "Audio will be sent to the selected transcription provider; account quota and charges may apply." : "音频将发送到所选云端转写服务，可能消耗账号额度或产生费用。") : cloudTranslation
+            {cloudAsr ? (language === "ja" ? "音声は選択したクラウドに転送され、アカウントの容量を消費したり、コストが発生する可能性があります。" : language === "en" ? "Audio will be sent to the selected transcription provider; account quota and charges may apply." : "音频将发送到所选云端转写服务，可能消耗账号额度或产生费用。") : cloudTranslation
               ? t.newTask.pageDescriptionCloud
               : t.newTask.pageDescription}
           </p>
@@ -98,7 +101,7 @@ export function NewTask({
         <div className="privacy-note">
           <ShieldCheck size={15} />
           <span>
-            {cloudAsr ? (language === "en" ? "Cloud transcription uploads audio" : "云端转写会上传音频") : cloudTranslation
+            {cloudAsr ? (language === "ja" ? "クラウド転送は音声をアップロードします" : language === "en" ? "Cloud transcription uploads audio" : "云端转写会上传音频") : cloudTranslation
               ? t.newTask.privacyNoteCloud
               : t.newTask.privacyNote}
           </span>
@@ -124,8 +127,8 @@ export function NewTask({
             !/^https?:\/\//i.test(state.task.selectedFile || "") && <div className="flowocr-task-link">
               <SakugaButton variant="secondary" compact disabled={busy}
                 onClick={() => onOpenFlowOcr(state.task.selectedFile ?? "")}><FileScan size={16} aria-hidden="true" />
-                {language === "en" ? "Recognize on-screen subtitles" : "提取画面字幕 · FlowOCR"}</SakugaButton>
-              <span className="field-help">{language === "en" ? "For text already displayed in the video." : "适用于已经显示在画面里的字幕。"}</span>
+                {language === "ja" ? "字幕の抽出 · FlowOCR" : language === "en" ? "Recognize on-screen subtitles" : "提取画面字幕 · FlowOCR"}</SakugaButton>
+              <span className="field-help">{language === "ja" ? "すでに画面に表示されている字幕に適用されます。" : language === "en" ? "For text already displayed in the video." : "适用于已经显示在画面里的字幕。"}</span>
             </div>}
 
           {state.task.selectedFile && /^https?:\/\//i.test(state.task.selectedFile)
@@ -142,7 +145,7 @@ export function NewTask({
             </div>
             <span className="section-hint">{t.newTask.outputHint}</span>
           </div>
-          <TaskSettings
+          <TaskSettings recording={state.task.selectedFile ?? ""} key={state.task.selectedFile ?? "empty"}
             request={state.task.request}
             capabilities={state.capabilities}
             routing={state.routing}
@@ -151,6 +154,8 @@ export function NewTask({
             onChange={onRequestChange}
             onOpenSettings={onOpenSettings}
           />
+
+          <TaskPreflight onBlocked={setLowSpace} rows={state.task.selectedFile ? [{ ...state.task.request, input: state.task.selectedFile }] : []} />
 
           {reusePinned ? (
             <div className="inline-note tab-note" role="note">
@@ -179,9 +184,9 @@ export function NewTask({
           {state.task.error ? (
             <div className="error-banner" role="alert">
               <strong>
-                {summarizeTaskError(state.task.error.message)}
+                {summarizeTaskError(state.task.error.message, language)}
               </strong>
-              <Hint label={language === "en" ? "Error details" : "错误详情"} hint={state.task.error.message} />
+              <Hint label={language === "ja" ? "エラーの詳細" : language === "en" ? "Error details" : "错误详情"} hint={state.task.error.message} />
               {state.task.error.code === "api_key_required" ? (
                 <button type="button" className="text-button" onClick={() => onOpenSettings("gemini_free")}>{t.newTask.openKeyField}</button>
               ) : state.task.error.action === "open_agents" ? (
@@ -205,7 +210,7 @@ export function NewTask({
               <strong>
                 {resourcesBlocked
                   ? t.newTask.resourcesMissing
-                  : hasFile
+                  : lowSpace ? (language === "ja" ? "スペース不足が予想されます。" : language === "zh" ? "预计空间不足" : "Low disk space") : hasFile
                     ? t.newTask.canStart
                     : t.newTask.waitingFile}
               </strong>
@@ -224,7 +229,7 @@ export function NewTask({
                       )
                       .join("、"),
                   )
-                  : hasFile
+                  : lowSpace ? (language === "ja" ? "スペースが解放されたらもう一度確認してください。" : language === "zh" ? "释放空间后请重新检查" : "Free space and recheck") : hasFile
                     ? t.newTask.willDownload
                     : t.newTask.supportedFormats}
               </span>
@@ -241,7 +246,7 @@ export function NewTask({
             ) : (
               <SakugaButton
                 className="task-generate"
-                disabled={!hasFile || busy || nameRejected}
+                disabled={!hasFile || busy || nameRejected || lowSpace}
                 busy={busy}
                 onClick={onStart}
               >

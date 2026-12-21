@@ -1,6 +1,6 @@
 import type { BatchItemRequest, BatchItemSnapshot, TaskRequest } from "./types";
 
-const itemKeys = ["name", "output", "llm_video", "refined_srt", "link_format"] as const;
+const itemKeys = ["name", "output", "llm_video", "side_track", "refined_srt", "link_format"] as const;
 
 export function batchSourceKey(input: string): string {
   const source = input.trim();
@@ -44,6 +44,7 @@ export function batchRowForSubmit(item: BatchItemRequest): BatchItemRequest {
   return {
     ...item, output: null,
     llm_video: translation ? item.llm_video : null,
+    side_track: translation ? item.side_track : null,
     refined_srt: translation ? item.refined_srt : null,
     link_format: item.download_video_source && /^https?:\/\//i.test(item.input) ? item.link_format : null,
   };

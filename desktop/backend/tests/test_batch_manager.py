@@ -491,7 +491,7 @@ def test_batch_manifest_drops_core_owned_paths_and_view_fields(tmp_path: Path) -
         '{"source":"clip.mp4","output":"D:/escape.srt","task_id":"old",'
         '"task_artifact_dir":"D:/escape","knowledge_root":"D:/knowledge",'
         '"test_profile":"tiny","_state":"done",'
-        '"_desktop":{"batch":{"items":[],"retry_failed":3}}}\n',
+        '"gemini_transcribe_paid":true,"_desktop":{"moss_pro_paid":true,"batch":{"items":[],"retry_failed":3}}}\n',
         encoding="utf-8",
     )
 
@@ -499,6 +499,7 @@ def test_batch_manifest_drops_core_owned_paths_and_view_fields(tmp_path: Path) -
 
     assert imported.items[0].input == "clip.mp4"
     assert imported.items[0].output is None
+    assert not imported.items[0].gemini_transcribe_paid and not imported.items[0].moss_pro_paid
     assert imported.retry_failed == 3
     assert ignored == [
         "knowledge_root",

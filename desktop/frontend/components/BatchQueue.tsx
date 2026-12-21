@@ -1,4 +1,7 @@
 "use client";
+import { TaskPreflight } from "./TaskPreflight";
+import { CustomSelect } from "./CustomSelect";
+import { SideTrackField } from "./SideTrackField";
 
 import {
   ArrowDown,
@@ -87,7 +90,10 @@ export function BatchQueue({
 }: BatchQueueProps) {
   const { t, language } = useLanguage();
   const { showSuccess } = useToast();
+  const [lowSpace, setLowSpace] = useState(false);
   const [items, setItems] = useState<BatchItemRequest[]>([]);
+  const [trackSource, setTrackSource] = useState("");
+  const trackItem = items.find(row => row.input === trackSource) ?? items[0];
   const invalidNames = items.some((item) => invalidOutputName(item.name));
   const [editingSource, setEditingSource] = useState<string | null>(null);
   const [urlDraft, setUrlDraft] = useState("");
@@ -132,7 +138,7 @@ export function BatchQueue({
       setSnapshot(await desktopApi.appendBatch(snapshot.batch_id, sources));
       onStarted();
       setIntakeDraft("");
-      showSuccess(language === "en" ? "Saved; awaiting scheduler admission. Resume if this run finishes first." : "已保存，等待调度器接收；若本轮已结束，可继续批次。");
+      showSuccess(language === "ja" ? "保存され、スケジューラの受信待ち; ホイールが終了している場合は、バッチを続行できます。" : language === "en" ? "Saved; awaiting scheduler admission. Resume if this run finishes first." : "已保存，等待调度器接收；若本轮已结束，可继续批次。");
     } catch (caught) {
       reportError(caught, t.batch.errors.start);
     } finally { setBusy(false); }
@@ -161,6 +167,7 @@ export function BatchQueue({
         output: null,
         name: "",
         llm_video: null,
+        side_track: null,
         refined_srt: null,
         link_format: null,
         group: "",
@@ -203,7 +210,7 @@ export function BatchQueue({
       const result = await (field === "llm_video" ? desktopApi.selectInputFile() : desktopApi.selectSubtitleFile());
       if (result.path) changeItem(input, { [field]: result.path });
     } catch (caught) {
-      reportError(caught, language === "en" ? "Could not choose a file." : "无法选择文件。");
+      reportError(caught, language === "ja" ? "ファイルを選択できません。" : language === "en" ? "Could not choose a file." : "无法选择文件。");
     }
   };
 
@@ -420,7 +427,7 @@ export function BatchQueue({
           <strong>{error.message}</strong>
           {error.action === "open_resources" ? <button type="button" className="text-button" onClick={() => onOpenResources(error.resourceIds ?? undefined)}>{t.batch.openResources}</button> : null}
           {error.code === "api_key_required" ? <button type="button" className="text-button" onClick={() => onOpenSettings("gemini_free")}>{t.newTask.openKeyField}</button> : null}
-          {error.action === "open_settings" && error.code !== "api_key_required" ? <button type="button" className="button button-secondary button-compact" onClick={() => onOpenSettings(error.code === "asr_credentials_required" ? "credentials" : "routing")}>{error.code === "asr_credentials_required" ? (language === "en" ? "Configure cloud credentials" : "填写云端转写凭据") : t.settings.routing.title}</button> : null}
+          {error.action === "open_settings" && error.code !== "api_key_required" ? <button type="button" className="button button-secondary button-compact" onClick={() => onOpenSettings(error.code === "asr_credentials_required" ? "credentials" : "routing")}>{error.code === "asr_credentials_required" ? (language === "ja" ? "クラウド転送の認証情報を入力" : language === "en" ? "Configure cloud credentials" : "填写云端转写凭据") : t.settings.routing.title}</button> : null}
           {error.action === "open_agents" ? <button type="button" className="text-button" onClick={() => onOpenSettings("agents")}>{t.newTask.settings.agentChoiceSetup}</button> : null}
         </div>
       ) : null}
@@ -453,7 +460,7 @@ export function BatchQueue({
               </div>
             </div>
 
-            <div className="batch-drop-hint"><UploadCloud size={20} aria-hidden="true" /><span>{language === "en" ? "Drop audio or video files here to add them to the queue" : "将音频或视频文件拖到这里，即可加入队列"}</span></div>
+            <div className="batch-drop-hint"><UploadCloud size={20} aria-hidden="true" /><span>{language === "ja" ? "オーディオファイルまたはビデオファイルをここにドロップすると、キューに参加できます" : language === "en" ? "Drop audio or video files here to add them to the queue" : "将音频或视频文件拖到这里，即可加入队列"}</span></div>
             <div className="batch-url-row">
               <textarea
                 value={urlDraft}
@@ -473,15 +480,15 @@ export function BatchQueue({
                   <li key={item.input}>
                     <span className="batch-source-index">{index + 1}</span>
                     <span className="batch-source-name">
-                      <strong>{sourceLabel(item.input)}</strong>
+                      <strong>{sourceLabel(item.input)}{item.side_track && (language === "ja" ? " · トラック連携済み" : language === "en" ? " · Track attached" : " · 已关联旁轨")}</strong>
                       <small>{item.input}</small>
                     </span>
                     <span className="batch-source-actions">
-                      <Hint label={language === "en" ? "Full source path" : "完整输入路径"} hint={item.input} />
+                      <Hint label={language === "ja" ? "完全入力パス" : language === "en" ? "Full source path" : "完整输入路径"} hint={item.input} />
                       <button type="button" className="batch-row-toggle" disabled={busy}
                         aria-expanded={editingSource === item.input} aria-controls={`batch-item-settings-${index}`}
                         onClick={() => setEditingSource(editingSource === item.input ? null : item.input)}>
-                        <SlidersHorizontal size={14} aria-hidden="true" />{language === "en" ? "Item settings" : "单项设置"}
+                        <SlidersHorizontal size={14} aria-hidden="true" />{language === "ja" ? "個別設定" : language === "en" ? "Item settings" : "单项设置"}
                       </button>
                       <button type="button" aria-label={t.batch.moveUp} disabled={index === 0} onClick={() => move(index, -1)}><ArrowUp size={14} /></button>
                       <button type="button" aria-label={t.batch.moveDown} disabled={index === items.length - 1} onClick={() => move(index, 1)}><ArrowDown size={14} /></button>
@@ -491,11 +498,11 @@ export function BatchQueue({
                       }}><Trash2 size={14} /></button>
                     </span>
                     {editingSource === item.input ? <div className="batch-row-panel" id={`batch-item-settings-${index}`}>
-                      <small className="field-help">{language === "en" ? "Applies only to this item." : "下列选项只对这一条生效。"}</small>
+                      <small className="field-help">{language === "ja" ? "下記のオプションは、この項目にのみ適用されます。" : language === "en" ? "Applies only to this item." : "下列选项只对这一条生效。"}</small>
                       <label className="field">
                         <span>{t.newTask.settings.outputName}</span>
                         <SakugaText label={t.newTask.settings.outputName} value={item.name} disabled={busy} aria-invalid={invalidOutputName(item.name)}
-                          placeholder={language === "en" ? "Leave blank to name automatically" : "留空则自动命名"}
+                          placeholder={language === "ja" ? "空白のとき、自動的に名前付け" : language === "en" ? "Leave blank to name automatically" : "留空则自动命名"}
                           onChange={(event) => changeItem(item.input, { name: event.target.value })} />
                         {invalidOutputName(item.name) ? <small className="field-error">{t.newTask.settings.outputNameError}</small> : null}
                       </label>
@@ -510,7 +517,7 @@ export function BatchQueue({
                               onChange={(event) => changeItem(item.input, { [field]: event.target.value || null })} />
                           </label>
                           <button className="button button-secondary button-compact" type="button" disabled={busy}
-                            onClick={() => void selectItemFile(item.input, field)}>{language === "en" ? "Choose file" : "选文件"}</button>
+                            onClick={() => void selectItemFile(item.input, field)}>{language === "ja" ? "ファイルを選択" : language === "en" ? "Choose file" : "选文件"}</button>
                         </div>
                       )) : null}
                     </div> : null}
@@ -521,6 +528,7 @@ export function BatchQueue({
               <div className="batch-empty">{t.batch.empty}</div>
             )}
 
+            <TaskPreflight onBlocked={setLowSpace} rows={items} />
             <div className="panel-divider" />
             <div className="section-heading"><h2>{t.batch.settingsTitle}</h2></div>
             <TaskSettings
@@ -530,6 +538,25 @@ export function BatchQueue({
               apiKeys={apiKeys}
               disabled={busy}
               batchMode
+              batchSideTracks={trackItem ? (
+                <SideTrackField recording={trackItem.input} key={trackItem.input} request={trackItem} disabled={busy}
+                  initiallyOpen={trackSource === trackItem.input}
+                  target={locked => <div className="field">
+                    <span>{language === "ja" ? "ターゲット動画 · 選択した動画のみ有効" : language === "en" ? "Target video · applies only to this item" : "目标视频 · 仅对所选视频生效"}</span>
+                    <CustomSelect ariaLabel={language === "ja" ? "ターゲット動画" : language === "en" ? "Target video" : "目标视频"}
+                      value={trackItem.input} disabled={locked} onChange={setTrackSource}
+                      options={items.map((row, i) => ({
+                        value: row.input,
+                        label: (i + 1) + ". " + sourceLabel(row.input) + (row.side_track ? (language === "ja" ? " · トラック連携済み" : language === "en" ? " · Attached" : " · 已关联") : ""),
+                      }))} />
+                  </div>}
+                  onChange={(patch) => {
+                    if (patch.llm_preset_defaults === false && trackItem.llm_preset_defaults) {
+                      onRequestChange({llm_preset_defaults:false});
+                      setItems(current => current.map(row => ({ ...row, llm_preset_defaults:false, ...(row.input === trackItem.input ? patch : {}) })));
+                    } else changeItem(trackItem.input, patch);
+                  }} />
+              ) : <small className="field field-wide">{language === "ja" ? "サイドトラックをインポート:まずビデオを追加して、字幕や弾幕を一つずつ関連付けてください。" : language === "en" ? "Add a video to import side tracks." : "导入旁轨：请先添加视频，再逐条关联字幕或弹幕。"}</small>}
               onOpenSettings={onOpenSettings}
               onChange={(changes) => {
                 const shared = sharedBatchSettings(changes);
@@ -562,14 +589,14 @@ export function BatchQueue({
             </div>
 
             <div className="task-actions">
-              <div><strong>{t.batch.ready.replace("{count}", String(items.length))}</strong><span>{t.batch.priorityHint}</span></div>
+              <div><strong>{lowSpace ? (language === "ja" ? "スペース不足が予想されます。" : language === "zh" ? "预计空间不足" : "Low disk space") : t.batch.ready.replace("{count}", String(items.length))}</strong><span>{t.batch.priorityHint}</span></div>
               <button type="button" className="button button-primary task-generate" aria-busy={busy}
-                disabled={!items.length || busy || invalidNames} onClick={() => void start()}>
+                disabled={!items.length || busy || invalidNames || lowSpace} onClick={() => void start()}>
                 <Play size={15} />
                 {busy ? t.batch.starting : t.batch.start}
               </button>
             </div>
-            {invalidNames ? <p className="field-error" role="status">{language === "en"
+            {invalidNames ? <p className="field-error" role="status">{language === "ja" ? "プロジェクトのキャプション名が無効です。「単一設定」に変更をオンにしてください。" : language === "en"
               ? "An item has an invalid subtitle name. Open Item settings to fix it."
               : "有项目的字幕名不合法，请打开「单项设置」修改。"}</p> : null}
           </section>
@@ -577,13 +604,13 @@ export function BatchQueue({
       ) : snapshot ? (
         <section className="primary-panel batch-progress">
           {snapshot.state === "running" ? <div className="field field-wide">
-            <span>{language === "en" ? "Add to this running batch" : "追加到当前批次"}</span>
+            <span>{language === "ja" ? "現在のバッチに追加" : language === "en" ? "Add to this running batch" : "追加到当前批次"}</span>
             <textarea rows={2} value={intakeDraft} disabled={busy} onChange={(event) => setIntakeDraft(event.target.value)}
-              placeholder={language === "en" ? "One file path or URL per line" : "每行一个文件路径或 URL"} />
-            <small className="field-help">{language === "en" ? "New items use this batch’s saved settings, not changes made elsewhere. Work already running is not interrupted." : "追加项目沿用本批次保存的参数，不读取其他页面的新设置；不会中断正在执行的项目。"}</small>
+              placeholder={language === "ja" ? "行あたりのファイルパスまたは URL" : language === "en" ? "One file path or URL per line" : "每行一个文件路径或 URL"} />
+            <small className="field-help">{language === "ja" ? "追加項目は、このバッチで保存されたパラメータに従い、他のページの新しい設定を読み込まず、実行中のアイテムを中断しません。" : language === "en" ? "New items use this batch’s saved settings, not changes made elsewhere. Work already running is not interrupted." : "追加项目沿用本批次保存的参数，不读取其他页面的新设置；不会中断正在执行的项目。"}</small>
             <div className="task-actions">
               <button className="button button-secondary" disabled={busy} onClick={() => void appendRunning(true)}><FilePlus2 size={15} />{t.batch.addFiles}</button>
-              <button className="button button-primary" disabled={busy || !intakeDraft.trim()} onClick={() => void appendRunning()}>{language === "en" ? "Save additional items" : "保存追加项目"}</button>
+              <button className="button button-primary" disabled={busy || !intakeDraft.trim()} onClick={() => void appendRunning()}>{language === "ja" ? "追加項目を保存" : language === "en" ? "Save additional items" : "保存追加项目"}</button>
             </div>
           </div> : null}
           <div className="batch-summary">
@@ -615,13 +642,13 @@ export function BatchQueue({
                 <div className="batch-item-main">
                   <strong>{item.label}</strong>
                   <small>{item.error || item.skip_reason || (item.stage ? `${t.batch.stage}: ${item.stage}` : item.input)}</small>
-                  {item.state === "done" && snapshot.request.items[item.index]?.diarize && snapshot.request.items[item.index]?.diarize !== "off" && !item.outputs.speakerTimeline ? <small>{language === "en" ? "Speaker labels were not produced; see the shared log. Ordinary subtitles remain available." : "说话人标签未生成，请查看共享日志；普通字幕仍可使用。"}</small> : null}
-                  {item.state === "done" ? <><code className="result-path">{Object.values(item.outputs).join("\n")}</code><code className="result-path">{snapshot.log_path}</code><button type="button" className="button button-secondary button-compact" onClick={() => void desktopApi.openBatchLog(snapshot.batch_id)}>{language === "en" ? "Shared batch log" : "共享批次日志"}</button></> : null}
+                  {item.state === "done" && snapshot.request.items[item.index]?.diarize && snapshot.request.items[item.index]?.diarize !== "off" && !item.outputs.speakerTimeline ? <small>{language === "ja" ? "スピーカータグが生成されませんでした。共有ログを確認してください。通常の字幕は引き続き使用できます。" : language === "en" ? "Speaker labels were not produced; see the shared log. Ordinary subtitles remain available." : "说话人标签未生成，请查看共享日志；普通字幕仍可使用。"}</small> : null}
+                  {item.state === "done" ? <><code className="result-path">{Object.values(item.outputs).join("\n")}</code><code className="result-path">{snapshot.log_path}</code><button type="button" className="button button-secondary button-compact" onClick={() => void desktopApi.openBatchLog(snapshot.batch_id)}>{language === "ja" ? "共有バッチログ" : language === "en" ? "Shared batch log" : "共享批次日志"}</button></> : null}
                   {snapshot.state !== "running" && item.state === "done" && item.outputs.rawSrt &&
                     !item.outputs.translatedSrt && !item.outputs.finalSrt ? <button type="button"
                       className="button button-secondary button-compact" disabled={busy}
                       onClick={() => void reuseItem(snapshot.batch_id, item.index)}>
-                      {language === "en" ? "Translate this item" : "仅补译这条"}
+                      {language === "ja" ? "これのみを補完する" : language === "en" ? "Translate this item" : "仅补译这条"}
                     </button> : null}
                 </div>
                 <span className={`resource-label is-${item.correction_skipped ? "advisory" : item.state === "done" ? "ready" : item.state === "failed" ? "failed" : "neutral"}`}>

@@ -6,7 +6,7 @@ Yanami Sub 是 [FineSub](https://github.com/caca2331/finesub) 的衍生 Windows 
 
 - 上游仓库：<https://github.com/caca2331/finesub>
 - 初始桌面端迁移锚点：<https://github.com/caca2331/finesub/tree/0.5.0pre/desktop>
-- 当前固定字幕核心：<https://github.com/caca2331/finesub/tree/889cb7e1908680f2ecab58af7306935159aa581e>（v0.7.3）
+- 当前固定字幕核心：<https://github.com/caca2331/finesub/tree/3ffc8ea07e4ba27599c2c3f32108570a2ce716da>（v0.8.0）
 - 下游仓库：<https://github.com/tuzibuqiahuluobo/yanami-sub>
 
 ## 作者与维护
@@ -19,7 +19,7 @@ Git 历史保留各项修改的具体作者信息。
 
 ## 许可证
 
-Yanami Sub 与随附的 FineSub v0.7.3 代码遵循
+Yanami Sub 与随附的 FineSub v0.8.0 代码遵循
 [GNU General Public License v3.0 or later](LICENSE)，SPDX 标识为 `GPL-3.0-or-later`。
 
 随 FineSub 核心分发的 `src/finesub/llm/prompt_templates/` 明文模板采用

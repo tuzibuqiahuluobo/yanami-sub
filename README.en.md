@@ -3,8 +3,8 @@
 <h1 align="center">Yanami Sub</h1>
 
 <p align="center">
-  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.4"><img src="https://img.shields.io/badge/Release-v0.3.4-1683d8?style=flat-square" alt="Release v0.3.4"></a>
-  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.5-rc.1.post6"><img src="https://img.shields.io/badge/Preview-v0.3.5_RC1.6-8067df?style=flat-square" alt="Preview v0.3.5 RC1.6"></a>
+  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.5"><img src="https://img.shields.io/badge/Release-v0.3.5-1683d8?style=flat-square" alt="Release v0.3.5"></a>
+  <img src="https://img.shields.io/badge/UI-中文%20%7C%20English%20%7C%20日本語-8067df?style=flat-square" alt="简体中文 · English · 日本語">
   <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/stargazers"><img src="https://img.shields.io/github/stars/tuzibuqiahuluobo/yanami-sub?style=flat-square&amp;label=Stars&amp;color=f5a008" alt="GitHub Stars"></a>
   <img src="https://img.shields.io/badge/Python-3.12-24bd90?style=flat-square" alt="Python 3.12">
   <img src="https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-65758c?style=flat-square" alt="Windows 10 / 11 x64">
@@ -27,7 +27,13 @@
 
 Yanami Sub is a Windows desktop app built on [FineSub](https://github.com/caca2331/finesub). Use Whisper for local transcription. If you also want a translation, configure a local agent or an API in Settings.
 
-**[Download stable 0.3.4](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.4)** · [Try preview 0.3.5 RC1.6](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.5-rc.1.post6)
+**[Download 0.3.5 for Windows x64](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/download/v0.3.5/Yanami-Sub-0.3.5-Setup.exe)** · [Release notes](docs/release-notes-v0.3.5.md)
+
+> Upgrading from 0.3.4? Rebuild the Python environment in **Resources**. CUDA 13 needs NVIDIA driver 580 or later. Choose CPU if your GPU is unsupported.
+
+- **Change language:** Open 设置 → 外观与音效 → 界面语言 and choose English. This does not change your subtitles or knowledge entries.
+- **[Channel captions](docs/manual/tools.md):** Enter a YouTube handle, download multiple tracks or subscribe to catch new captions on older videos.
+- **[Side tracks](docs/manual/task.md):** Match a reference video and its subtitles to a recording. Preview pauses and replays before running a single task or batch.
 
 ### Generate your first subtitle file
 
@@ -53,7 +59,7 @@ The demos show the Chinese interface. To switch the app to English, open **Setti
 | ![Download a YouTube subtitle track](docs/manual/media/tools.webp) | **[Tools](docs/manual/tools.md)**<br>Paste a YouTube link, inspect the available tracks, choose a language and format, then save the subtitles. |
 | ![Prepare a local diagnostic report](docs/manual/media/feedback.webp) | **[Feedback](docs/manual/feedback.md)**<br>Describe the issue, attach relevant files and package the logs locally. Review them for private information before posting a public issue. |
 
-These demos use the 0.3.5 RC1.6 preview interface and sample data. Channel subscriptions and automatic side-track alignment are available in the preview, but not in stable 0.3.4.
+Recorded in RC1.6 with sample data. The layout and labels may differ slightly in 0.3.5.
 
 [Full manual](docs/manual/README.md) · [Installation help](docs/manual/resources.md) · [Share knowledge entries](docs/knowledge-sharing.zh-CN.md) · [Upgrade from an older version](docs/manual/settings.md)
 
@@ -61,7 +67,7 @@ These demos use the 0.3.5 RC1.6 preview interface and sample data. Channel subsc
 
 - [Build and release the desktop app](desktop/README_DEV.md) · [GitHub Actions builds](desktop/docs/cloud-build.md)
 - [Core compatibility](docs/core-compatibility.md) · [Third-party notices](NOTICE.md)
-- [core-source.json](desktop/resources/core-source.json) pins FineSub to [889cb7e](https://github.com/caca2331/finesub/tree/889cb7e1908680f2ecab58af7306935159aa581e).
+- [core-source.json](desktop/resources/core-source.json) pins FineSub to [3ffc8ea](https://github.com/caca2331/finesub/tree/3ffc8ea07e4ba27599c2c3f32108570a2ce716da).
 - The desktop app was originally based on [FineSub 0.5.0pre/desktop](https://github.com/caca2331/finesub/tree/0.5.0pre/desktop).
 
 Yanami Sub is maintained by [tuzibuqiahuluobo](https://github.com/tuzibuqiahuluobo). [caca2331](https://github.com/caca2331) created and maintains FineSub. Desktop contributors: caca2331, tuzibuqiahuluobo and 回不去的星光.

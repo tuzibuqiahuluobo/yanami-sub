@@ -1,3 +1,4 @@
+import { interfaceMessage } from "./interfaceMessages";
 import type {
   CapabilityState,
   PipelineStage,
@@ -141,40 +142,53 @@ export function formatUpdateSummary(update: UpdateCheck): string {
 }
 
 
+export function resourceDetail(detail: string, language: import("./translations").Language) {
+  if (language === "zh") return detail;
+  const ja = language === "ja";
+  const count = /^还需下载 (\d+\/\d+) 个模型$/.exec(detail);
+  if (count) return ja ? `未ダウンロードのモデル：${count[1]}` : `Models to download: ${count[1]}`;
+  if (detail === "模型权重已就绪") return ja ? "モデルの準備完了" : "Model weights ready";
+  if (detail === "需要先安装 Python 运行环境") return ja ? "先に Python 実行環境をインストールしてください" : "Install the Python runtime first";
+  const python = /^尚未检查本机 Python ([\d.]+)；/.exec(detail);
+  if (python) return ja ? `インストール開始時に Python ${python[1]} を確認します（最大約 12 秒）。`
+    : `Setup will check for Python ${python[1]} on this PC (up to 12 seconds).`;
+  return detail.replace(/^使用系统已安装的版本：/, ja ? "インストール済みのバージョン：" : "Using system version: ");
+}
+
 /** Keep history cards useful without throwing away the worker's full detail. */
-export function summarizeTaskError(error?: string | null): string {
+export function summarizeTaskError(error?: string | null, language: import("./translations").Language = "zh"): string {
   if (!error) {
-    return "任务失败。";
+    return language === "ja" ? "タスクに失敗しました。" : language === "en" ? "Task failed." : "任务失败。";
   }
   if (/Authentication required|unauthorized|invalid.?api.?key|HTTP.?401\b/i.test(error)) {
-    return "模型认证失败：请检查 API 密钥，或在对应 Agent CLI 中重新登录。";
+    return language === "ja" ? "API キーを確認するか、Agent CLI に再ログインしてください。" : language === "en" ? "Check your API key or sign in again using the Agent CLI." : "模型认证失败：请检查 API 密钥，或在对应 Agent CLI 中重新登录。";
   }
   if (/quota|insufficient.?credits|RESOURCE_EXHAUSTED|HTTP.?402\b/i.test(error)) {
-    return "模型额度或余额不足：请检查账号额度与余额，或更换可用模型后重试。";
+    return language === "ja" ? "利用枠と残高を確認するか、別のモデルを選択してください。" : language === "en" ? "Check your balance and quota, or choose a different model." : "模型额度或余额不足：请检查账号额度与余额，或更换可用模型后重试。";
   }
   if (/rate.?limit|HTTP.?429\b/i.test(error)) {
-    return "模型请求过于频繁：请稍后重试或降低并发；也可能已达到服务方限额。";
+    return language === "ja" ? "リクエストが多すぎます。並列数を減らすか、時間をおいて再試行してください。" : language === "en" ? "Rate limit reached. Retry later or reduce concurrency." : "模型请求过于频繁：请稍后重试或降低并发；也可能已达到服务方限额。";
   }
   if (/model.{0,40}(not found|does not exist|unavailable)|PERMISSION_DENIED|HTTP.?403\b/i.test(error)) {
-    return "模型不存在、已下线或账号无权调用：请检查模型名称与账号权限。";
+    return language === "ja" ? "モデル名とアカウントの権限を確認してください。" : language === "en" ? "Check the model name and account permissions." : "模型不存在、已下线或账号无权调用：请检查模型名称与账号权限。";
   }
   if (/ConnectError|ProxyError|Server disconnected|connection reset|unreachable/i.test(error)) {
-    return "模型连接中断或不可达：请检查网络、代理及服务地址；这不一定是额度不足。";
+    return language === "ja" ? "ネットワーク、プロキシ、接続先を確認してください。" : language === "en" ? "Check your connection, proxy and service URL." : "模型连接中断或不可达：请检查网络、代理及服务地址；这不一定是额度不足。";
   }
   if (/TimeoutError|timed out/i.test(error)) {
-    return "模型调用超时：可能是服务繁忙或网络问题，请查看详细日志后重试。";
+    return language === "ja" ? "モデルがタイムアウトしました。ログを確認して再試行してください。" : language === "en" ? "The model timed out. Check the logs and retry." : "模型调用超时：可能是服务繁忙或网络问题，请查看详细日志后重试。";
   }
   if (
     error.includes("CapabilityUnavailableError") ||
     error.includes("retrieval=native")
   ) {
-    return "当前模型不支持所选联网能力，请改用本地检索或更换模型。";
+    return language === "ja" ? "ローカル検索または別のモデルを選択してください。" : language === "en" ? "Choose local search or another model." : "当前模型不支持所选联网能力，请改用本地检索或更换模型。";
   }
   if (
     error.includes("ModuleNotFoundError") ||
     error.includes("Missing dependency")
   ) {
-    return "运行环境缺少依赖，请打开资源页面安装并重试。";
+    return language === "ja" ? "リソースで不足している依存関係をインストールしてください。" : language === "en" ? "Install missing dependencies in Resources and retry." : "运行环境缺少依赖，请打开资源页面安装并重试。";
   }
   const lines = error
     .split(/\r?\n/)
@@ -194,6 +208,6 @@ export function summarizeTaskError(error?: string | null): string {
       !line.startsWith("File ") &&
       !/^\^+$/.test(line),
   );
-  const summary = exceptionLine || firstUsefulLine || "任务失败。";
+  const summary = interfaceMessage(exceptionLine || firstUsefulLine || summarizeTaskError(null, language), language);
   return summary.length > 180 ? `${summary.slice(0, 177)}…` : summary;
 }

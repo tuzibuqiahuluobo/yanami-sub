@@ -299,7 +299,7 @@ def source_route(request: TaskRequest) -> Iterator[SourceRoute]:
         path = Path(directory) / "config.toml"
         if shared_path is not None:
             shutil.copy2(shared_path, path)
-        patch = {"asr": {"moss_pro_paid": request.moss_pro_paid}}
+        patch = {"asr": {"moss_pro_paid": request.moss_pro_paid, "gemini_transcribe_paid": request.gemini_transcribe_paid}}
         if request.llm_preset and request.stage in {"translated-srt", "final-srt"}:
             patch["llm"] = {"preset": request.llm_preset}
         update_config_file(path, patch)

@@ -164,8 +164,8 @@ function TaskProgressItem({ task }: { task: TaskState }) {
     "raw-srt": t.processing.stages.rawSrt,
     "translated-srt": t.processing.stages.translatedSrt,
     "final-srt": t.processing.stages.finalSrt,
-    diarize: language === "en" ? "Speaker labels" : "说话人标记",
-    "speaker-tracks": language === "en" ? "Speaker exports" : "分轨导出",
+    diarize: language === "ja" ? "話し手タグ" : language === "en" ? "Speaker labels" : "说话人标记",
+    "speaker-tracks": language === "ja" ? "トラックのエクスポート" : language === "en" ? "Speaker exports" : "分轨导出",
   };
 
   return (

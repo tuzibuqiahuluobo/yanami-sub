@@ -212,6 +212,20 @@ export interface LinkFormat {
 
 export interface LinkVideoFormat extends LinkFormat { height: number; fps: number | null }
 export interface LinkSubtitleTrack { language: string; label: string; automatic: boolean }
+export interface ChannelVideo { id: string; title: string }
+export interface ChannelPage { channelId?: string; account: string; videos: ChannelVideo[]; next: number | null }
+export interface CaptionAccount {
+  url: string; cid: string; paused: boolean; last: number; due: number; error?: string; indexError?: string;
+  pending: number; total: number; checked: number; failures: number; scan?: string;
+  download?: { path: string; languages: string[]; all: boolean; since: number };
+}
+export interface CaptionFeed {
+  accounts: CaptionAccount[]; active?: string; fault?: string;
+  favorites: (ChannelVideo & { account: string })[];
+  news: (ChannelVideo & { account: string; key: string; time: number; read: boolean; tracks: string[]; revisions?: string[] })[];
+  jobs: (ChannelVideo & { key: string; track: string; error?: string; tries?: number; due: number })[];
+  history: (ChannelVideo & { track: string; file: string; time: number })[];
+}
 export interface LinkMedia { title: string; formats: LinkVideoFormat[]; tracks: LinkSubtitleTrack[] }
 export interface CoreToolResult {
   games?: { name: string; installed: boolean }[];
@@ -248,18 +262,22 @@ export interface TaskRequest {
   lang_redecode: "auto" | "on" | "off";
   asr_decode_batch: number | "auto";
   asr_context: "off" | "terms" | "full";
-  asr?: "local" | "mai2" | "moss-pro" | "gemini-35t" | "moss-local" | "scribe" | "moss-diarization-aligner";
-  asr_rows?: "mai2" | "scribe" | "gemini-35t" | null;
+  asr?: "local" | "qwen-asr" | "mai2" | "moss-pro" | "gemini-transcribe" | "moss-local" | "scribe" | "moss-diarization-aligner";
+  asr_rows?: "mai2" | "scribe" | "gemini-transcribe" | null;
   asr_aligner?: "auto" | "on" | "off" | boolean;
   asr_repair?: "on" | "off" | "quota";
   squeeze_repair?: "auto" | "on" | "off";
   gap_fill?: "auto" | "on" | "off";
   row_fill?: "on" | "off";
+  song_rescue?: "auto" | "on" | "off";
+  side_track?: string | null;
+  chat_condense?: "auto" | "decisions" | "llm" | "literal";
+  gemini_transcribe_paid?: boolean;
   moss_pro_paid?: boolean;
   word: boolean;
   asr_stabilize_profile: -1 | 0 | 1 | 2;
   diarize?: "off" | "acoustics" | "judge-text" | "judge-audio";
-  diarize_backend?: "nemotron3" | "diarizen" | "sortformer" | null;
+  diarize_backend?: "nemotron3" | null;
   diarize_max_speakers?: number | null;
   speaker_tracks?: "off" | "srt" | "ass" | "both";
   /** One-run override of the shared subtitle-length knob; null follows it. */
@@ -318,6 +336,7 @@ export interface Gpu {
   index: number;
   name: string;
   memory_mb: number;
+  driver?: string;
 }
 
 export interface GpuSnapshot {
@@ -472,6 +491,7 @@ export type KnowledgeMaintenanceCommand =
   | "revert"
   | "restore"
   | "refresh"
+  | "report"
   | "phase-b"
   | "candidates"
   | "verify"
@@ -742,7 +762,14 @@ export type FlowOcrOperation = { id: string; action: string; state: "running" | 
 export type FlowOcrStatus = { version: string; backend: string; runtime_path: string; installed: string[]; schema: Record<string, FlowOcrCommand>;
   operation: FlowOcrOperation | null };
 
+export type SideResult = { alignment?: {examples?:{time:number;text:string}[]; duration:number; region:number[]; segments:{start:number;end:number;source:number;speed:number;score:number;ambiguous?:boolean}[]}; path: string; heard: boolean; tracks: {kind: string; count: number; start: number; end: number}[] };
+export type Preflight = { drivers?: string[]; disks: {path: string; labels: string[]; need: number; free: number}[];
+  calls: number; seconds: number; unknown: number; translations: number };
+
 export interface DesktopApi {
+  sideFrame(recording: string, seconds: number): Promise<{image:string}>;
+  prepareSideTrack(options: Record<string, string | number>): Promise<SideResult>;
+  taskPreflight(rows: Partial<TaskRequest>[]): Promise<Preflight>;
   flowOcrStatus(backend: string, discover?: boolean): Promise<FlowOcrStatus>;
   selectFlowOcrEnvironment(backend: string): Promise<FlowOcrOperation | null>;
   installFlowOcr(backend: string, confirmed: boolean): Promise<FlowOcrOperation>;
@@ -750,6 +777,8 @@ export interface DesktopApi {
   cancelFlowOcr(): Promise<unknown>;
   openFlowOcrResult(id: string, relative?: string): Promise<{ path: string }>;
   selectSubtitleFile(): Promise<{ path: string | null }>;
+  channelVideos(account: string, offset: number): Promise<ChannelPage>;
+  captionSubscriptions(action: string, payload?: Record<string, unknown>): Promise<CaptionFeed>;
   inspectLinkMedia(url: string, captions?: boolean): Promise<LinkMedia>;
   saveLinkSubtitle(url: string, track: LinkSubtitleTrack, extension: string, title?: string): Promise<{ path: string | null }>;
   coreTool(action: "glossaries" | "fetch_glossary", item?: string): Promise<CoreToolResult>;
@@ -935,7 +964,7 @@ export interface FeedbackFields {
   steps: string;
   expected: string;
   actual: string;
-  language: "zh" | "en";
+  language: import("./translations").Language;
 }
 
 export interface FeedbackAttachment { name: string; data: string }

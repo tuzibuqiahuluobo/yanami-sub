@@ -106,7 +106,7 @@ export type AppAction =
  * remembered too, but by processingDevice, which writes the fields it becomes.
  */
 export const REMEMBERED_TASK_FIELDS = [
-  "asr", "asr_rows", "asr_aligner", "asr_repair", "squeeze_repair", "gap_fill", "row_fill",
+  "asr", "song_rescue", "asr_rows", "asr_aligner", "asr_repair", "squeeze_repair", "gap_fill", "row_fill",
   "stage",
   "model_name",
   "language",
@@ -198,6 +198,8 @@ const defaultRequest: Omit<TaskRequest, "input"> = {
   asr: "local",
   asr_aligner: "auto",
   asr_repair: "on",
+  song_rescue: "auto",
+  gemini_transcribe_paid: false,
   moss_pro_paid: false,
   word: false,
   asr_stabilize_profile: 0,
@@ -442,7 +444,8 @@ export function reduceAppState(
           // A pinned output belongs to the previous file: a cancelled task
           // leaves its directory here (so restarting it is cheap), and a new
           // file must not write into it.
-          request: { ...state.task.request, output: null, link_format: null },
+          request: { ...state.task.request, output: null, link_format: null,
+            ...(state.task.selectedFile && state.task.selectedFile !== action.path ? {side_track:null, gemini_transcribe_paid:false, moss_pro_paid:false} : {}) },
           error: null,
           outputs: {},
           logs: [],
@@ -477,6 +480,7 @@ export function reduceAppState(
             ...state.task.request,
             stage: "final-srt",
             output: previous.output,
+            side_track: null, gemini_transcribe_paid:false, moss_pro_paid:false,
             link_format: previous.link_format ?? null,
             asr: previous.asr ?? "local",
             asr_rows: previous.asr_rows ?? null,

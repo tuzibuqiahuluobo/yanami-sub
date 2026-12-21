@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from desktop.backend.batches.manager import BatchAlreadyRunning, BatchNotFound
 from desktop.backend.common.models import (
     BatchRequest,
+    BatchItemRequest,
     BridgeError,
     KnowledgeCommandRequest,
     KnowledgeStructureRequest,
@@ -170,6 +171,8 @@ class DesktopBridge:
         self.resources = resources
         self.resource_installs = resource_installs
         self.settings = settings
+        from desktop.backend.common.channels import CaptionSubscriptions
+        self._subscriptions = CaptionSubscriptions(settings.user_data, self._media_tool)
         self.preferences = preferences or PreferencesStore(settings.user_data)
         self.updates = updates
         self.update_installs = update_installs
@@ -319,10 +322,63 @@ class DesktopBridge:
             )
         return self._guard(lambda: {"path": self.file_selector()})
 
+    def side_frame(self, recording: str, seconds: float) -> dict[str, Any]:
+        from desktop.backend.jobs.tool_worker import invoke_worker
+        return self._guard(lambda: invoke_worker(self.jobs.worker_context, "desktop.backend.worker.visual_sync",
+                                                {"frame": recording, "seconds": seconds}, timeout=35))
+
+    def prepare_side_track(self, payload: dict) -> dict[str, Any]:
+        from desktop.backend.common.side_import import prepare
+        def run():
+            options = dict(payload)
+            alignment = None
+            if options.get("original"):
+                from desktop.backend.jobs.tool_worker import invoke_worker
+                video = {key: options.pop(key) for key in ("original", "recording", "region")}
+                alignment = invoke_worker(self.jobs.worker_context, "desktop.backend.worker.visual_sync",
+                                          video, timeout=9000)
+            return prepare(self._task_logs_root() / ".side-tracks", options, alignment)
+        return self._guard(run)
+
+    def task_preflight(self, rows: list[dict]) -> dict[str, Any]:
+        def estimate():
+            if not isinstance(rows, list) or not rows:
+                raise ValueError("请选择输入文件 / Select a source")
+            return self.resources.task_preflight([BatchItemRequest.model_validate(row) for row in rows])
+        return self._guard(estimate)
+
+    def _check_space(self, items):
+        from desktop.backend.common.preflight import enforce
+        check = getattr(self.resources, "task_preflight", None)
+        if callable(check):
+            try:
+                enforce(check(items)["disks"])
+            except (ValueError, OSError) as error:
+                return BridgeError(code="disk_space", message=str(error))
+        return None
+
     def select_subtitle_file(self) -> dict[str, Any]:
         if self.subtitle_file_selector is None:
             return _failure(BridgeError(code="unavailable", message="字幕选择窗口不可用"))
         return self._guard(lambda: {"path": self.subtitle_file_selector()})
+
+    def channel_videos(self, account: str, offset: int = 0) -> dict[str, Any]:
+        return self._guard(lambda: self._media_tool({"action": "channel", "account": account, "offset": offset}))
+
+    def caption_subscriptions(self, action: str, payload: dict) -> dict[str, Any]:
+        def execute():
+            folder = None
+            if action in ("batch", "download", "export"):
+                folder = self.directory_selector() if self.directory_selector else None
+                if not folder:
+                    return self._subscriptions.run("list")
+            if action == "import":
+                selected = self.batch_manifest_selector() if self.batch_manifest_selector else None
+                if not selected:
+                    return self._subscriptions.run("list")
+                folder = selected
+            return self._subscriptions.run(action, payload, folder, start=True)
+        return self._guard(execute)
 
     def inspect_link_media(self, url: str, captions: bool = False) -> dict[str, Any]:
         return self._guard(lambda: self._media_tool({"action": "inspect", "url": url, "captions": captions}))
@@ -812,7 +868,7 @@ class DesktopBridge:
             capability_requirements,
         )
 
-        return ensure(ALWAYS_REQUIRED + capability_requirements(request))
+        return self._check_space([request]) or ensure(ALWAYS_REQUIRED + capability_requirements(request))
 
     def _missing_batch_resources(self, request: BatchRequest) -> list[str] | BridgeError:
         runtime_error = self._runtime_preflight()
@@ -831,7 +887,7 @@ class DesktopBridge:
             for resource_id in capability_requirements(item):
                 if resource_id not in required:
                     required.append(resource_id)
-        return ensure(tuple(required))
+        return self._check_space(request.items) or ensure(tuple(required))
 
     def poll_events(self, after_cursor: int = 0) -> dict[str, Any]:
         def collect() -> dict[str, Any]:
@@ -1159,6 +1215,12 @@ class DesktopBridge:
                 ui=values.ui,
                 task_defaults=values.task_defaults,
             )
+            if values.ui and "language" in values.ui and self.tray is not None:
+                try:
+                    self.tray.set_language(str(saved.ui.get("language", "zh")))
+                except Exception:
+                    # A tray being torn down cannot invalidate a successful save.
+                    pass
             return _success({"preferences": saved})
         except (ValidationError, ValueError):
             return _failure(

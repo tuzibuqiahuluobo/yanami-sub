@@ -26,6 +26,7 @@ class Gpu:
     index: int
     name: str
     memory_mb: int
+    driver: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,6 +42,7 @@ class GpuSnapshot:
                     "index": device.index,
                     "name": device.name,
                     "memory_mb": device.memory_mb,
+                    **({"driver": device.driver} if device.driver else {}),
                 }
                 for device in self.devices
             ],
@@ -69,7 +71,7 @@ def parse_nvidia_smi(output: str) -> tuple[Gpu, ...]:
         name = fields[1]
         if not name:
             continue
-        devices.append(Gpu(index=index, name=name, memory_mb=memory_mb))
+        devices.append(Gpu(index=index, name=name, memory_mb=memory_mb, driver=fields[3] if len(fields) > 3 else ""))
     return tuple(sorted(devices, key=lambda device: device.index))
 
 
@@ -80,7 +82,7 @@ def query_gpus() -> tuple[Gpu, ...]:
         completed = subprocess.run(
             [
                 "nvidia-smi",
-                "--query-gpu=index,name,memory.total",
+                "--query-gpu=index,name,memory.total,driver_version",
                 "--format=csv,noheader,nounits",
             ],
             capture_output=True,

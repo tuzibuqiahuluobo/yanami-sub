@@ -1,4 +1,5 @@
 "use client";
+import { interfaceLanguage, languageOptions } from "@/lib/translations";
 
 import { presetLabel, policyLabel } from "../lib/routingLabels";
 
@@ -320,10 +321,6 @@ export function Settings({
     runInterfaceTransition(() => onAppearanceChange({ theme }));
   };
 
-  const languageOptions = [
-    { value: "zh", label: t.settings.language.zh },
-    { value: "en", label: t.settings.language.en },
-  ];
   const customProviders = routing.providers.filter((provider) => provider.key_env);
 
   return (
@@ -339,7 +336,7 @@ export function Settings({
       <section className="settings-section">
         <div className="settings-section-heading">
           <div>
-            <h2>{language === "en" ? "Appearance and sounds" : "外观与音效"}</h2>
+            <h2>{language === "ja" ? "外観とサウンド" : language === "en" ? "Appearance and sounds" : "外观与音效"}</h2>
             <p>{t.settings.appearance.description}</p>
           </div>
         </div>
@@ -391,8 +388,8 @@ export function Settings({
             <CustomSelect
               value={language}
               ariaLabel={t.settings.language.label}
-              onChange={(value) => setLanguage(value as "zh" | "en")}
-              options={languageOptions}
+              onChange={(value) => setLanguage(interfaceLanguage(value))}
+              options={[...languageOptions]}
             />
           </div>
 
@@ -481,6 +478,11 @@ export function Settings({
               : t.settings.device.none}
           </p>
         )}
+        {gpus?.devices.map(gpu => gpu.driver && <p key={gpu.index} className={parseInt(gpu.driver) < 580 ? "field-error" : "device-note"}>
+          {gpu.name} · {gpu.driver} · {parseInt(gpu.driver) < 580
+            ? (language === "ja" ? "CUDA 13 にはバージョン 580 以上のドライバーが必要です。ドライバーを更新するか、CPU を選択してください。" : language === "zh" ? "CUDA 13 需要 580+ 驱动，请升级或选择 CPU。" : "CUDA 13 requires 580+. Update the driver or use CPU.")
+            : (language === "ja" ? "CUDA 13 ドライバーの要件を満たす" : language === "zh" ? "符合 CUDA 13 驱动版本要求" : "Meets CUDA 13 driver version requirement")}
+        </p>)}
         {deviceStale ? (
           <p className="device-note">{t.settings.device.stale}</p>
         ) : null}
@@ -508,9 +510,9 @@ export function Settings({
 
       <details className="settings-section settings-disclosure credentials-settings" id="settings-credentials" tabIndex={-1}>
         <summary className="settings-section-heading settings-disclosure-heading">
-          <div><h2>{language === "en" ? "API keys and online services" : "API 密钥与联网服务"}</h2>
-            <p>{language === "en" ? "Translation, search and cloud transcription credentials" : "统一管理翻译、联网检索与云端转写的密钥"}</p></div>
-          <span className="capability-chip is-neutral">{Object.values(state.settings.api_keys).filter((value) => value === "configured").length + customProviders.filter((provider) => provider.configured).length} / {Object.keys(state.settings.api_keys).length + customProviders.length} {language === "en" ? "configured" : "已配置"}</span>
+          <div><h2>{language === "ja" ? "API キーとネットワークサービス" : language === "en" ? "API keys and online services" : "API 密钥与联网服务"}</h2>
+            <p>{language === "ja" ? "翻訳、ネットワーク検索、クラウドで変換された鍵を統合管理" : language === "en" ? "Translation, search and cloud transcription credentials" : "统一管理翻译、联网检索与云端转写的密钥"}</p></div>
+          <span className="capability-chip is-neutral">{Object.values(state.settings.api_keys).filter((value) => value === "configured").length + customProviders.filter((provider) => provider.configured).length} / {Object.keys(state.settings.api_keys).length + customProviders.length} {language === "ja" ? "設定済み" : language === "en" ? "configured" : "已配置"}</span>
           <ChevronDown size={18} className="settings-disclosure-chevron" aria-hidden="true" />
         </summary>
         <div className="settings-disclosure-body">
@@ -589,7 +591,7 @@ export function Settings({
         </div>
 
         {customProviders.length ? <div className="custom-provider-keys">
-          <h3>{language === "en" ? "Cloud transcription and custom services" : "云端转写与自定义服务"}</h3>
+          <h3>{language === "ja" ? "クラウド変換とカスタムサービス" : language === "en" ? "Cloud transcription and custom services" : "云端转写与自定义服务"}</h3>
           <p>{t.settings.routing.customProvidersHint}</p>
           <div className="api-key-list">{customProviders.map((provider) => <ApiKeyField
             key={provider.id} inputId={`api-key-${provider.id}`}
@@ -745,7 +747,7 @@ export function Settings({
             <p>{t.settings.routing.description}</p>
           </div>
           <span className={`capability-chip is-${routing.local_agent_bound ? "success" : "neutral"}`}>
-            {agentStatuses?.filter((agent) => agent.status === "ready").length ?? 0} {language === "en" ? "CLI ready" : "个 CLI 就绪"}
+            {agentStatuses?.filter((agent) => agent.status === "ready").length ?? 0} {language === "ja" ? "CLI は準備完了です。" : language === "en" ? "CLI ready" : "个 CLI 就绪"}
           </span>
           <ChevronDown size={18} className="settings-disclosure-chevron" aria-hidden="true" />
         </summary>
@@ -766,7 +768,7 @@ export function Settings({
                   onChange={(value) => setRoutingDraft((current) => ({ ...current, preset: value }))}
                   options={routing.presets.map((preset) => ({
                     value: preset.id,
-                    label: presetLabel(preset.id, preset.name, language === "en"),
+                    label: presetLabel(preset.id, preset.name, language),
                   }))}
                 />
               </div>
@@ -777,7 +779,7 @@ export function Settings({
                   ariaLabel={t.settings.routing.policy}
                   disabled={routingBusy}
                   onChange={(value) => setRoutingDraft((current) => ({ ...current, execution_policy: value }))}
-                  options={routing.policies.map((policy) => ({ value: policy, label: policyLabel(policy, language === "en") }))}
+                  options={routing.policies.map((policy) => ({ value: policy, label: policyLabel(policy, language) }))}
                 />
               </div>
               <div className="field">
@@ -896,14 +898,14 @@ export function Settings({
 
             <div className="agent-diagnostics" id="settings-agent-paths" tabIndex={-1}>
               <div className="settings-section-heading compact">
-                <div><h3>{language === "en" ? "Local Agents" : "本地 Agent"}</h3><p>{t.settings.routing.agentsHint}</p></div>
+                <div><h3>{language === "ja" ? "ローカル Agent" : language === "en" ? "Local Agents" : "本地 Agent"}</h3><p>{t.settings.routing.agentsHint}</p></div>
                 <button type="button" className="button button-secondary button-compact" disabled={agentProbeBusy} onClick={() => void probeAgents()}><RefreshCw size={14} />{agentProbeBusy ? t.settings.routing.probing : t.settings.routing.probe}</button>
               </div>
               <div id="agent-path-list" className="agent-path-list">
-              <p className="field-help" id="agent-path-selection-hint">{language === "en" ? "Select a supported CLI file or its installation folder, then save. Only your selected CLI is checked; no other drives are scanned." : "选择受支持的 CLI 文件或安装目录后保存。仅检查选定的 CLI，不扫描其他磁盘。"}</p>
+              <p className="field-help" id="agent-path-selection-hint">{language === "ja" ? "サポートされている CLI ファイルを選択するか、ディレクトリをインストールした後に保存します。選択した CLI のみを確認し、他のディスクをスキャンしません。" : language === "en" ? "Select a supported CLI file or its installation folder, then save. Only your selected CLI is checked; no other drives are scanned." : "选择受支持的 CLI 文件或安装目录后保存。仅检查选定的 CLI，不扫描其他磁盘。"}</p>
               {agentStatuses?.some((agent) => agent.detected_path) ? <p className="field-help">{t.settings.routing.detectedPathHint}</p> : null}
               {agentTiers.map((tier) => <AgentConfigDialog name={agentNames[tier] ?? tier} key={tier}
-              status={(() => { const agent = agentStatuses?.find((item) => item.provider_tier === tier); return agent ? <span className={`resource-label is-${agent.status === "ready" ? "ready" : agent.status === "missing" ? "neutral" : "failed"}`}>{agent.status === "ready" ? (language === "en" ? "CLI ready" : "CLI 就绪") : t.settings.routing.agentStatus[agent.status]}</span> : <span className="field-help">{language === "en" ? "Not checked" : "未检测"}</span>; })()}
+              status={(() => { const agent = agentStatuses?.find((item) => item.provider_tier === tier); return agent ? <span className={`resource-label is-${agent.status === "ready" ? "ready" : agent.status === "missing" ? "neutral" : "failed"}`}>{agent.status === "ready" ? (language === "ja" ? "CLI の準備" : language === "en" ? "CLI ready" : "CLI 就绪") : t.settings.routing.agentStatus[agent.status]}</span> : <span className="field-help">{language === "ja" ? "未検出" : language === "en" ? "Not checked" : "未检测"}</span>; })()}
               detail={agentStatuses?.find((agent) => agent.provider_tier === tier)?.version}
               onDismiss={() => {
                 setAgentPaths((current) => ({ ...current, [tier]: savedAgentPaths.current[tier] ?? "" }));
@@ -911,19 +913,19 @@ export function Settings({
               }}><div className="agent-path-card">
                 <AgentInstallGuide tier={tier} onInstalled={onProbeLocalAgents} />
                 <label className="field">
-                  <span>{language === "en" ? "CLI installation path" : "CLI 安装路径"}</span>
+                  <span>{language === "ja" ? "CLI インストールパス" : language === "en" ? "CLI installation path" : "CLI 安装路径"}</span>
                   <input
                     value={agentPaths[tier] ?? ""}
                     readOnly
                     aria-describedby="agent-path-selection-hint"
-                    placeholder={language === "en" ? "Select a CLI file or installation folder below" : "点击下方按钮选择 CLI 文件或安装目录"}
+                    placeholder={language === "ja" ? "下のボタンをクリックして CLI ファイルまたはインストールディレクトリを選択します。" : language === "en" ? "Select a CLI file or installation folder below" : "点击下方按钮选择 CLI 文件或安装目录"}
                     spellCheck={false}
                     disabled={Boolean(agentPathBusy)}
                   />
                 </label>
                 <div className="agent-path-actions">
-                  <button type="button" className="button button-secondary button-compact" aria-label={`${tier.replace(/^LOCAL_/, "")} ${language === "en" ? "select CLI file" : "选择 CLI 文件"}`} disabled={Boolean(agentPathBusy)} onClick={() => void chooseAgentPath(tier, "file")}><FolderOpen size={14} aria-hidden="true" />{language === "en" ? "Select CLI file" : "选择 CLI 文件"}</button>
-                  <button type="button" className="button button-secondary button-compact" aria-label={`${tier.replace(/^LOCAL_/, "")} ${language === "en" ? "select folder" : "选择安装目录"}`} disabled={Boolean(agentPathBusy)} onClick={() => void chooseAgentPath(tier, "directory")}>{language === "en" ? "Select folder" : "选择安装目录"}</button>
+                  <button type="button" className="button button-secondary button-compact" aria-label={`${tier.replace(/^LOCAL_/, "")} ${language === "ja" ? "CLI ファイルを選択" : language === "en" ? "select CLI file" : "选择 CLI 文件"}`} disabled={Boolean(agentPathBusy)} onClick={() => void chooseAgentPath(tier, "file")}><FolderOpen size={14} aria-hidden="true" />{language === "ja" ? "CLI ファイルを選択" : language === "en" ? "Select CLI file" : "选择 CLI 文件"}</button>
+                  <button type="button" className="button button-secondary button-compact" aria-label={`${tier.replace(/^LOCAL_/, "")} ${language === "ja" ? "インストールディレクトリを選択" : language === "en" ? "select folder" : "选择安装目录"}`} disabled={Boolean(agentPathBusy)} onClick={() => void chooseAgentPath(tier, "directory")}>{language === "ja" ? "インストールディレクトリを選択" : language === "en" ? "Select folder" : "选择安装目录"}</button>
                   <button type="button" className="button button-secondary button-compact" disabled={Boolean(agentPathBusy) || !agentPaths[tier]} onClick={() => void saveAgentPath(tier, agentPaths[tier] ?? "")}>{t.settings.routing.dshPathSave}</button>
                   <button type="button" className="button button-secondary button-compact" disabled={Boolean(agentPathBusy) || !agentPaths[tier]} onClick={() => void saveAgentPath(tier, "")}>{t.settings.routing.dshPathClear}</button>
                 </div>
@@ -945,10 +947,10 @@ export function Settings({
                   ]}
                 />
               </div>
-<button type="button" className="button button-secondary" disabled={routingBusy} onClick={async () => { setRoutingBusy(true); try { await onSaveRouting({ ...toRoutingDraft(), local_agent_service_tier: routingDraft.local_agent_service_tier }); showSuccess(t.toast.saved, "codex-service-saved"); } catch (error) { setAgentPathError((current) => ({ ...current, [tier]: String(error) })); } finally { setRoutingBusy(false); } }}>{language === "en" ? "Save Codex options" : "保存 Codex 选项"}</button></div> : null}
-                <p className="field-help">{agentStatuses?.find((agent) => agent.provider_tier === tier)?.detail || (language === "en" ? "Run CLI detection after saving. Detection does not verify login or quota." : "保存后请运行 CLI 检测；检测不代表登录有效或额度充足。")}</p>
-                {tier === "LOCAL_CODEBUDDY" ? <button type="button" className="button button-secondary" onClick={() => void desktopApi.openCodeBuddyLogin().catch((error) => setAgentPathError((current) => ({ ...current, [tier]: String(error) })))}>{language === "en" ? "Open CLI sign-in" : "打开 CLI 登录"}</button> : null}
-                {tier === "LOCAL_CODEX" ? <button type="button" className="button button-secondary" onClick={() => void desktopApi.openCodexLogin().catch((error) => setAgentPathError((current) => ({ ...current, [tier]: String(error) })))}>{language === "en" ? "Sign in to Codex for FineSub" : "登录 FineSub 专用 Codex"}</button> : null}
+<button type="button" className="button button-secondary" disabled={routingBusy} onClick={async () => { setRoutingBusy(true); try { await onSaveRouting({ ...toRoutingDraft(), local_agent_service_tier: routingDraft.local_agent_service_tier }); showSuccess(t.toast.saved, "codex-service-saved"); } catch (error) { setAgentPathError((current) => ({ ...current, [tier]: String(error) })); } finally { setRoutingBusy(false); } }}>{language === "ja" ? "Codex オプションを保存" : language === "en" ? "Save Codex options" : "保存 Codex 选项"}</button></div> : null}
+                <p className="field-help">{agentStatuses?.find((agent) => agent.provider_tier === tier)?.detail || (language === "ja" ? "保存後、CLI 検出を実行してください。検出は、ログオンの有効または十分な範囲を表すものではありません。" : language === "en" ? "Run CLI detection after saving. Detection does not verify login or quota." : "保存后请运行 CLI 检测；检测不代表登录有效或额度充足。")}</p>
+                {tier === "LOCAL_CODEBUDDY" ? <button type="button" className="button button-secondary" onClick={() => void desktopApi.openCodeBuddyLogin().catch((error) => setAgentPathError((current) => ({ ...current, [tier]: String(error) })))}>{language === "ja" ? "CLI ログインを開く" : language === "en" ? "Open CLI sign-in" : "打开 CLI 登录"}</button> : null}
+                {tier === "LOCAL_CODEX" ? <button type="button" className="button button-secondary" onClick={() => void desktopApi.openCodexLogin().catch((error) => setAgentPathError((current) => ({ ...current, [tier]: String(error) })))}>{language === "ja" ? "ログイン FineSub 専用 Codex" : language === "en" ? "Sign in to Codex for FineSub" : "登录 FineSub 专用 Codex"}</button> : null}
               </div></AgentConfigDialog>)}
               </div>
             </div>
@@ -961,12 +963,12 @@ export function Settings({
       <UpdateSection {...update} />
 
       <section className="settings-section">
-        <h2><FieldHelp label={language === "en" ? "Remember task options" : "记住上次使用的设置"}
-          hint={language === "en" ? "Input files, notes, credentials and confirmations are not remembered. Turning this off stops restoring and updating saved choices." : "不会记忆输入文件、任务备注、凭据或操作确认。关闭后不再恢复或更新已保存的选项。"} /></h2>
+        <h2><FieldHelp label={language === "ja" ? "前回の設定を記憶" : language === "en" ? "Remember task options" : "记住上次使用的设置"}
+          hint={language === "ja" ? "入力したファイル、タスクノート、資格情報、または操作を記憶しません。保存したオプションは、閉じてから復元または更新されなくなります。" : language === "en" ? "Input files, notes, credentials and confirmations are not remembered. Turning this off stops restoring and updating saved choices." : "不会记忆输入文件、任务备注、凭据或操作确认。关闭后不再恢复或更新已保存的选项。"} /></h2>
         <SakugaCheck className="switch-row" checked={rememberLast} onChecked={(checked) => {
           setRememberLast(checked);
           saveUi({ rememberLastSettings: checked });
-        }}><span>{language === "en" ? "Restore options for new tasks, batches and knowledge workflows" : "下次新建任务、批处理与知识库操作时沿用上次选项"}</span></SakugaCheck>
+        }}><span>{language === "ja" ? "次回の新規ジョブ、バッチ、およびナレッジベース操作では、最後のオプションに従います" : language === "en" ? "Restore options for new tasks, batches and knowledge workflows" : "下次新建任务、批处理与知识库操作时沿用上次选项"}</span></SakugaCheck>
       </section>
 
       <section className="settings-section">

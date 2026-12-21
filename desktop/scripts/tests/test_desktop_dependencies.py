@@ -145,8 +145,8 @@ def test_candidate_runtime_locks_keep_the_approved_gpu_stack_together() -> None:
     if not unified_llm_contract():
         pytest.skip("0.6.0 pinned runtime")
     package = resources.files("finesub_bootstrap")
-    expected = {"torch": "2.11.0+cu128", "torchaudio": "2.11.0+cu128", "torchvision": "0.26.0+cu128",
-                "triton-windows": "3.6.0.post26", "ctranslate2": "4.8.1+finesub0.6.0.cu128"}
+    expected = {"torch": "2.11.0+cu130", "torchaudio": "2.11.0+cu130", "torchvision": "0.26.0+cu130",
+                "triton-windows": "3.6.0.post26", "ctranslate2": "4.8.1+finesub0.8.0.cu130"}
     for filename in ("pylock.win-py312.toml", "pylock.win-py312.cn.toml"):
         lock = tomllib.loads(package.joinpath(filename).read_text(encoding="utf-8"))
         rows = {row["name"]: row for row in lock["packages"]}
@@ -154,5 +154,5 @@ def test_candidate_runtime_locks_keep_the_approved_gpu_stack_together() -> None:
         assert rows["nagisa"]["version"] == "0.3.2"
         assert rows["dynet38"]["version"] == "2.2"
         ct2 = rows["ctranslate2"]["archive"]
-        assert ct2["url"].endswith("ctranslate2-4.8.1+finesub0.6.0.cu128-cp312-cp312-win_amd64.whl")
-        assert ct2["hashes"]["sha256"] == "7567ef160cccea178c4b0accdb18ff35812b7a198b60419208ce8567b392c63b"
+        assert ct2["url"].endswith("ctranslate2-4.8.1+finesub0.8.0.cu130-cp312-cp312-win_amd64.whl")
+        assert ct2["hashes"]["sha256"] == "aa1559a65e93453d6c93e31016765a0de0d9144461ab7f808fd558fb4eb5e4f8"

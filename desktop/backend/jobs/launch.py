@@ -146,6 +146,7 @@ def spawn_worker(
     ]
     environment = os.environ.copy()
     environment.update(context.environment)
+    environment["FINESUB_NO_TELEMETRY"] = "1"
     apply_network_route(environment, network_routes()[0])
     pinned, notice = device_environment(request, available_gpus)
     environment.update(pinned)

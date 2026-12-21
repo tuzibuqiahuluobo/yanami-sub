@@ -67,9 +67,12 @@ def issue_draft(fields: dict, *, version: str, system: str, contents: list[tuple
     if not isinstance(fields, dict) or any(not isinstance(fields.get(key, ""), str) for key in ("title", "steps", "expected", "actual")):
         raise ValueError("Invalid issue fields")
     en = fields.get("language") == "en"
+    ja = fields.get("language") == "ja"
     labels = ("Steps to reproduce", "Expected result", "Actual result", "Environment", "Diagnostic excerpts") if en else (
         "重现步骤", "预期结果", "实际结果", "运行环境", "诊断摘要")
-    missing = "Not provided" if en else "未填写"
+    if ja:
+        labels = ("再現手順", "期待する結果", "実際の結果", "実行環境", "診断ログの抜粋")
+    missing = "未記入" if ja else "Not provided" if en else "未填写"
     def plain(value: str, limit: int) -> str:
         return clean(value.strip()[:limit])
 
@@ -85,7 +88,7 @@ def issue_draft(fields: dict, *, version: str, system: str, contents: list[tuple
     actual = plain(fields.get("actual", ""), 6000)
     if not title:
         # Take the user's first sentence, never a log line that might expose identifiers.
-        title = re.split(r"[\n。！？]", actual, 1)[0][:75] or ("Yanami Sub problem" if en else "Yanami Sub 问题反馈")
+        title = re.split(r"[\n。！？]", actual, 1)[0][:75] or ("Yanami Sub の問題報告" if ja else "Yanami Sub problem" if en else "Yanami Sub 问题反馈")
     sections = [
         f"## {label}\n\n{plain(fields.get(key, ''), 4000) or missing}"
         for label, key in zip(labels[:2], ("steps", "expected"), strict=True)

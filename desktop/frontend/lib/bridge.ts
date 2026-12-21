@@ -1,3 +1,4 @@
+import { currentLanguage, interfaceMessage } from "./interfaceMessages";
 import type {
   ApiEnvelope,
   BatchCompletion,
@@ -45,7 +46,7 @@ export class BridgeCallError extends Error {
     public readonly action?: string | null,
     public readonly resourceIds?: string[] | null,
   ) {
-    super(message);
+    super(interfaceMessage(message, currentLanguage()));
     this.name = "BridgeCallError";
   }
 }
@@ -890,7 +891,12 @@ function previewApi(): DesktopApi {
     async openTasksDirectory() {
       return { path: "C:\\Yanami Sub\\tasks" };
     },
+    async sideFrame() { throw Error("仅桌面端支持画面预览"); },
+    async prepareSideTrack() { throw new Error("请在桌面端导入 / Requires desktop app"); },
+    async taskPreflight(rows) { return { disks: [], seconds: 0, calls: 0, unknown: rows.length, translations: 0 }; },
     async selectSubtitleFile() { return { path: String.raw`D:\subtitles\refined.srt` }; },
+    async channelVideos(account) { return { account, videos: [], next: null }; },
+    async captionSubscriptions() { return { accounts: [], favorites: [], jobs: [], news: [], history: [] }; },
     async inspectLinkMedia() { return { title: "", formats: [], tracks: [] }; },
     async saveLinkSubtitle() { return { path: null }; },
     async coreTool() { return {}; },
@@ -1127,7 +1133,12 @@ function nativeApi(): DesktopApi {
       call("get_task_knowledge_feedback", taskId),
     runRefinedKnowledgeUpdate: (request) =>
       call("run_refined_knowledge_update", request),
+    sideFrame: (recording, seconds) => call("side_frame", recording, seconds),
+    prepareSideTrack: (options) => call("prepare_side_track", options),
+    taskPreflight: (rows) => call("task_preflight", rows),
     selectSubtitleFile: () => call("select_subtitle_file"),
+    channelVideos: (account, offset) => call("channel_videos", account, offset),
+    captionSubscriptions: (action, payload = {}) => call("caption_subscriptions", action, payload),
     inspectLinkMedia: (url, captions = false) => call("inspect_link_media", url, captions),
     saveLinkSubtitle: (url, track, extension, title) => call("save_link_subtitle", url, track.language, track.automatic, extension, title ?? null),
     coreTool: (action, item = "") => call("core_tool", action, item),

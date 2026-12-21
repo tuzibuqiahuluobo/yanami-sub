@@ -72,7 +72,7 @@ export function DropZone({
           </strong>
           <span>{selectedFile}</span>
         </div>
-        <Hint label={language === "en" ? "Full source path" : "完整输入路径"} hint={selectedFile} />
+        <Hint label={language === "ja" ? "完全入力パス" : language === "en" ? "Full source path" : "完整输入路径"} hint={selectedFile} />
         <button
           type="button"
           className="button button-secondary button-compact"

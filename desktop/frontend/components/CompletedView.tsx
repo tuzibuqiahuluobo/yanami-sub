@@ -54,9 +54,9 @@ export function CompletedView({
     <button type="button" className="output-row" key={key} onClick={() => onOpen(path)}>
       <span className="output-icon"><FileText size={16} /></span>
       <span>
-        <strong>{key.startsWith("speaker:") ? `${language === "en" ? "Speaker export" : "分轨字幕"} · ${fileName(path)}`
-          : key === "speakerTimeline" ? (language === "en" ? "Speaker timeline" : "说话人时间线")
-          : key === "speakerJudge" ? (language === "en" ? "Speaker judge report" : "说话人裁判记录")
+        <strong>{key.startsWith("speaker:") ? `${language === "ja" ? "話者別字幕" : language === "en" ? "Speaker export" : "分轨字幕"} · ${fileName(path)}`
+          : key === "speakerTimeline" ? (language === "ja" ? "話し手タイムライン" : language === "en" ? "Speaker timeline" : "说话人时间线")
+          : key === "speakerJudge" ? (language === "ja" ? "話し手裁判の記録" : language === "en" ? "Speaker judge report" : "说话人裁判记录")
           : outputLabels[key] ?? key}</strong>
         <small className="result-path">{path}</small>
       </span>
@@ -98,16 +98,16 @@ export function CompletedView({
         </div>
 
         <div className="output-list">
-          {task.request.speaker_tracks && task.request.speaker_tracks !== "off" && !outputs.some(([key]) => key.startsWith("speaker:")) ? <p className="inline-note" role="status">{language === "en" ? "No speaker export was produced. Review the task log; the normal subtitle result is still available." : "分轨字幕未产出，请检查任务日志；普通字幕结果仍可使用。"}</p> : null}
-          {task.request.diarize?.startsWith("judge-") && ["translated-srt", "final-srt"].includes(task.request.stage) && !task.outputs.speakerJudge ? <p className="inline-note" role="status">{language === "en" ? "No speaker-judge report was produced. Review the optional-stage log." : "本次未生成说话人裁判报告，请查看可选阶段日志。"}</p> : null}
+          {task.request.speaker_tracks && task.request.speaker_tracks !== "off" && !outputs.some(([key]) => key.startsWith("speaker:")) ? <p className="inline-note" role="status">{language === "ja" ? "トラックの字幕は生成されません。タスクログを確認してください。通常の字幕はそのまま使用できます。" : language === "en" ? "No speaker export was produced. Review the task log; the normal subtitle result is still available." : "分轨字幕未产出，请检查任务日志；普通字幕结果仍可使用。"}</p> : null}
+          {task.request.diarize?.startsWith("judge-") && ["translated-srt", "final-srt"].includes(task.request.stage) && !task.outputs.speakerJudge ? <p className="inline-note" role="status">{language === "ja" ? "今回の話者裁判報告は、オプションのステージログをご覧ください。" : language === "en" ? "No speaker-judge report was produced. Review the optional-stage log." : "本次未生成说话人裁判报告，请查看可选阶段日志。"}</p> : null}
           {outputs.filter(([key]) => !key.startsWith("speaker:")).map(outputRow)}
           {speakerOutputs.length ? <details className="speaker-output-group">
-            <summary>{language === "en" ? `Raw speaker exports (${speakerOutputs.length})` : `原始说话人分轨（${speakerOutputs.length}）`}</summary>
+            <summary>{language === "ja" ? `元の話者別トラック（${speakerOutputs.length}）` : language === "en" ? `Raw speaker exports (${speakerOutputs.length})` : `原始说话人分轨（${speakerOutputs.length}）`}</summary>
             {speakerOutputs.map(outputRow)}
           </details> : null}
         </div>
 
-        <div className="result-location"><strong>{language === "en" ? "Task log" : "任务日志"}</strong><code className="result-path">{logPath || (language === "en" ? "Log not available yet" : "日志暂不可用")}</code><button type="button" className="button button-secondary button-compact" disabled={!task.taskId} onClick={async () => { try { await desktopApi.openTaskLogLocation(task.taskId!); } catch (caught) { setError(String(caught)); } }}>{language === "en" ? "Open log location" : "打开日志位置"}</button></div>
+        <div className="result-location"><strong>{language === "ja" ? "タスクログ" : language === "en" ? "Task log" : "任务日志"}</strong><code className="result-path">{logPath || (language === "ja" ? "ログが利用できません" : language === "en" ? "Log not available yet" : "日志暂不可用")}</code><button type="button" className="button button-secondary button-compact" disabled={!task.taskId} onClick={async () => { try { await desktopApi.openTaskLogLocation(task.taskId!); } catch (caught) { setError(String(caught)); } }}>{language === "ja" ? "ログの場所を開く" : language === "en" ? "Open log location" : "打开日志位置"}</button></div>
         {error ? <p role="alert" className="api-key-error">{error}</p> : null}
         <div className="completed-actions">
           <button

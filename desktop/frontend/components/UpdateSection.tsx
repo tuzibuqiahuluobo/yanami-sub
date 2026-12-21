@@ -1,4 +1,5 @@
 "use client";
+import { localizedNotes } from "@/lib/updateHistory";
 
 import { ExternalLink, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -50,7 +51,7 @@ export function UpdateSection({
   previewUpdates,
   onPreviewUpdatesChange,
 }: UpdateSectionProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [updateMessage, setUpdateMessage] = useState("");
   const [availableUpdate, setAvailableUpdate] = useState<UpdateCheck | null>(
     startupUpdate,
@@ -73,7 +74,7 @@ export function UpdateSection({
         <p>{t.settings.updates.description}</p>
         {updateIssue ? <p className="update-issue" role="alert">{updateIssue}</p> : null}
         {availableUpdate?.available && availableUpdate.releaseNotes ? (
-          <p className="update-notes">{availableUpdate.releaseNotes}</p>
+          <p className="update-notes">{localizedNotes(availableUpdate.version, language) || availableUpdate.releaseNotes}</p>
         ) : null}
         {updateMessage ? <span className="update-message">{updateMessage}</span> : null}
       </div>

@@ -6,6 +6,7 @@ from typing import Any
 
 from PIL import Image
 import pystray
+from desktop.backend.launcher.startup import startup_language
 
 
 class TrayController:
@@ -17,6 +18,12 @@ class TrayController:
         self._icon: pystray.Icon | None = None
         self._thread: Thread | None = None
         self._lock = Lock()
+        self._language = startup_language()
+
+    def set_language(self, language: str) -> None:
+        self._language = language
+        if self._icon is not None:
+            self._icon.update_menu()
 
     def start(self) -> None:
         with self._lock:
@@ -30,11 +37,14 @@ class TrayController:
                 "Yanami Sub",
                 menu=pystray.Menu(
                     pystray.MenuItem(
-                        "\u663e\u793a\u4e3b\u754c\u9762",
+                        lambda item: {"en": "Show window", "ja": "メイン画面を表示"}.get(self._language, "显示主界面"),
                         self._show_from_menu,
                         default=True,
                     ),
-                    pystray.MenuItem("\u9000\u51fa", self._exit_from_menu),
+                    pystray.MenuItem(
+                        lambda item: {"en": "Quit", "ja": "終了"}.get(self._language, "退出"),
+                        self._exit_from_menu,
+                    ),
                 ),
             )
             self._thread = Thread(

@@ -22,7 +22,7 @@ from desktop.backend.common.models import (
     BatchRequest,
 )
 from desktop.backend.settings.local_agents import install_local_agent_command_overrides
-from desktop.backend.common.core_compat import effective_task_request, llm_call_options, speech_call_options, unified_llm_contract
+from desktop.backend.common.core_compat import effective_task_request, llm_call_options, validate_side_track, speech_call_options, unified_llm_contract
 from desktop.backend.worker.main import (
     WorkerReporter,
     speech_model_provenance,
@@ -65,6 +65,9 @@ def _item_options(
         options.pop("llm_planning_media", None)
     options["source"] = options.pop("input")
     options.pop("cleanup_intermediate", None)
+    options.pop("gemini_transcribe_paid", None)
+    if not item.side_track:
+        options.pop("chat_condense", None)
     options.pop("moss_pro_paid", None)
     options.pop("llm_model", None)
     options.pop("llm_source", None)
@@ -187,11 +190,12 @@ def run_batch_request(
                     skip_reasons[index] = route.skip_reason
                     effective_row = row.model_copy(update={"stage": "raw-srt"})
                 if effective_row.stage == "raw-srt":
-                    effective_row = effective_row.model_copy(update={"llm_video": None, "refined_srt": None})
+                    effective_row = effective_row.model_copy(update={"llm_video": None, "refined_srt": None, "side_track": None})
                 if effective_row.stage in {"translated-srt", "final-srt"}:
-                    for path in (effective_row.llm_video, effective_row.refined_srt):
+                    for path in (effective_row.llm_video, effective_row.refined_srt, effective_row.side_track):
                         if path and not Path(path).expanduser().is_file():
                             raise ValueError(f"本条项目的参考文件不存在：{path} / Per-item reference file not found")
+                validate_side_track(effective_row)
                 _prepare_task_knowledge(effective_row, stage=effective_row.stage,
                     config_files=getattr(route, "backup_files", None))
                 options = _item_options(effective_row, workers, task_id=f"{batch_id}-{index + 1}")

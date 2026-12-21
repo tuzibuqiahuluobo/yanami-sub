@@ -665,6 +665,22 @@ def test_bridge_requests_runtime_install_before_worker_launch(
     assert jobs.requests == []
 
 
+def test_low_space_is_rechecked_for_single_and_batch(tmp_path):
+    jobs, batches, resources = FakeJobs(), FakeBatches(), FakeResources()
+    resources.ensure = lambda required: []
+    row = dict(need=200, free=100, path="G:/tasks", labels=["audio"])
+    resources.task_preflight = lambda items: dict(disks=[row])
+    bridge = DesktopBridge(jobs=jobs, batches=batches, resources=resources,
+                           settings=SettingsStore(tmp_path / "user-data"))
+    payload = {"input": "G:/example.mp4"}
+    assert bridge.task_preflight([payload])["ok"]
+    for result in (bridge.start_task(payload), bridge.start_batch({"items": [payload]})):
+        assert not result["ok"] and "G:/tasks" in result["error"]["message"]
+    assert not jobs.requests and not batches.requests
+    row["free"] = 300
+    assert bridge.start_task(payload)["ok"]
+
+
 def test_missing_url_resource_is_structured_for_single_and_batch(tmp_path: Path) -> None:
     jobs = FakeJobs()
     batches = FakeBatches()
@@ -1330,7 +1346,7 @@ def test_knowledge_file_dialogs_preview_and_export_only_text(tmp_path: Path) -> 
     assert bridge.select_knowledge_document()["data"]["path"] is None
 
 
-@pytest.mark.parametrize("filename,content", [("binary.exe", b"MZ"), ("huge.md", b"x" * (2 * 1024 * 1024 + 1)), ("empty.md", b" "), ("bad.md", b"\xff"), ("null.md", b"a\x00b")])
+@pytest.mark.parametrize("filename,content", [("binary.exe", b"MZ"), ("huge.md", b"x" * (2 * 1024 * 1024 + 1)), ("empty.md", b" "), ("bad.md", b"\xff"), ("null.md", b"a\x00b")], ids=["binary", "oversize", "empty", "bad-encoding", "null-byte"])
 def test_knowledge_file_dialog_rejects_bad_documents(tmp_path, filename, content):
     bridge = DesktopBridge(jobs=FakeJobs(), resources=FakeResources(), settings=SettingsStore(tmp_path / "data"))
     source = tmp_path / filename

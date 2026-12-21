@@ -234,6 +234,32 @@ def test_native_drop_keeps_multiple_unique_full_paths():
     assert dropped_file_paths(None) == []
 
 
+def test_frontend_native_calls_are_published_by_launcher(tmp_path):
+    import re
+    from desktop.backend.launcher.main import PUBLIC_BRIDGE_METHODS
+
+    frontend = Path(__file__).resolve().parents[2] / "frontend/lib/bridge.ts"
+    native = frontend.read_text(encoding="utf-8").split("function nativeApi()", 1)[1]
+    calls = set(re.findall(r"""\bcall(?:<[^;()]*?>)?\(\s*["'](\w+)["']""", native))
+    assert {"channel_videos", "caption_subscriptions", "task_preflight"} <= calls
+    assert not calls.difference(PUBLIC_BRIDGE_METHODS)
+
+    methods = {}
+
+    class Window:
+        def expose(self, *functions):
+            methods.update((fn.__name__, fn) for fn in functions)
+
+    bridge = DesktopBridge(jobs=object(), resources=object(), settings=SettingsStore(tmp_path))
+    bridge._media_tool = lambda payload: payload
+    # Cancelled export reads the actual subscription list without starting a daemon.
+    expose_bridge(Window(), bridge)
+    assert methods["caption_subscriptions"]("export", {})["data"]["accounts"] == []
+    assert methods["channel_videos"]("@example", 10)["data"] == {
+        "action": "channel", "account": "@example", "offset": 10,
+    }
+
+
 def test_bridge_exposes_only_the_public_desktop_api(tmp_path: Path) -> None:
     exposed: list[str] = []
 
@@ -255,6 +281,11 @@ def test_bridge_exposes_only_the_public_desktop_api(tmp_path: Path) -> None:
         "get_diagnostics",
         "select_input_file",
         "select_subtitle_file",
+        "side_frame",
+        "prepare_side_track",
+        "task_preflight",
+        "channel_videos",
+        "caption_subscriptions",
         "inspect_link_media",
         "save_link_subtitle",
         "core_tool",

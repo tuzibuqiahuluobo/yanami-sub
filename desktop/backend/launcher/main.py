@@ -60,6 +60,11 @@ PUBLIC_BRIDGE_METHODS = (
     "get_diagnostics",
     "select_input_file",
     "select_subtitle_file",
+    "side_frame",
+    "prepare_side_track",
+    "task_preflight",
+    "channel_videos",
+    "caption_subscriptions",
     "inspect_link_media",
     "save_link_subtitle",
     "core_tool",
@@ -875,12 +880,30 @@ def load_update_service(paths: AppPaths) -> GitHubUpdateService | None:
     )
 
 
+def _file_label(label: str) -> str:
+    from desktop.backend.launcher.startup import startup_language
+
+    language = startup_language()
+    labels = {
+        "Python 解释器": ("Python interpreter", "Python インタープリター"),
+        "所有文件": ("All files", "すべてのファイル"),
+        "媒体文件": ("Media files", "メディアファイル"),
+        "字幕与文本": ("Subtitles and text", "字幕とテキスト"),
+        "知识条目 Markdown": ("Knowledge entry Markdown", "ナレッジ項目 Markdown"),
+        "FineSub 批次清单": ("FineSub batch list", "FineSub 一括処理リスト"),
+        "字幕下载记录": ("Subtitle download history", "字幕のダウンロード履歴"),
+        "文本文件": ("Text files", "テキストファイル"),
+        "环境变量文件": ("Environment file", "環境変数ファイル"),
+    }
+    return label if language == "zh" else labels[label][int(language == "ja")]
+
+
 def choose_python_interpreter(window: Any) -> str | None:
     import webview
 
     result = window.create_file_dialog(
         webview.FileDialog.OPEN,
-        file_types=("Python 解释器 (*.exe)", "所有文件 (*.*)"),
+        file_types=(_file_label("Python 解释器") + " (*.exe)", _file_label("所有文件") + " (*.*)"),
     )
     if not result:
         return None
@@ -893,7 +916,7 @@ def choose_agent_file(window: Any) -> str | None:
 
     result = window.create_file_dialog(
         webview.FileDialog.OPEN,
-        file_types=("Agent CLI (*.exe;*.js)", "所有文件 (*.*)"),
+        file_types=("Agent CLI (*.exe;*.js)", _file_label("所有文件") + " (*.*)"),
     )
     if not result:
         return None
@@ -1015,7 +1038,10 @@ def create_application(
             if startup.cancelled.is_set():
                 window.destroy()
                 return
-            startup.close()
+            startup.finish()
+            if startup.cancelled.is_set():
+                window.destroy()
+                return
             window.show()
             session.write("startup checks complete; main window shown")
 
@@ -1048,8 +1074,8 @@ def create_application(
         result = window.create_file_dialog(
             webview.FileDialog.OPEN,
             file_types=(
-                "媒体文件 (*.wav;*.mp3;*.flac;*.m4a;*.ogg;*.mp4;*.mkv;*.mov;*.webm)",
-                "所有文件 (*.*)",
+                _file_label("媒体文件") + " (*.wav;*.mp3;*.flac;*.m4a;*.ogg;*.mp4;*.mkv;*.mov;*.webm)",
+                _file_label("所有文件") + " (*.*)",
             ),
         )
         return str(result[0]) if result else None
@@ -1059,7 +1085,7 @@ def create_application(
     def select_subtitle_file() -> str | None:
         result = window.create_file_dialog(
             webview.FileDialog.OPEN,
-            file_types=("字幕与文本 (*.srt;*.txt;*.md)", "所有文件 (*.*)"),
+            file_types=(_file_label("字幕与文本") + " (*.srt;*.txt;*.md;*.json;*.xml;*.ass;*.ssa;*.vtt)", _file_label("所有文件") + " (*.*)"),
         )
         return str(result[0]) if result else None
 
@@ -1075,7 +1101,7 @@ def create_application(
 
     def select_knowledge_document() -> str | None:
         result = window.create_file_dialog(webview.FileDialog.OPEN,
-            file_types=("知识条目 Markdown (*.md;*.txt)",))
+            file_types=(_file_label("知识条目 Markdown") + " (*.md;*.txt)",))
         return str(result[0]) if result else None
 
     def select_knowledge_export() -> str | None:
@@ -1093,8 +1119,8 @@ def create_application(
             webview.FileDialog.OPEN,
             allow_multiple=True,
             file_types=(
-                "媒体文件 (*.wav;*.mp3;*.flac;*.m4a;*.ogg;*.mp4;*.mkv;*.mov;*.webm)",
-                "所有文件 (*.*)",
+                _file_label("媒体文件") + " (*.wav;*.mp3;*.flac;*.m4a;*.ogg;*.mp4;*.mkv;*.mov;*.webm)",
+                _file_label("所有文件") + " (*.*)",
             ),
         )
         return [str(path) for path in (result or ())]
@@ -1105,8 +1131,9 @@ def create_application(
         result = window.create_file_dialog(
             webview.FileDialog.OPEN,
             file_types=(
-                "FineSub 批次清单 (*.jsonl)",
-                "所有文件 (*.*)",
+                _file_label("FineSub 批次清单") + " (*.jsonl)",
+                _file_label("字幕下载记录") + " (*.json)",
+                _file_label("所有文件") + " (*.*)",
             ),
         )
         return str(result[0]) if result else None
@@ -1118,8 +1145,8 @@ def create_application(
             webview.FileDialog.SAVE,
             save_filename="finesub-batch.jsonl",
             file_types=(
-                "FineSub 批次清单 (*.jsonl)",
-                "所有文件 (*.*)",
+                _file_label("FineSub 批次清单") + " (*.jsonl)",
+                _file_label("所有文件") + " (*.*)",
             ),
         )
         if not result:
@@ -1133,7 +1160,7 @@ def create_application(
         result = window.create_file_dialog(
             webview.FileDialog.SAVE,
             save_filename="yanami-task-log.txt",
-            file_types=("文本文件 (*.txt)", "所有文件 (*.*)"),
+            file_types=(_file_label("文本文件") + " (*.txt)", _file_label("所有文件") + " (*.*)"),
         )
         if not result:
             return None
@@ -1156,9 +1183,9 @@ def create_application(
             webview.FileDialog.SAVE,
             save_filename="finesub-api-keys.env",
             file_types=(
-                "环境变量文件 (*.env)",
-                "文本文件 (*.txt)",
-                "所有文件 (*.*)",
+                _file_label("环境变量文件") + " (*.env)",
+                _file_label("文本文件") + " (*.txt)",
+                _file_label("所有文件") + " (*.*)",
             ),
         )
         if not result:
