@@ -12,7 +12,8 @@
 .creator-settings {grid-template-columns:minmax(0,1fr);font-size:.9rem;gap:12px}
 .creator-settings small {line-height:1.6}
 .creator-settings [role=status] {border-top:1px solid var(--border);padding-top:10px;color:var(--text)}
-.creator-settings strong svg {color:var(--accent);flex-shrink:0}
+.creator-settings .studio-line > :first-child {flex:0 1 auto}
+.creator-settings strong svg {color:var(--accent)}
 .studio {
   display: grid;
   gap: 16px;

@@ -328,9 +328,9 @@ export function VideoStudio({ mode }: { mode: Mode }) {
       "専用 Edge でログインと認証を済ませ、空の投稿画面に戻ってください。",
     ),
     duplicate: t(
-      "已尝试交接。请检查 Edge，完成后关闭专用窗口再打开下一项。",
-      "Check Edge first. Finish and close the dedicated window before the next item.",
-      "Edge を確認し、完了後に専用画面を閉じてから次へ進んでください。",
+      "请在 Edge 核对上一个视频。下一项请打开新投稿页。",
+      "Check the previous video in Edge. Open a new upload tab for the next item.",
+      "Edge で前の動画を確認し、次の動画は新しい投稿タブで開いてください。",
     ),
     review: t(
       "请先核对投稿包。",
@@ -634,12 +634,22 @@ export function VideoStudio({ mode }: { mode: Mode }) {
           </small>
           <div className="studio-line">
             {secondary(
-              t("打开 Edge 登录", "Open Edge to sign in", "Edge でログイン"),
+              edge?.used
+                ? t("新建投稿页", "New upload tab", "新しい投稿タブ")
+                : t(
+                    "打开 Edge 登录",
+                    "Open Edge to sign in",
+                    "Edge でログイン",
+                  ),
               openEdge,
               busy,
             )}
             {secondary(
-              t("打开创作中心", "Creator Center", "投稿画面を開く"),
+              t(
+                "手动投稿（默认浏览器）",
+                "Manual upload (default browser)",
+                "手動投稿（既定のブラウザー）",
+              ),
               () => void go(() => api("creator")),
             )}
           </div>
@@ -1304,11 +1314,13 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                 {r.result.reviewed && !r.result.handoff && (
                   <div className="studio-line">
                     {secondary(
-                      t(
-                        "打开专用窗口",
-                        "Open dedicated window",
-                        "専用画面を開く",
-                      ),
+                      edge?.used
+                        ? t("新建投稿页", "New upload tab", "新しい投稿タブ")
+                        : t(
+                            "打开专用窗口",
+                            "Open dedicated window",
+                            "専用画面を開く",
+                          ),
                       openEdge,
                       busy,
                     )}

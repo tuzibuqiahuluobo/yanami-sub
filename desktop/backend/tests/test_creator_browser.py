@@ -34,6 +34,19 @@ def test_requires_explicit_action_and_disallows_stale_calls():
         browser._run(None, "submit", {"confirm": True})
 
 
+def test_next_video_keeps_previous_tab_and_session():
+    browser = CreatorBrowser(None)
+    previous = SimpleNamespace(is_closed=lambda: False)
+    targets = []
+    next_tab = SimpleNamespace(goto=lambda url, **kwargs: targets.append(url))
+    browser.context = SimpleNamespace(pages=[previous], new_page=lambda: next_tab)
+    browser.page = previous
+    browser.used = True
+    opened = browser._run(None, "edge_open", {"remember": True})
+    assert not opened["remember"] and not opened["used"]
+    assert targets == [CREATOR] and browser.page is next_tab
+
+
 def test_local_form(tmp_path, monkeypatch):
     pw = pytest.importorskip("playwright.sync_api")
     studio = VideoStudio(None)

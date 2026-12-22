@@ -162,9 +162,15 @@ class CreatorBrowser:
     def _run(self, driver, action, data):
         if action == "edge_open":
             remember = data.get("remember") is True
-            if self.page and not self.page.is_closed():
+            if self.page and not self.page.is_closed() and not self.used:
                 self.page.bring_to_front()
                 return {"remember": self.remember, "active": True, "used": self.used}
+            if self.context and self.context.pages:
+                # Keep previous uploads intact, including temporary login sessions.
+                self.page = self.context.new_page()
+                self.page.goto(CREATOR, wait_until="commit", timeout=15000)
+                self.used = False
+                return {"remember": self.remember, "active": True, "used": False}
             if self.context:
                 try:
                     self.context.close()
