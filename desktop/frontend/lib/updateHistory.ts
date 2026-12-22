@@ -27,6 +27,15 @@ export function localizedNotes(version: string | undefined, language: Language) 
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.6-rc.1",
+    title: { zh: "0.3.6 RC1 · 视频压制与投稿助手", en: "0.3.6 RC1 · Video encoding and export", ja: "0.3.6 RC1 · 動画圧縮と投稿支援" },
+    notes: {
+      zh: ["从工具、任务结果、历史记录或批处理打开视频压制。可试压 8 秒、烧录字幕并批量导出。","B 站投稿助手在本地整理视频、字幕、封面与文案。请在创作中心自行登录上传。"],
+      en: ["Encode videos from Tools, results, history or batches. Try an eight-second sample, burn subtitles and export in batches.","Prepare Bilibili files locally. Sign in and upload manually in Creator Center."],
+      ja: ["ツール、処理結果、履歴、一括処理から動画を圧縮。8 秒の試し出力、字幕の焼き込み、一括保存に対応。","投稿用ファイルはローカルに保存されます。Bilibili にログインして手動で投稿してください。"],
+    },
+  },
+  {
     version: "0.3.5",
     title: { zh: "0.3.5 · 频道订阅、旁轨对齐与多语言", en: "0.3.5 · Subscriptions, alignment and languages", ja: "0.3.5 · チャンネル登録・字幕同期・多言語対応" },
     notes: {

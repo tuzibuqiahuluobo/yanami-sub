@@ -1,0 +1,118 @@
+.studio {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.studio-head,
+.studio-head h2,
+.studio-actions,
+.studio-line,
+.studio-drop,
+.studio-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  min-width: 0;
+}
+.studio-head h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.studio-actions {
+  margin-block: 8px;
+}
+.studio > .studio-actions {
+  justify-content: flex-end;
+}
+.studio-note,
+.studio-drop {
+  background: var(--panel-subtle);
+  border-radius: var(--radius-control);
+  padding: 16px;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+}
+.studio-drop {
+  border: 1px dashed var(--line);
+  justify-content: center;
+  min-height: 105px;
+}
+.studio-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr));
+  gap: 16px;
+  margin-block: 10px;
+}
+.studio-grid > * {
+  min-width: 0;
+}
+.studio-line {
+  font-size: 0.88rem;
+}
+.studio-line > :first-child {
+  flex: 1 1 155px;
+  overflow-wrap: anywhere;
+}
+.studio-queue {
+  display: grid;
+  gap: 4px;
+  max-height: 240px;
+  overflow: auto;
+}
+.studio-queue button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 11px 14px;
+  text-align: left;
+  color: var(--text);
+  background: transparent;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+.studio-queue button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.studio-queue span {
+  flex: 1 1 140px;
+  overflow-wrap: anywhere;
+}
+.studio-queue small {
+  color: var(--text-secondary);
+}
+.studio-readout,
+.studio-queue b {
+  font:
+    0.81rem Consolas,
+    monospace;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.studio-readout strong {
+  color: var(--text);
+}
+.studio progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--accent);
+}
+.studio summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.studio [role="alert"] {
+  color: var(--danger);
+}
+.studio code {
+  white-space: normal;
+}
+.studio-note span {
+  overflow-wrap: anywhere;
+}
+.studio button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}

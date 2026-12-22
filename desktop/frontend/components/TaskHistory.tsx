@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import { fileName, summarizeTaskError } from "@/lib/formatters";
 import { preferredTaskOutput } from "@/lib/subtitleOutputs";
 import type { JobSnapshot } from "@/lib/types";
+import { StudioLinks } from "./VideoStudio";
 import { useLanguage } from "./LanguageProvider";
 import { Hint } from "./FieldHelp";
 
@@ -184,6 +185,7 @@ export function TaskHistory({
                       </button>
                     ) : snapshot.state === "completed" ? (
                       <>
+                        {snapshot.request && <StudioLinks sources={[{input:snapshot.request.input,outputs:snapshot.outputs}]} />}
                         {/* Only recognition-only runs: a completed final-srt
                             directory would satisfy the LLM stage's existence
                             check too, and "continue" would republish it. */}

@@ -15,6 +15,7 @@ import {
   preferredTaskOutput,
   taskOutputEntries,
 } from "@/lib/subtitleOutputs";
+import { StudioLinks } from "./VideoStudio";
 import { useLanguage } from "./LanguageProvider";
 import { useEffect, useState } from "react";
 import { desktopApi } from "@/lib/bridge";
@@ -109,6 +110,7 @@ export function CompletedView({
 
         <div className="result-location"><strong>{language === "ja" ? "タスクログ" : language === "en" ? "Task log" : "任务日志"}</strong><code className="result-path">{logPath || (language === "ja" ? "ログが利用できません" : language === "en" ? "Log not available yet" : "日志暂不可用")}</code><button type="button" className="button button-secondary button-compact" disabled={!task.taskId} onClick={async () => { try { await desktopApi.openTaskLogLocation(task.taskId!); } catch (caught) { setError(String(caught)); } }}>{language === "ja" ? "ログの場所を開く" : language === "en" ? "Open log location" : "打开日志位置"}</button></div>
         {error ? <p role="alert" className="api-key-error">{error}</p> : null}
+        <StudioLinks sources={[{input:task.selectedFile || "",outputs:task.outputs,raw:rawFallback}]} />
         <div className="completed-actions">
           <button
             type="button"

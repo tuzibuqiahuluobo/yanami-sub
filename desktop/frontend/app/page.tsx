@@ -8,6 +8,7 @@ import { BatchQueue } from "@/components/BatchQueue";
 import { BatchCompletionObserver } from "@/components/BatchCompletionObserver";
 import { Feedback } from "@/components/Feedback";
 import { SubtitleTools } from "@/components/SubtitleTools";
+import { StudioProvider } from "@/components/VideoStudio";
 import { CaptionProvider } from "@/components/CaptionSubscriptions";
 import { VideoCaptions } from "@/components/VideoCaptions";
 import type { ChannelVideo } from "@/lib/types";
@@ -917,6 +918,7 @@ function HomeContent() {
       {!state.bootstrapped ? (
         <BootstrapScreen error={bootstrapError} onRetry={loadBootstrap} />
       ) : (
+        <StudioProvider navigate={() => {setOcrVideo("");dispatch({type:"navigate",route:"tools"});}}>
         <AppShell
           state={state}
           agentStatuses={agentStatuses}
@@ -938,6 +940,7 @@ function HomeContent() {
             onReuseItem={(request) => { setGuide(null); dispatch({ type: "reuseBatchAsr", request }); }}
           />}
           onNavigate={(route: Route) => {
+            if(route!=="tools") setOcrVideo("");
             if (route !== "settings") setSettingsFocus(null);
             if (route !== "new-task") setSubtitlePopFor("");
             dispatch({ type: "navigate", route });
@@ -993,6 +996,7 @@ function HomeContent() {
             onOpenUpdatePage={openAnnouncedUpdatePage}
           />
         </AppShell>
+        </StudioProvider>
       )}
       <ToastViewport updateInstall={updateInstall} task={state.task} route={state.route} />
       <BatchCompletionObserver enabled={state.bootstrapped} />

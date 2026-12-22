@@ -2,6 +2,7 @@ import type { Language } from "./translations";
 
 // Match complete application messages only. Never translate paths, model output or tracebacks.
 const messages: Record<string, [string, string]> = {
+  "请先等待视频导出结束。": ["Wait for video export to finish.", "動画の書き出しが完了するまでお待ちください。"],
   "正在检查运行环境": ["Checking the runtime", "実行環境を確認中"],
   "正在处理": ["Processing", "処理中"],
   "已有结果，跳过": ["Using existing results", "既存の結果を再利用します"],

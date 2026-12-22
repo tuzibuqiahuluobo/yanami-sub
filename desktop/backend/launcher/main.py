@@ -69,6 +69,7 @@ PUBLIC_BRIDGE_METHODS = (
     "save_link_subtitle",
     "core_tool",
     "flowocr_status",
+    "video_studio",
     "select_flowocr_environment",
     "install_flowocr",
     "run_flowocr",
@@ -1058,6 +1059,7 @@ def create_application(
         # child downloading/model-loading with no interface able to stop it.
         resources.install_manager.shutdown()
         bridge.flowocr.cancel()
+        bridge.studio.cancel()
         # Quitting means quitting. The worker is its own process group, so
         # without this it outlived the window: still holding the GPU, still
         # writing into the tasks tree, still committing to the knowledge git,
@@ -1081,6 +1083,12 @@ def create_application(
         return str(result[0]) if result else None
 
     bridge.file_selector = select_file
+
+    def choose_cover() -> str | None:
+        result = window.create_file_dialog(webview.FileDialog.OPEN, file_types=("PNG / JPEG (*.png;*.jpg;*.jpeg)",))
+        return str(result[0]) if result else None
+
+    bridge.studio_cover_selector = choose_cover
 
     def select_subtitle_file() -> str | None:
         result = window.create_file_dialog(

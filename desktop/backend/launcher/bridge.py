@@ -167,6 +167,10 @@ class DesktopBridge:
         from desktop.backend.worker.flowocr_tool import FlowOcrTool
 
         self.flowocr = FlowOcrTool(resources)
+        from desktop.backend.launcher.video_studio import VideoStudio
+
+        self.studio = VideoStudio(resources)
+        self.studio_cover_selector: Callable[[], str | None] | None = None
         self.batches = batches
         self.resources = resources
         self.resource_installs = resource_installs
@@ -423,6 +427,48 @@ class DesktopBridge:
 
         return self._guard(run)
 
+    def video_studio(self, action: str, data: dict[str, Any]) -> dict[str, Any]:
+        from desktop.backend.launcher.video_studio import VIDEO, find_sources, local
+
+        def handle():
+            studio = self.studio
+            if action == "inspect":
+                return studio.inspect(local(data["video"], VIDEO))
+            if action == "match":
+                return find_sources(data.get("video"), data.get("subtitle"))
+            if action == "capabilities":
+                return studio.capabilities()
+            if action == "folder":
+                return {"path": self.directory_selector() if self.directory_selector else None}
+            if action == "cover":
+                return {"path": self.studio_cover_selector() if self.studio_cover_selector else None}
+            if action == "creator":
+                if self.url_opener("https://member.bilibili.com/platform/upload/video/frame") is False:
+                    raise ValueError("browser")
+                return {}
+            if action == "open":
+                output = studio.outputs.get(data.get("id"))
+                if not output or not output.exists() or output.is_symlink():
+                    raise ValueError("file")
+                if data.get("play") and os.name == "nt" and output.is_file():
+                    os.startfile(str(output))
+                else:
+                    self.output_opener(output)
+                return {}
+            if action == "cancel":
+                studio.cancel(data.get("id") or "missing")
+                return studio.snapshot()
+            if action == "status":
+                return studio.snapshot()
+            if action in ("encode", "preview", "package"):
+                if (getattr(self.jobs.snapshot(), "state", "") == "running"
+                        or (self.batches and self.batches.is_running())):
+                    raise ValueError("busy")
+                return studio.start(action, data)
+            raise ValueError("invalid")
+
+        return self._guard(handle)
+
     def flowocr_status(self, backend: str = "cpu", discover: bool = False) -> dict[str, Any]:
         return self._guard(lambda: self.flowocr.status(backend, discover=discover is True))
 
@@ -550,6 +596,8 @@ class DesktopBridge:
         return self._guard(open_location)
 
     def start_task(self, payload: dict[str, Any]) -> dict[str, Any]:
+        if self.studio.snapshot()["status"] == "running":
+            return _failure(BridgeError(code="invalid_request", message="请先等待视频导出结束。"))
         try:
             request = TaskRequest.model_validate(payload)
         except ValidationError as error:
@@ -588,6 +636,8 @@ class DesktopBridge:
             return self._internal_error("start_task")
 
     def start_batch(self, payload: dict[str, Any]) -> dict[str, Any]:
+        if self.studio.snapshot()["status"] == "running":
+            return _failure(BridgeError(code="invalid_request", message="请先等待视频导出结束。"))
         if self.batches is None:
             return _failure(
                 BridgeError(code="batch_unavailable", message="当前构建不支持批处理。")
@@ -671,6 +721,8 @@ class DesktopBridge:
             return self._internal_error("cancel_batch")
 
     def resume_batch(self, batch_id: str) -> dict[str, Any]:
+        if self.studio.snapshot()["status"] == "running":
+            return _failure(BridgeError(code="invalid_request", message="请先等待视频导出结束。"))
         if self.batches is None:
             return _failure(
                 BridgeError(code="batch_unavailable", message="当前构建不支持批处理。")
@@ -751,6 +803,8 @@ class DesktopBridge:
             return self._internal_error("cancel_task")
 
     def retry_task(self, task_id: str) -> dict[str, Any]:
+        if self.studio.snapshot()["status"] == "running":
+            return _failure(BridgeError(code="invalid_request", message="请先等待视频导出结束。"))
         try:
             validation = self._validate_saved_task(task_id)
             if validation is not None:
@@ -772,6 +826,8 @@ class DesktopBridge:
             return self._internal_error("retry_task")
 
     def resume_task(self, task_id: str) -> dict[str, Any]:
+        if self.studio.snapshot()["status"] == "running":
+            return _failure(BridgeError(code="invalid_request", message="请先等待视频导出结束。"))
         try:
             validation = self._validate_saved_task(task_id)
             if validation is not None:

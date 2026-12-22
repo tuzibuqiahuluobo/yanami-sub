@@ -900,6 +900,12 @@ function previewApi(): DesktopApi {
     async inspectLinkMedia() { return { title: "", formats: [], tracks: [] }; },
     async saveLinkSubtitle() { return { path: null }; },
     async coreTool() { return {}; },
+    async videoStudio(action) {
+      if (action === "capabilities") return { encoders: ["libx264"] };
+      if (action === "inspect") return { duration:125, width:1920, height:1080, audio:1, bytes:84000000 };
+      if (action === "status" || action === "match") return {};
+      throw new Error("desktop");
+    },
     async flowOcrStatus(backend) { return { version: "1.0.1", backend, runtime_path: "", installed: [], schema: {}, operation: null }; },
     async selectFlowOcrEnvironment() { return null; },
     async installFlowOcr() { throw new Error("FlowOCR installation requires the Windows app."); },
@@ -1142,6 +1148,7 @@ function nativeApi(): DesktopApi {
     inspectLinkMedia: (url, captions = false) => call("inspect_link_media", url, captions),
     saveLinkSubtitle: (url, track, extension, title) => call("save_link_subtitle", url, track.language, track.automatic, extension, title ?? null),
     coreTool: (action, item = "") => call("core_tool", action, item),
+    videoStudio: (action, data = {}) => call("video_studio", action, data),
     flowOcrStatus: (backend, discover = false) => call("flowocr_status", backend, discover),
     selectFlowOcrEnvironment: (backend) => call("select_flowocr_environment", backend),
     installFlowOcr: (backend, confirmed) => call("install_flowocr", backend, confirmed),

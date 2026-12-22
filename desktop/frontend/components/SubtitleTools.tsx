@@ -9,6 +9,7 @@ import { DownloadOptions, SubscriptionPanel, useCaptions } from "./CaptionSubscr
 import { CaptionResults, VideoCaptions } from "./VideoCaptions";
 import { useLanguage } from "./LanguageProvider";
 import { FlowOcrTool } from "./FlowOcrTool";
+import { useStudio, VideoStudio } from "./VideoStudio";
 import { SakugaButton } from "./SakugaControls";
 
 // Share a bounded thumbnail cache across tool switches. Leave HTTP revalidation
@@ -34,7 +35,11 @@ function Cover({ id }: { id: string }) {
 export function SubtitleTools({ onOpenResources, initialOcrVideo = "" }: { onOpenResources: () => void; initialOcrVideo?: string }) {
   const { language } = useLanguage();
   const zh = language === "zh";
-  const [view, setView] = useState(initialOcrVideo ? "flowocr" : "captions");
+  const studio = useStudio();
+  const [fallback,localView]=useState("captions");
+  const view=studio?.view ?? fallback;
+  const setView=studio?.show ?? localView;
+  useEffect(()=>{if(initialOcrVideo)setView("flowocr");},[initialOcrVideo,setView]);
   const [url, setUrl] = useState("");
   const [source, setSource] = useState("");
   const [video, show] = useState<ChannelVideo>();
@@ -45,15 +50,19 @@ export function SubtitleTools({ onOpenResources, initialOcrVideo = "" }: { onOpe
   return <div className="page page-subtitle-tools">
     <header className="page-header"><div>
       <h1>{language === "ja" ? "ツール" : zh ? "工具" : "Tools"}</h1>
-      <p>{language === "ja" ? "動画の既存字幕をダウンロードするか、ローカル動画の画面から字幕を読み取ります。" : zh ? "下载视频已有字幕，或从本地视频画面识别字幕。" : "Download captions or recognize text in local video."}</p>
+      <p>{language === "ja" ? "字幕の取得・認識、動画の圧縮、投稿用ファイルの作成。" : zh ? "下载或识别字幕，压制视频，整理投稿文件。" : "Download or recognize subtitles, encode videos and prepare submissions."}</p>
     </div></header>
     <div className="tool-switch">
       {[["captions", language === "ja" ? "字幕のダウンロード" : zh ? "字幕下载" : "Caption download"], ["games", language === "ja" ? "HoYoverse 公式" : zh ? "米家三姐妹" : "HoYoverse JP"], ["subscriptions", (language === "ja" ? "登録チャンネル" : zh ? "我的订阅" : "Subscriptions") + (model?.unread.length ? " · " + model.unread.length : "")], ["flowocr", "FlowOCR"]].map(([id, name]) =>
         <button key={id} type="button" className={"button button-" + (view === id ? "primary" : "secondary")} aria-pressed={view === id}
           onClick={() => { setView(id); setSource(id === "games" ? presets[0][0] : ""); }}>{name}</button>)}
-      {view !== "flowocr" && <CaptionFilter automatic={!!model?.settings.automatic} change={on => model?.preference("automatic", on)} />}
+      {["encode","package"].map((id,i)=><button type="button" key={id} aria-pressed={view===id}
+        className={"button button-"+(view===id?"primary":"secondary")} onClick={()=>setView(id)}>
+        {(language==="ja"?["動画圧縮","Bilibili 投稿支援"]:zh?["视频压制","B 站投稿助手"]:["Encode video","Bilibili assistant"])[i]}</button>)}
+      {["captions","games","subscriptions"].includes(view) && <CaptionFilter automatic={!!model?.settings.automatic} change={on => model?.preference("automatic", on)} />}
     </div>
-    {view === "flowocr" ? <FlowOcrTool initialVideo={initialOcrVideo} onOpenResources={onOpenResources} /> :
+    {view==="encode"||view==="package" ? <VideoStudio mode={view}/> :
+    view === "flowocr" ? <FlowOcrTool initialVideo={initialOcrVideo} onOpenResources={onOpenResources} /> :
     <section className="primary-panel channel-panel">
       {view === "subscriptions" ? <SubscriptionPanel browse={browse} show={show} /> : <>
       <div className="section-heading"><h2><Captions size={19} />{view === "games" ? (language === "ja" ? "HoYoverse 公式" : zh ? "米家三姐妹" : "HoYoverse JP") : (language === "ja" ? "YouTube字幕ダウンロード" : zh ? "YouTube 字幕下载" : "YouTube subtitle download")}</h2></div>
