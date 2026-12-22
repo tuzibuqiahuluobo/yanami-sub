@@ -27,6 +27,15 @@ export function localizedNotes(version: string | undefined, language: Language) 
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.6-rc.1.post1",
+    title: { zh: "0.3.6 RC1.1 · Edge 辅助投稿", en: "0.3.6 RC1.1 · Assisted uploads", ja: "0.3.6 RC1.1 · Edge 投稿支援" },
+    notes: {
+      zh: ["单次和批处理可压制并打包，逐条核对版权，在 B 站投稿助手中选择临时或专用登录。","明确点击上传后交给 Edge，尝试填入标题、简介和来源。请自行检查网页并最终投稿。"],
+      en: ["Encode and package single or batch results. Review rights per item and choose temporary or dedicated Edge sign-in.","Explicit uploads can prefill title, description and source. Review the site and submit yourself."],
+      ja: ["単体・一括で圧縮して保存し、権利を個別に確認。Edge の一時ログインまたは専用ログインを選べます。","送信操作後、タイトル・説明・出典の入力を試みます。最終投稿はご自身で行ってください。"],
+    },
+  },
+  {
     version: "0.3.6-rc.1",
     title: { zh: "0.3.6 RC1 · 视频压制与投稿助手", en: "0.3.6 RC1 · Video encoding and export", ja: "0.3.6 RC1 · 動画圧縮と投稿支援" },
     notes: {

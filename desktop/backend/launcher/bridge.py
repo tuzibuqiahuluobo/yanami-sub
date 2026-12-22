@@ -432,6 +432,23 @@ class DesktopBridge:
 
         def handle():
             studio = self.studio
+            if action in ("edge_open", "edge_send"):
+                return studio.creator.request(action, data)
+            if action == "publishing_access":
+                return studio.publishing_access()
+            if action == "load_draft":
+                from desktop.backend.launcher.video_studio import read_draft
+
+                path = self.subtitle_file_selector() if self.subtitle_file_selector else None
+                return {"draft": read_draft(path)} if path else {}
+            if action in ("review", "play_package"):
+                identifier = data.get("id")
+                review = studio.review(
+                    identifier, confirm=action == "review" and data.get("confirm") is True
+                )
+                if action == "play_package" and os.name == "nt":
+                    os.startfile(str(studio.outputs[identifier] / review["video"]))
+                return review
             if action == "inspect":
                 return studio.inspect(local(data["video"], VIDEO))
             if action == "match":
@@ -460,7 +477,7 @@ class DesktopBridge:
                 return studio.snapshot()
             if action == "status":
                 return studio.snapshot()
-            if action in ("encode", "preview", "package"):
+            if action in ("encode", "preview", "package", "prepare"):
                 if (getattr(self.jobs.snapshot(), "state", "") == "running"
                         or (self.batches and self.batches.is_running())):
                     raise ValueError("busy")

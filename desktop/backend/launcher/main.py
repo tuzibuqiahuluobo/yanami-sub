@@ -1060,6 +1060,7 @@ def create_application(
         resources.install_manager.shutdown()
         bridge.flowocr.cancel()
         bridge.studio.cancel()
+        bridge.studio.creator.shutdown()
         # Quitting means quitting. The worker is its own process group, so
         # without this it outlived the window: still holding the GPU, still
         # writing into the tasks tree, still committing to the knowledge git,

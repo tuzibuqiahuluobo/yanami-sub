@@ -1,6 +1,23 @@
 import { preferredSubtitleOutput } from "./subtitleOutputs";
 
 export type StudioResult = {
+  remember?: boolean;
+  used?: boolean;
+  handoff?: "sent" | "uncertain";
+  filled?: string[];
+  draft?: Record<
+    "title" | "author" | "source" | "category" | "tags" | "description",
+    string
+  >;
+  valid?: boolean;
+  reviewed?: boolean;
+  video?: string;
+  step?: string;
+  application?: string;
+  account?: string;
+  scope?: string;
+  canUpload?: boolean;
+  canSubmit?: boolean;
   id?: string;
   status?: string;
   path?: string | null;
@@ -16,12 +33,14 @@ export type StudioResult = {
   encoders?: string[];
 };
 export type Source = {
+  origin?: string;
   input: string;
   outputs?: Record<string, string>;
   label?: string;
   raw?: boolean;
 };
 export type Mode = "encode" | "package";
+export type Operation = Mode | "preview" | "prepare";
 export const defaults = {
   encoder: "libx264",
   container: "mp4",
@@ -52,7 +71,9 @@ export function newRow(source: Source) {
       !source.outputs.translatedSrt &&
       !source.outputs.finalSrt);
   return {
-    key: source.input + "\n" + subtitle,
+    key: JSON.stringify([source.origin || "", source.input, subtitle]),
+    preset: "default",
+    blockedOriginal: false,
     spec: {
       ...defaults,
       video,
@@ -60,10 +81,9 @@ export function newRow(source: Source) {
       burn: !!subtitle && !raw,
       start: 0,
       directory: "",
-      title: (source.label || filename(video || subtitle)).replace(
-        /\.[^.]+$/,
-        "",
-      ),
+      title: (source.label || filename(video || subtitle))
+        .replace(/\.(mp4|mov|mkv|webm|flv|avi|m4v|m2?ts|wmv|ass|srt)$/i, "")
+        .slice(0, 200),
       source: link ? source.input : "",
       author: "",
       category: "",
@@ -71,6 +91,7 @@ export function newRow(source: Source) {
       description: "",
       cover: "",
       capture: false,
+      rights: "",
     },
     raw,
     info: {} as StudioResult,
@@ -84,10 +105,58 @@ export function newRow(source: Source) {
 }
 export type Row = ReturnType<typeof newRow>;
 export type Spec = Row["spec"];
-export function exportSpec(row: Row, action: Mode | "preview"): Spec {
+export function exportSpec(row: Row, action: Operation): Spec {
+  if (action === "package" && row.blockedOriginal) throw new Error("fallback");
   if (action === "package" && row.useEncoded && row.encoded)
     return { ...row.spec, video: row.encoded };
   return row.spec;
+}
+export function replacement(row: Row, path: string, key?: string): Row {
+  // Relinking a missing source should retain its task subtitle. Replacing a
+  // usable video must not silently attach the previous programme's metadata.
+  const linking =
+    !row.spec.video ||
+    row.spec.video === path ||
+    (row.result.error === "file" && !row.info.duration);
+  const fresh = newRow({ input: path });
+  return {
+    ...fresh,
+    key: linking ? row.key : (key ?? fresh.key),
+    blockedOriginal: linking && row.blockedOriginal,
+    preset: row.preset,
+    raw: linking && row.raw,
+    candidates: linking ? row.candidates : [],
+    spec: {
+      ...(linking ? row.spec : fresh.spec),
+      ...optionsOf(row.spec),
+      video: path,
+      audio: 0,
+      directory: row.spec.directory,
+      title: linking && row.spec.title ? row.spec.title : fresh.spec.title,
+    },
+  };
+}
+export function attemptUpdate(
+  action: Operation,
+  result: StudioResult,
+): Partial<Row> {
+  const update: Partial<Row> = { result, action };
+  if (action === "encode") {
+    const encoded = result.status === "done" ? result.path || "" : "";
+    Object.assign(update, {
+      encoded,
+      useEncoded: !!encoded,
+      blockedOriginal: !encoded,
+    });
+  }
+  if (action === "prepare") {
+    update.blockedOriginal = result.status !== "done";
+    if (result.status === "done" && result.path && result.video) {
+      update.encoded = result.path + "/" + result.video;
+      update.useEncoded = true;
+    }
+  }
+  return update;
 }
 export function optionsOf(spec: Spec): Options {
   return Object.fromEntries(

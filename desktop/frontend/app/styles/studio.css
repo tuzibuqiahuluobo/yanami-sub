@@ -1,3 +1,18 @@
+.studio-review {
+  display:grid;
+  gap:8px;
+  background:var(--panel-subtle);
+  color:var(--text-secondary);
+  padding:16px;
+  border:1px solid var(--border);
+  border-radius:var(--radius-control);
+  overflow-wrap:anywhere;
+}
+.studio-review strong {color:var(--text);}
+.creator-settings {grid-template-columns:minmax(0,1fr);font-size:.9rem;gap:12px}
+.creator-settings small {line-height:1.6}
+.creator-settings [role=status] {border-top:1px solid var(--border);padding-top:10px;color:var(--text)}
+.creator-settings strong svg {color:var(--accent);flex-shrink:0}
 .studio {
   display: grid;
   gap: 16px;

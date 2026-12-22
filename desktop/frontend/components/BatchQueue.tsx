@@ -636,13 +636,13 @@ export function BatchQueue({
           {snapshot.error ? <div className="error-banner" role="alert"><strong>{snapshot.error}</strong></div> : null}
           {error ? <div className="error-banner" role="alert"><strong>{error.message}</strong></div> : null}
 
-          {snapshot.state!=="running" && <StudioLinks sources={snapshot.items.filter(x=>x.state==="done").map(x=>({...x,raw:x.correction_skipped}))}/>}
+          {snapshot.state!=="running" && <StudioLinks sources={snapshot.items.filter(x=>x.state==="done").map(x=>({...x,origin:snapshot.batch_id+":"+x.index,raw:x.correction_skipped}))}/>}
           <div className="batch-item-list">
             {snapshot.items.map((item) => (
               <article className={`batch-item is-${item.state}`} key={`${snapshot.batch_id}-${item.index}`}>
                 <span className="batch-source-index">{item.index + 1}</span>
                 <div className="batch-item-main">
-                  {item.state==="done" && snapshot.state!=="running" && <StudioLinks sources={[{...item,raw:item.correction_skipped}]} />}
+                  {item.state==="done" && snapshot.state!=="running" && <StudioLinks sources={[{...item,origin:snapshot.batch_id+":"+item.index,raw:item.correction_skipped}]} />}
                   <strong>{item.label}</strong>
                   <small>{item.error || item.skip_reason || (item.stage ? `${t.batch.stage}: ${item.stage}` : item.input)}</small>
                   {item.state === "done" && snapshot.request.items[item.index]?.diarize && snapshot.request.items[item.index]?.diarize !== "off" && !item.outputs.speakerTimeline ? <small>{language === "ja" ? "スピーカータグが生成されませんでした。共有ログを確認してください。通常の字幕は引き続き使用できます。" : language === "en" ? "Speaker labels were not produced; see the shared log. Ordinary subtitles remain available." : "说话人标签未生成，请查看共享日志；普通字幕仍可使用。"}</small> : null}

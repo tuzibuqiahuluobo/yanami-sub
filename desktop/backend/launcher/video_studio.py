@@ -67,6 +67,35 @@ class Export(BaseModel):
     description: str = ""
     cover: str = ""
     capture: bool = False
+    rights: Literal["", "original", "repost"] = ""
+
+
+DRAFT_FIELDS = (
+    "title",
+    "author",
+    "source",
+    "category",
+    "tags",
+    "description",
+    "rights",
+)
+
+
+def read_draft(raw):
+    path = local(raw, {".json"})
+    if path.stat().st_size > 256 * 1024:
+        raise ValueError("metadata")
+    try:
+        fields = json.loads(path.read_text(encoding="utf-8-sig"))
+        if not isinstance(fields, dict) or "title" not in fields:
+            raise ValueError
+        # Only text: never restore paths, copyright decisions, permissions or confirmation.
+        allowed = set(DRAFT_FIELDS) - {"rights"}
+        return Export(
+            video="", **{k: fields[k] for k in allowed if k in fields}
+        ).model_dump(include=allowed)
+    except (ValueError, RecursionError) as exc:
+        raise ValueError("metadata") from exc
 
 
 def local(raw, extensions=None):
@@ -154,14 +183,77 @@ def filters(spec, work, offset):
     return ",".join(chain)
 
 
+def package_snapshot(folder: Path):
+    """Bind a local review to the generated files, not paths supplied by the UI."""
+    if folder.is_symlink() or not folder.is_dir():
+        raise ValueError("changed")
+    stamps = {}
+    for path in folder.iterdir():
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("changed")
+        stat = path.stat()
+        stamps[path.name] = (stat.st_ino, stat.st_size, stat.st_mtime_ns)
+    return stamps
+
+
 class VideoStudio:
     def __init__(self, resources):
+        from .creator_browser import CreatorBrowser
+
+        self.creator = CreatorBrowser(self)
         self.resources = resources
         self.lock = threading.Lock()
         self.stop = threading.Event()
         self.state = {"status": "idle"}
         self.process = None
         self.outputs = {}
+        self.reviews = {}
+
+    @staticmethod
+    def publishing_access():
+        # No registered application or approved authorization service in this build.
+        # A browser session, settings or a renderer flag cannot grant ARC_BASE.
+        return {
+            "scope": "ARC_BASE",
+            "application": "unconfigured",
+            "account": "not_checked",
+            "canUpload": False,
+            "canSubmit": False,
+        }
+
+    def review(self, identifier, *, confirm=False):
+        with self.lock:
+            if not isinstance(identifier, str) or identifier not in self.reviews:
+                raise ValueError("changed")
+            folder = self.outputs[identifier]
+            entry = self.reviews[identifier]
+            try:
+                if package_snapshot(folder) != entry["files"]:
+                    raise ValueError("changed")
+            except (OSError, ValueError) as exc:
+                self.reviews.pop(identifier, None)
+                raise ValueError("changed") from exc
+            if confirm:
+                if not entry["valid"]:
+                    raise ValueError("metadata")
+                entry["reviewed"] = True
+            return {
+                "reviewed": entry["reviewed"],
+                "valid": entry["valid"],
+                "video": entry["video"],
+            }
+
+    def claim_handoff(self, identifier):
+        if not self.review(identifier)["reviewed"]:
+            raise ValueError("review")
+        with self.lock:
+            entry = self.reviews.get(identifier)
+            if not entry:
+                raise ValueError("changed")
+            if entry.get("claimed"):
+                raise ValueError("duplicate")
+            entry["claimed"] = True
+            return self.outputs[identifier] / entry["video"], entry["fields"]
 
     def tools(self):
         folder = self.resources.tool_directory("ffmpeg", "ffmpeg.exe")
@@ -258,7 +350,7 @@ class VideoStudio:
                 self.process.kill()
 
     def start(self, action, payload):
-        if action not in ("encode", "preview", "package"):
+        if action not in ("encode", "preview", "package", "prepare"):
             raise ValueError("invalid")
         try:
             spec = Export.model_validate(payload)
@@ -275,9 +367,55 @@ class VideoStudio:
             return dict(self.state)
 
     def _execute(self, action, spec):
+        review = None
         try:
-            path = self.export(action, spec)
+            if action == "prepare":
+                # Keep the intermediate encode private. Only publish the completed folder.
+                source = local(spec.video, VIDEO)
+                folder = local(spec.directory) if spec.directory else source.parent
+                self.check(
+                    folder,
+                    2
+                    * (spec.target * 1024**2 if spec.target else source.stat().st_size),
+                )
+                with tempfile.TemporaryDirectory(
+                    dir=folder, prefix=".yanami-stage-"
+                ) as temp:
+                    encoded = self.export(
+                        "encode", spec.model_copy(update={"directory": temp})
+                    )
+                    self.check(folder, encoded.stat().st_size)
+                    with self.lock:
+                        self.state.update(step="package", progress=0)
+                    path = self.export(
+                        "package",
+                        spec.model_copy(
+                            update={"video": str(encoded), "directory": str(folder)}
+                        ),
+                    )
+            else:
+                path = self.export(action, spec)
             result = dict(status="done", progress=100, path=str(path))
+            if action in ("prepare", "package"):
+                files = package_snapshot(path)
+                name = next(k for k in files if k.startswith("video."))
+                review = dict(
+                    fields={
+                        k: getattr(spec, k) for k in ("title", "description", "source")
+                    },
+                    files=files,
+                    reviewed=False,
+                    video=name,
+                    valid=bool(
+                        spec.title.strip()
+                        and spec.rights
+                        and (
+                            spec.rights == "original"
+                            or (spec.source.strip() and spec.author.strip())
+                        )
+                    ),
+                )
+                result.update(reviewed=False, valid=review["valid"], video=name)
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
             result = dict(
                 status="failed", error=str(exc) if isinstance(exc, ValueError) else "io"
@@ -287,6 +425,8 @@ class VideoStudio:
         with self.lock:
             if result["status"] == "done":
                 self.outputs[self.state["id"]] = path
+                if review:
+                    self.reviews[self.state["id"]] = review
             elif self.stop.is_set():
                 result = {"status": "cancelled"}
             self.state.update(result)
@@ -405,17 +545,7 @@ class VideoStudio:
                     if cover.stat().st_size > 32 * 1024**2:
                         raise ValueError("file")
                     shutil.copyfile(cover, bundle / ("cover" + cover.suffix))
-                fields = {
-                    k: getattr(spec, k)
-                    for k in (
-                        "title",
-                        "author",
-                        "source",
-                        "category",
-                        "tags",
-                        "description",
-                    )
-                }
+                fields = {k: getattr(spec, k) for k in DRAFT_FIELDS}
                 (bundle / "submission.json").write_text(
                     json.dumps(fields, ensure_ascii=False, indent=2), encoding="utf-8"
                 )

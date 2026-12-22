@@ -8,11 +8,20 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Film, FolderOpen, PackageOpen, UploadCloud } from "lucide-react";
+import {
+  Film,
+  FolderOpen,
+  PackageOpen,
+  UploadCloud,
+  ShieldCheck,
+} from "lucide-react";
 import { desktopApi } from "@/lib/bridge";
 import { nativeDropPaths } from "@/lib/fileDrop";
 import {
   defaults,
+  replacement,
+  attemptUpdate,
+  type Operation,
   exportSpec,
   filename,
   isVideo,
@@ -48,19 +57,27 @@ function useQueue(navigate: () => void) {
   const active = useRef(false);
   const stop = useRef(false);
   const current = useRef("");
+  const replacements = useRef(0);
   const row = rows.find((r) => r.key === selected) || rows[0];
   const patch = (key: string, change: Partial<Row>) =>
     set((list) => list.map((r) => (r.key === key ? { ...r, ...change } : r)));
-  function edit(changes: Partial<Spec>) {
+  function edit(changes: Partial<Spec>, preset?: string) {
     if (!row || active.current) return;
     const changed = Object.keys(changes).some(
       (k) =>
         Object.hasOwn(defaults, k) || ["subtitle", "burn", "video"].includes(k),
     );
     patch(row.key, {
+      ...(preset ? { preset } : {}),
       spec: { ...row.spec, ...changes },
       result: {},
-      ...(changed ? { encoded: "", useEncoded: false } : {}),
+      ...(changed
+        ? {
+            encoded: "",
+            useEncoded: false,
+            blockedOriginal: row.blockedOriginal || !!row.encoded,
+          }
+        : {}),
     });
   }
   async function probe(r: Row) {
@@ -69,7 +86,7 @@ function useQueue(navigate: () => void) {
         if (r.spec.source && r.spec.subtitle) {
           const res = await api("match", r.spec);
           r.candidates = res.videos || [];
-          if (r.candidates.length === 1) r.spec.video = r.candidates[0];
+          // A nearby file is a suggestion, never evidence that it is this URL.
         }
         if (!r.spec.video) throw new Error("file");
       }
@@ -78,7 +95,7 @@ function useQueue(navigate: () => void) {
         r.subs = (await api("match", { video: r.spec.video })).subs || [];
         if (r.subs.length === 1) {
           r.spec.subtitle = r.subs[0];
-          r.spec.burn = true;
+          r.spec.burn = !r.raw;
         }
       }
     } catch (e) {
@@ -117,7 +134,15 @@ function useQueue(navigate: () => void) {
           first = r.key;
           select(first);
         }
-        if (seen.has(r.key)) continue;
+        if (seen.has(r.key)) {
+          const prior = rows.find((x) => x.key === r.key);
+          if (prior && !prior.info.duration)
+            patch(
+              r.key,
+              await probe({ ...prior, spec: { ...prior.spec }, result: {} }),
+            );
+          continue;
+        }
         seen.add(r.key);
         const loaded = await probe(r);
         set((list) => [...list, loaded]);
@@ -126,27 +151,25 @@ function useQueue(navigate: () => void) {
   }
   function replace(path: string) {
     return run(async () => {
-      const next = {
-        ...row,
-        spec: { ...row.spec, video: path },
-        subs: [],
-        info: {},
-        result: {},
-        encoded: "",
-        useEncoded: false,
-      };
-      if (!next.spec.title)
-        next.spec.title = filename(path).replace(/\.[^.]+$/, "");
+      const next = replacement(
+        row,
+        path,
+        "replacement:" + ++replacements.current,
+      );
       patch(row.key, await probe(next));
+      select(next.key);
     });
   }
-  function submit(action: Mode | "preview", all: boolean, done: () => void) {
+  function submit(action: Operation, all: boolean, done: () => void) {
     return run(async () => {
       let ok = true;
       for (const r of all ? rows : [row]) {
         if (stop.current) break;
         if (!r.spec.video || !r.info.duration) {
-          patch(r.key, { result: { status: "failed", error: "file" } });
+          patch(
+            r.key,
+            attemptUpdate(action, { status: "failed", error: "file" }),
+          );
           ok = false;
           continue;
         }
@@ -161,17 +184,14 @@ function useQueue(navigate: () => void) {
             if (res.id !== current.current) throw new Error("busy");
           }
           current.current = "";
-          patch(r.key, {
-            result: res,
-            action,
-            ...(action === "encode"
-              ? { encoded: res.path || "", useEncoded: !!res.path }
-              : {}),
-          });
+          patch(r.key, attemptUpdate(action, res));
           if (res.status !== "done") ok = false;
         } catch (e) {
           ok = false;
-          patch(r.key, { result: { status: "failed", error: err(e) }, action });
+          patch(
+            r.key,
+            attemptUpdate(action, { status: "failed", error: err(e) }),
+          );
           if (current.current || err(e) === "busy") break;
         }
       }
@@ -190,6 +210,7 @@ function useQueue(navigate: () => void) {
     edit,
     replace,
     submit,
+    run,
     busy,
     error,
     warn,
@@ -248,7 +269,16 @@ export function VideoStudio({ mode }: { mode: Mode }) {
   const { row: r, rows, edit, busy, warn } = q;
   const pack = mode === "package";
   const [encoders, available] = useState<string[]>([]);
-  const [preset, setPreset] = useState("default");
+  const preset = r?.preset || "default";
+  const [remember, keep] = useState(() => {
+    try {
+      return localStorage.getItem("creator-remember") === "yes";
+    } catch {
+      return false;
+    }
+  });
+  const [edge, setEdge] = useState<StudioResult>();
+  const [pending, send] = useState("");
   const [custom, save] = useState<typeof defaults>();
   const [copied, copy] = useState("");
   useEffect(() => {
@@ -284,10 +314,44 @@ export function VideoStudio({ mode }: { mode: Mode }) {
     return () => window.removeEventListener("finesub:file-drop", receive);
   }, [q]);
   useEffect(() => {
-    setPreset("default");
     copy("");
   }, [r?.key]);
   const errors: Record<string, string> = {
+    edge: t(
+      "无法使用 Edge，请检查是否已安装并关闭旧的专用窗口。",
+      "Check Edge is installed and close the previous dedicated window.",
+      "Edge のインストールを確認し、以前の専用画面を閉じてください。",
+    ),
+    login: t(
+      "请先打开专用 Edge 窗口，完成登录和验证，回到空白投稿页。",
+      "Open the dedicated Edge window, sign in and return to an empty upload page.",
+      "専用 Edge でログインと認証を済ませ、空の投稿画面に戻ってください。",
+    ),
+    duplicate: t(
+      "已尝试交接。请检查 Edge，完成后关闭专用窗口再打开下一项。",
+      "Check Edge first. Finish and close the dedicated window before the next item.",
+      "Edge を確認し、完了後に専用画面を閉じてから次へ進んでください。",
+    ),
+    review: t(
+      "请先核对投稿包。",
+      "Review this package first.",
+      "先に投稿内容を確認してください。",
+    ),
+    fallback: t(
+      "成片不可用，请重新压制或明确选择原片。",
+      "Re-encode or explicitly choose the original.",
+      "再圧縮するか元動画を明示的に選んでください。",
+    ),
+    changed: t(
+      "投稿包已变化，请重新打包并核对。",
+      "Files changed. Rebuild and review the package.",
+      "ファイルが変更されました。再作成して確認してください。",
+    ),
+    metadata: t(
+      "请填写标题和版权类型；转载还需原作者与来源。修改后请重新打包。",
+      "Enter title and rights. Reposts also require author and source. Export again after edits.",
+      "タイトルと権利区分、転載の場合は原作者と出典も入力し、再作成してください。",
+    ),
     browser: t(
       "无法打开浏览器，请手动访问 B 站创作中心。",
       "Open Bilibili Creator Center manually.",
@@ -378,10 +442,50 @@ export function VideoStudio({ mode }: { mode: Mode }) {
     try {
       await op();
     } catch (e) {
+      if (err(e) === "changed" && r?.result.id) {
+        q.set((list) =>
+          list.map((x) =>
+            x.key === r.key && x.result.id === r.result.id
+              ? {
+                  ...x,
+                  result: { status: "failed", error: "changed" },
+                  encoded: "",
+                  useEncoded: false,
+                  blockedOriginal: true,
+                }
+              : x,
+          ),
+        );
+      }
       warn(err(e));
     }
   };
   const s = r?.spec;
+  const openEdge = () =>
+    void q.run(async () => {
+      setEdge(undefined);
+      setEdge(await api("edge_open", { remember }));
+    });
+  const sendVideo = () =>
+    void q.run(() =>
+      go(async () => {
+        const id = r.result.id;
+        send(id || "");
+        try {
+          const status = await api("edge_send", { id, confirm: true });
+          setEdge((prev) => ({ ...prev, used: true }));
+          q.set((list) =>
+            list.map((x) =>
+              x.key === r.key && x.result.id === id
+                ? { ...x, result: { ...x.result, ...status } }
+                : x,
+            ),
+          );
+        } finally {
+          send("");
+        }
+      }),
+    );
   const secondary = (label: string, fn: () => void, disabled = false) => (
     <SakugaButton compact variant="secondary" disabled={disabled} onClick={fn}>
       {label}
@@ -423,13 +527,32 @@ export function VideoStudio({ mode }: { mode: Mode }) {
   );
   const result = (item: Row) => {
     const x = item.result;
-    if (x.status === "running") return Math.floor(x.progress || 0) + "%";
+    if (x.status === "running")
+      return (
+        (x.step === "package" ? t("打包中 ", "Packaging ", "保存中 ") : "") +
+        Math.floor(x.progress || 0) +
+        "%"
+      );
     if (x.status === "failed") return problem(x.error || "");
+    if (x.handoff === "sent")
+      return t("已交给 Edge，请核对", "Check upload in Edge", "Edge で要確認");
+    if (x.handoff === "uncertain")
+      return t(
+        "交接结果未知，请检查 Edge",
+        "Unknown: check Edge",
+        "結果不明・Edge を確認",
+      );
     if (x.status === "cancelled")
       return t("已取消", "Cancelled", "キャンセル済み");
     if (x.status === "done")
-      return item.action === "package"
-        ? t("已打包，未上传", "Packaged, not uploaded", "作成済み・未送信")
+      return item.action === "package" || item.action === "prepare"
+        ? x.reviewed
+          ? t("已核对，未上传", "Reviewed, not uploaded", "確認済み・未送信")
+          : t(
+              "待核对，未上传",
+              "Review required, not uploaded",
+              "要確認・未送信",
+            )
         : item.action === "preview"
           ? t("试压完成", "Sample ready", "試し出力完了")
           : t("压制完成", "Encoded", "圧縮完了");
@@ -477,17 +600,71 @@ export function VideoStudio({ mode }: { mode: Mode }) {
         )}
       </div>
       {pack && (
-        <div className="studio-note">
-          {t(
-            "仅整理本地文件。导出后请登录 B 站，手动上传并核对来源与版权。",
-            "Local export only. Sign in on Bilibili, upload manually and verify attribution and rights.",
-            "ローカル保存のみ。Bilibili でログインし、手動でアップロードして出典・権利を確認してください。",
-          )}
-          {secondary(
-            t("打开创作中心", "Creator Center", "投稿画面を開く"),
-            () => void go(() => api("creator")),
-          )}
-        </div>
+        <section className="studio-review creator-settings">
+          <strong className="studio-line">
+            <ShieldCheck size={17} />
+            {t(
+              "投稿设置 · Edge 专用窗口",
+              "Posting · Dedicated Edge window",
+              "投稿設定・専用 Edge",
+            )}
+          </strong>
+          <SakugaCheck
+            checked={remember}
+            disabled={busy}
+            onChecked={(v) => {
+              keep(v);
+              try {
+                localStorage.setItem("creator-remember", v ? "yes" : "no");
+              } catch {}
+            }}
+          >
+            {t(
+              "在此电脑记住登录",
+              "Remember sign-in on this PC",
+              "この PC でログインを保持",
+            )}
+          </SakugaCheck>
+          <small>
+            {t(
+              "设置在下次打开时生效。关闭记住登录不会删除旧会话，请在专用窗口内退出账号。",
+              "Applies to the next window. Turning this off does not erase saved sessions. Sign out in Edge.",
+              "次の起動時に適用。オフにしても保存済みの情報は消えません。専用画面でログアウトしてください。",
+            )}
+          </small>
+          <div className="studio-line">
+            {secondary(
+              t("打开 Edge 登录", "Open Edge to sign in", "Edge でログイン"),
+              openEdge,
+              busy,
+            )}
+            {secondary(
+              t("打开创作中心", "Creator Center", "投稿画面を開く"),
+              () => void go(() => api("creator")),
+            )}
+          </div>
+          <small role="status">
+            {edge?.used
+              ? errors.duplicate
+              : edge
+                ? edge.remember
+                  ? t(
+                      "专用会话 · 请在 Edge 确认账号",
+                      "Saved session · Check account in Edge",
+                      "専用セッション・Edge でアカウント確認",
+                    )
+                  : t(
+                      "临时会话 · 请在 Edge 确认账号",
+                      "Temporary session · Check account in Edge",
+                      "一時セッション・Edge でアカウント確認",
+                    )
+                : t(
+                    "在 Edge 登录 → 核对投稿包 → 逐条上传。最终投稿由你在网页确认。",
+                    "Sign in with Edge → review → upload individually. Only you submit on the site.",
+                    "Edge でログイン → 内容確認 → 個別に送信。最終投稿はご自身で行います。",
+                  )}
+          </small>
+        </section>
       )}
       {q.error && <p role="alert">{problem(q.error)}</p>}
       {running && (
@@ -532,7 +709,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
               busy,
             )}
           </div>
-          {r.candidates.length > 1 &&
+          {r.candidates.length > 0 &&
             select(choose, s.video, [["", choose], ...r.candidates], (v) => {
               if (v) void q.replace(v);
             })}
@@ -579,24 +756,53 @@ export function VideoStudio({ mode }: { mode: Mode }) {
 
           {pack ? (
             <>
+              <SakugaCheck
+                checked={s.burn}
+                disabled={busy || !s.subtitle}
+                onChecked={(burn) => edit({ burn })}
+              >
+                {t(
+                  "压制并打包时烧录字幕",
+                  "Burn subtitles when encoding & packaging",
+                  "圧縮して保存する際に字幕を焼き込む",
+                )}
+              </SakugaCheck>
               <div className="studio-note">
                 <span>
-                  {r.useEncoded && r.encoded
-                    ? t("打包成片", "Encoded video", "圧縮済み動画")
-                    : t(
-                        "打包原片（字幕单独保存）",
-                        "Original video with separate subtitles",
-                        "元動画と字幕を別々に保存",
-                      )}{" "}
-                  · {filename(exportSpec(r, "package").video)}
+                  {r.blockedOriginal
+                    ? problem("fallback")
+                    : r.useEncoded && r.encoded
+                      ? t("打包成片", "Encoded video", "圧縮済み動画")
+                      : t(
+                          "打包原片（字幕单独保存）",
+                          "Original video with separate subtitles",
+                          "元動画と字幕を別々に保存",
+                        )}{" "}
+                  {!r.blockedOriginal &&
+                    " · " + filename(exportSpec(r, "package").video)}
                 </span>
+                {r.blockedOriginal &&
+                  secondary(
+                    t("确认改用原片", "Use original instead", "元動画に変更"),
+                    () =>
+                      q.patch(r.key, {
+                        blockedOriginal: false,
+                        useEncoded: false,
+                        result: {},
+                      }),
+                    busy,
+                  )}
                 {r.encoded &&
                   secondary(
                     r.useEncoded
                       ? t("改用原片", "Use original", "元動画を使用")
                       : t("改用成片", "Use encoded", "圧縮済みを使用"),
                     () =>
-                      q.patch(r.key, { useEncoded: !r.useEncoded, result: {} }),
+                      q.patch(r.key, {
+                        useEncoded: !r.useEncoded,
+                        blockedOriginal: false,
+                        result: {},
+                      }),
                     busy,
                   )}
                 {rows.length > 1 &&
@@ -612,6 +818,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                         rows.map((x) => ({
                           ...x,
                           useEncoded: true,
+                          blockedOriginal: false,
                           result: {},
                         })),
                       ),
@@ -619,6 +826,27 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                   )}
               </div>
               <div className="studio-grid">
+                {select(
+                  t(
+                    "版权类型（请本人核实）",
+                    "Rights (verify yourself)",
+                    "権利区分（要確認）",
+                  ),
+                  s.rights,
+                  [
+                    ["", t("尚未确认", "Unconfirmed", "未確認")],
+                    ["original", t("自制", "Original", "オリジナル")],
+                    [
+                      "repost",
+                      t(
+                        "转载（请填写原作者和来源）",
+                        "Repost (credit the source)",
+                        "転載（原作者と出典を入力）",
+                      ),
+                    ],
+                  ],
+                  (rights) => edit({ rights }),
+                )}
                 {(
                   [
                     ["title", t("标题", "Title", "タイトル")],
@@ -657,6 +885,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                     ) : (
                       <SakugaText
                         label={label}
+                        maxLength={key === "title" ? 200 : 4096}
                         disabled={busy}
                         value={s[key]}
                         onChange={(e) => {
@@ -705,6 +934,19 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                 )}
               </div>
               <div className="studio-actions">
+                {secondary(
+                  t(
+                    "从 submission.json 恢复文案",
+                    "Load text from submission.json",
+                    "submission.json から文章を復元",
+                  ),
+                  () =>
+                    void go(async () => {
+                      const { draft } = await api("load_draft");
+                      if (draft) edit({ ...draft, rights: "" });
+                    }),
+                  busy,
+                )}
                 {secondary(
                   t("保存简介模板", "Save template", "テンプレートを保存"),
                   () =>
@@ -761,7 +1003,6 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                       : []),
                   ],
                   (v) => {
-                    setPreset(v);
                     edit(
                       v === "custom"
                         ? custom!
@@ -770,6 +1011,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                           : v === "target"
                             ? { ...defaults, target: 100 }
                             : defaults,
+                      v,
                     );
                   },
                 )}
@@ -923,7 +1165,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                           JSON.stringify(opts),
                         );
                         save(opts);
-                        setPreset("custom");
+                        q.patch(r.key, { preset: "custom" });
                       }),
                     busy,
                   )}
@@ -939,6 +1181,8 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                           rows.map((x) => ({
                             ...x,
                             result: {},
+                            preset: r.preset,
+                            blockedOriginal: x.blockedOriginal || !!x.encoded,
                             encoded: "",
                             useEncoded: false,
                             spec: { ...x.spec, ...optionsOf(s) },
@@ -977,6 +1221,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                   q.set(
                     rows.map((x) => ({
                       ...x,
+                      result: {},
                       spec: { ...x.spec, directory: s.directory },
                     })),
                   ),
@@ -1001,11 +1246,138 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                 secondary(titles[1], () => q.show("package"), busy)}
             </div>
           )}
+          {pack &&
+            r.result.video &&
+            r.result.path &&
+            r.result.status === "done" && (
+              <section className="studio-review" key={r.result.id}>
+                <strong>{result(r)}</strong>
+                <span>
+                  {r.action === "prepare"
+                    ? t("本次新压制", "New encode", "今回の圧縮結果")
+                    : r.useEncoded
+                      ? t("成片", "Encoded", "圧縮済み")
+                      : t("原片", "Original", "元動画")}{" "}
+                  · {r.result.video}
+                </span>
+                <span>
+                  {s.title} · {s.category} · {s.tags}
+                </span>
+                {s.rights === "repost" && (
+                  <span>
+                    {s.author} · {s.source}
+                  </span>
+                )}
+                {!r.result.valid && <small>{problem("metadata")}</small>}
+                <div className="studio-actions">
+                  {secondary(
+                    t("播放包内视频", "Play packaged video", "動画を再生"),
+                    () =>
+                      void go(() => api("play_package", { id: r.result.id })),
+                    busy,
+                  )}
+                  {!r.result.reviewed &&
+                    secondary(
+                      t(
+                        "本人已核对内容及版权",
+                        "I checked content and rights",
+                        "内容と権利を確認しました",
+                      ),
+                      () =>
+                        void go(async () => {
+                          const id = r.result.id;
+                          const check = await api("review", {
+                            id,
+                            confirm: true,
+                          });
+                          q.set((list) =>
+                            list.map((x) =>
+                              x.key === r.key && x.result.id === id
+                                ? { ...x, result: { ...x.result, ...check } }
+                                : x,
+                            ),
+                          );
+                        }),
+                      busy || !r.result.valid,
+                    )}
+                </div>
+                {r.result.reviewed && !r.result.handoff && (
+                  <div className="studio-line">
+                    {secondary(
+                      t(
+                        "打开专用窗口",
+                        "Open dedicated window",
+                        "専用画面を開く",
+                      ),
+                      openEdge,
+                      busy,
+                    )}
+                    <SakugaButton
+                      disabled={busy || !edge || !!edge.used}
+                      onClick={sendVideo}
+                    >
+                      {pending === r.result.id
+                        ? t("交接中…", "Sending…", "送信中…")
+                        : t(
+                            "交给 Edge 上传此视频",
+                            "Upload this video via Edge",
+                            "Edge でこの動画をアップロード",
+                          )}
+                    </SakugaButton>
+                  </div>
+                )}
+                {r.result.filled && (
+                  <span>
+                    {t("已填入", "Filled", "入力済み")} ·{" "}
+                    {r.result.filled
+                      .map((k) =>
+                        k === "title"
+                          ? t("标题", "Title", "タイトル")
+                          : k === "source"
+                            ? t("来源", "Source", "出典")
+                            : t("简介", "Description", "説明"),
+                      )
+                      .join(" / ") || "—"}
+                  </span>
+                )}
+                <small>
+                  {t(
+                    "点击上传会发送此视频，并尝试填入标题、简介与来源。请在网页核对账号、封面、分区、标签和版权，等待上传完成后自行投稿。",
+                    "Upload sends this video and tries to fill title, description and source. Check the account, cover, category, tags and rights. Wait for upload and submit yourself.",
+                    "動画を送信し、タイトル・説明・出典の入力を試みます。アカウント、表紙、カテゴリ、タグ、権利を確認し、アップロード完了後にご自身で投稿してください。",
+                  )}
+                </small>
+              </section>
+            )}
           <div className="studio-actions">
             {busy ? (
               secondary(t("停止队列", "Stop queue", "キューを停止"), q.cancel)
             ) : (
               <>
+                {pack && (
+                  <>
+                    <SakugaButton
+                      variant="secondary"
+                      disabled={!s.video}
+                      onClick={(done) => void q.submit("prepare", false, done)}
+                    >
+                      {t("压制并打包", "Encode & package", "圧縮して保存")}
+                    </SakugaButton>
+                    {rows.length > 1 && (
+                      <SakugaButton
+                        variant="secondary"
+                        onClick={(done) => void q.submit("prepare", true, done)}
+                      >
+                        {t(
+                          "全部压制并打包",
+                          "Encode & package all",
+                          "全件圧縮して保存",
+                        )}{" "}
+                        · {rows.length}
+                      </SakugaButton>
+                    )}
+                  </>
+                )}
                 {!pack &&
                   secondary(
                     t("试压 8 秒", "8s sample", "8 秒の試し出力"),
@@ -1024,7 +1396,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                   </SakugaButton>
                 )}
                 <SakugaButton
-                  disabled={!s.video}
+                  disabled={!s.video || (pack && r.blockedOriginal)}
                   onClick={(done) => void q.submit(mode, false, done)}
                 >
                   {pack

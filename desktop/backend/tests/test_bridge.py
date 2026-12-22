@@ -259,6 +259,20 @@ def _bridge(tmp_path: Path) -> tuple[DesktopBridge, FakeJobs]:
     return bridge, jobs
 
 
+def test_studio_draft_never_grants_upload_or_restores_files(tmp_path):
+    bridge, _ = _bridge(tmp_path)
+    call = bridge.video_studio
+    assert not call("publishing_access", {"canUpload": True})["data"]["canUpload"]
+    for action in ("upload", "submit", "review", "play_package"):
+        assert call(action, {"id": "fake", "confirm": True})["error"]["code"] == "invalid_request"
+    path = tmp_path / "submission.json"
+    path.write_text('{"title":"sample","video":"other.mp4","rights":"original","reviewed":true}')
+    bridge.subtitle_file_selector = lambda: str(path)
+    draft = call("load_draft", {})["data"]["draft"]
+    assert draft["title"] == "sample"
+    assert not {"video", "rights", "reviewed"}.intersection(draft)
+
+
 def test_caption_save_dialog_suggests_safe_title_or_local_time(tmp_path, monkeypatch):
     from datetime import datetime
     from desktop.backend.common import link_names

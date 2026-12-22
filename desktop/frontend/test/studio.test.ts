@@ -1,6 +1,49 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { exportSpec, newRow, optionsOf, predictedBytes } from "../lib/studio";
+import {
+  exportSpec,
+  newRow,
+  optionsOf,
+  predictedBytes,
+  replacement,
+  attemptUpdate,
+} from "../lib/studio";
+
+test("duplicate inputs stay independent and failed encodes never silently package the original", () => {
+  const a = newRow({
+    input: "a.mp4",
+    origin: "batch:0",
+    outputs: { finalSrt: "a.srt" },
+  });
+  assert.notEqual(
+    a.key,
+    newRow({
+      input: "a.mp4",
+      origin: "batch:1",
+      outputs: { finalSrt: "a.srt" },
+    }).key,
+  );
+  for (const action of ["prepare", "encode"] as const) {
+    Object.assign(a, attemptUpdate(action, { status: "failed" }));
+    assert.throws(() => exportSpec(a, "package"), /fallback/);
+  }
+  Object.assign(
+    a,
+    attemptUpdate("prepare", {
+      status: "done",
+      path: "out",
+      video: "video.mp4",
+    }),
+  );
+  assert.equal(exportSpec(a, "package").video, "out/video.mp4");
+  assert.equal(replacement(a, "b.mp4").spec.subtitle, "");
+  assert.notEqual(replacement(a, "b.mp4").key, a.key);
+  const missing = newRow({
+    input: "https://example.org",
+    outputs: { finalSrt: "a.srt" },
+  });
+  assert.equal(replacement(missing, "a.mp4").spec.subtitle, "a.srt");
+});
 
 test("studio keeps external links separate, rejects audio-only sources and flags raw subtitles", () => {
   const link = newRow({

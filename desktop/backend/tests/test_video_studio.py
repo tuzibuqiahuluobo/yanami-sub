@@ -13,6 +13,7 @@ from desktop.backend.launcher.video_studio import (
     encoding,
     filters,
     find_sources,
+    read_draft,
     local,
     VIDEO,
 )
@@ -40,7 +41,7 @@ def test_studio_validation_and_timing(tmp_path):
 )
 def test_export_real_video_and_package(tmp_path):
     folder = Path(shutil.which("ffmpeg")).parent
-    studio = VideoStudio(SimpleNamespace(tool_directory=lambda *_: folder))
+    studio = VideoStudio(SimpleNamespace(tool_directory=lambda *_, tools=folder: tools))
     video = tmp_path / "字幕 [A]'s test.mp4"
     subprocess.run(
         [
@@ -86,6 +87,20 @@ def test_export_real_video_and_package(tmp_path):
         json.loads((package / "submission.json").read_text(encoding="utf-8"))["title"]
         == "テスト"
     )
+    studio.state = {"status": "running", "id": "test"}
+    studio._execute("prepare", spec.model_copy(update={"rights": "original"}))
+    status = studio.snapshot()
+    assert status["status"] == "done", status
+    folder = Path(status["path"])
+    assert studio.inspect(folder / status["video"])["height"] == 240
+    draft = read_draft(str(folder / "submission.json"))
+    assert draft["title"] == "テスト" and "rights" not in draft and "video" not in draft
+    assert not studio.review("test")["reviewed"]
+    assert studio.review("test", confirm=True)["reviewed"]
+    (folder / "submission.txt").write_text("changed")
+    with pytest.raises(ValueError, match="changed"):
+        studio.review("test")
+    studio.state = {"status": "running", "id": "cancel"}
     studio.cancel()
     with pytest.raises(ValueError, match="cancelled"):
         studio.export("encode", spec)
@@ -111,6 +126,31 @@ def test_queue_rejects_duplicate_start_and_stale_cancel(monkeypatch):
     finally:
         studio.cancel(job["id"])
     assert ended.wait(2)
+
+
+def test_local_only_review_is_per_package(tmp_path, monkeypatch):
+    studio = VideoStudio(None)
+    access = studio.publishing_access()
+    assert not access["canUpload"] and not access["canSubmit"]
+    assert access["account"] == "not_checked"
+    (tmp_path / "video.mp4").write_bytes(b"sample")
+    monkeypatch.setattr(studio, "export", lambda action, spec: tmp_path)
+    for key in ("first", "second", "repost"):
+        studio.state = {"status": "running", "id": key}
+        studio._execute(
+            "package",
+            Export(
+                video="sample.mp4",
+                title="sample",
+                rights="repost" if key == "repost" else "original",
+            ),
+        )
+    assert studio.review("first", confirm=True)["reviewed"]
+    assert not studio.review("second")["reviewed"]
+    with pytest.raises(ValueError, match="metadata"):
+        studio.review("repost", confirm=True)
+    with pytest.raises(ValueError, match="changed"):
+        studio.review("unknown", confirm=True)
 
 
 def test_preflight_blocks_missing_space_and_bad_options(tmp_path, monkeypatch):

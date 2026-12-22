@@ -185,7 +185,7 @@ export function TaskHistory({
                       </button>
                     ) : snapshot.state === "completed" ? (
                       <>
-                        {snapshot.request && <StudioLinks sources={[{input:snapshot.request.input,outputs:snapshot.outputs}]} />}
+                        {snapshot.request && <StudioLinks sources={[{origin:id,input:snapshot.request.input,outputs:snapshot.outputs}]} />}
                         {/* Only recognition-only runs: a completed final-srt
                             directory would satisfy the LLM stage's existence
                             check too, and "continue" would republish it. */}
