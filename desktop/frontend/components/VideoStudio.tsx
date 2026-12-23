@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useRef,
@@ -279,6 +280,35 @@ export function VideoStudio({ mode }: { mode: Mode }) {
   });
   const [edge, setEdge] = useState<StudioResult>();
   const [pending, send] = useState("");
+  const [checking, setChecking] = useState(false);
+  const epoch = useRef(0);
+  const refresh = useCallback(async () => {
+    const ticket = ++epoch.current;
+    setChecking(true);
+    try {
+      const status = await api("edge_status");
+      if (ticket === epoch.current) setEdge(status);
+    } catch (e) {
+      if (ticket === epoch.current && err(e) !== "busy")
+        setEdge({ login: "unknown" });
+    } finally {
+      if (ticket === epoch.current) setChecking(false);
+    }
+  }, []);
+  useEffect(() => {
+    if (!pack || busy) return;
+    void refresh();
+    const check = () => {
+      if (!document.hidden) void refresh();
+    };
+    window.addEventListener("focus", check);
+    const timer = window.setInterval(check, 15000);
+    return () => {
+      epoch.current++;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", check);
+    };
+  }, [pack, busy, refresh]);
   const [custom, save] = useState<typeof defaults>();
   const [copied, copy] = useState("");
   useEffect(() => {
@@ -317,6 +347,21 @@ export function VideoStudio({ mode }: { mode: Mode }) {
     copy("");
   }, [r?.key]);
   const errors: Record<string, string> = {
+    offline: t(
+      "请在专用 Edge 窗口登录，完成后刷新登录状态。",
+      "Sign in in the dedicated Edge window, then refresh.",
+      "専用 Edge でログイン後、状態を更新してください。",
+    ),
+    unknown: t(
+      "无法确认登录状态，请检查网络后刷新。",
+      "Cannot verify sign-in. Check the connection and refresh.",
+      "ログイン状態を確認できません。接続を確認して更新してください。",
+    ),
+    picker: t(
+      "未找到唯一的视频上传框。请完成网页验证、打开空白投稿页再试，或打开结果文件夹手动上传。",
+      "Video picker unavailable. Complete verification and retry on a blank upload page, or upload the exported video manually.",
+      "動画の選択欄を特定できません。認証後に空の投稿画面で再試行するか、手動でアップロードしてください。",
+    ),
     edge: t(
       "无法使用 Edge，请检查是否已安装并关闭旧的专用窗口。",
       "Check Edge is installed and close the previous dedicated window.",
@@ -461,6 +506,35 @@ export function VideoStudio({ mode }: { mode: Mode }) {
     }
   };
   const s = r?.spec;
+  const login = edge?.login;
+  const loginLabel =
+    login === "in"
+      ? t("已登录", "Signed in", "ログイン済み")
+      : login === "unknown"
+        ? t("无法确认登录", "Sign-in unknown", "確認できません")
+        : !login && checking
+          ? t("检查中…", "Checking…", "確認中…")
+          : t("未登录", "Signed out", "未ログイン");
+  const loginRow = (
+    <div className="creator-login">
+      <strong role="status" data-state={login || "unknown"}>
+        {loginLabel}
+      </strong>
+      <SakugaButton
+        compact
+        variant="secondary"
+        disabled={busy || checking}
+        onClick={() => {
+          if (["login", "unknown", "offline"].includes(q.error)) warn("");
+          void refresh();
+        }}
+      >
+        {checking
+          ? t("检查中…", "Checking…", "確認中…")
+          : t("刷新登录状态", "Refresh sign-in", "ログイン状態を更新")}
+      </SakugaButton>
+    </div>
+  );
   const openEdge = () =>
     void q.run(async () => {
       setEdge(undefined);
@@ -609,6 +683,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
               "投稿設定・専用 Edge",
             )}
           </strong>
+          {loginRow}
           <SakugaCheck
             checked={remember}
             disabled={busy}
@@ -656,7 +731,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
           <small role="status">
             {edge?.used
               ? errors.duplicate
-              : edge
+              : edge?.active
                 ? edge.remember
                   ? t(
                       "专用会话 · 请在 Edge 确认账号",
@@ -1311,6 +1386,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                       busy || !r.result.valid,
                     )}
                 </div>
+                {r.result.reviewed && !r.result.handoff && loginRow}
                 {r.result.reviewed && !r.result.handoff && (
                   <div className="studio-line">
                     {secondary(
@@ -1325,7 +1401,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                       busy,
                     )}
                     <SakugaButton
-                      disabled={busy || !edge || !!edge.used}
+                      disabled={busy || login !== "in" || !!edge?.used}
                       onClick={sendVideo}
                     >
                       {pending === r.result.id
@@ -1337,6 +1413,33 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                           )}
                     </SakugaButton>
                   </div>
+                )}
+                {q.error && <small role="alert">{problem(q.error)}</small>}
+                {r.result.reviewed && !r.result.handoff && !q.error && (
+                  <small role="status">
+                    {pending === r.result.id
+                      ? t(
+                          "正在验证登录并查找视频上传框…",
+                          "Checking sign-in and finding the video picker…",
+                          "ログインと動画選択欄を確認中…",
+                        )
+                      : edge?.used
+                        ? errors.duplicate
+                        : login === "unknown"
+                          ? errors.unknown
+                          : login !== "in"
+                            ? errors.offline
+                            : ""}
+                  </small>
+                )}
+                {r.result.handoff === "uncertain" && (
+                  <small role="alert">
+                    {t(
+                      "未检测到网页上传进度。请在 Edge 检查；若未开始，请从结果文件夹手动选择视频，不要重复发送。",
+                      "No upload progress detected. Check Edge before manually selecting the exported video. Do not send twice.",
+                      "進捗を検出できません。二重送信を避け、Edge で未開始を確認してから手動で動画を選択してください。",
+                    )}
+                  </small>
                 )}
                 {r.result.filled && (
                   <span>

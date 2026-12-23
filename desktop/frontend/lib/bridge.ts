@@ -901,6 +901,7 @@ function previewApi(): DesktopApi {
     async saveLinkSubtitle() { return { path: null }; },
     async coreTool() { return {}; },
     async videoStudio(action) {
+      if(action==="edge_status")return {login:"closed",active:false};
       if (action === "publishing_access") return {scope:"ARC_BASE",application:"unconfigured",account:"not_checked",canUpload:false,canSubmit:false};
       if (action === "capabilities") return { encoders: ["libx264"] };
       if (action === "inspect") return { duration:125, width:1920, height:1080, audio:1, bytes:84000000 };

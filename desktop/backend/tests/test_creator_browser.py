@@ -5,6 +5,7 @@ from desktop.backend.launcher.creator_browser import (
     trusted,
     handoff,
     CreatorBrowser,
+    login_status,
 )
 from desktop.backend.launcher.video_studio import VideoStudio, Export
 
@@ -47,7 +48,48 @@ def test_next_video_keeps_previous_tab_and_session():
     assert targets == [CREATOR] and browser.page is next_tab
 
 
-def test_local_form(tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    "body,expected",
+    [
+        ({"code": 0, "data": {"isLogin": True, "uname": "private"}}, "in"),
+        ({"code": -101}, "out"),
+        ({"code": 0, "data": {"isLogin": False}}, "out"),
+        ({"code": -412}, "unknown"),
+        ({"code": 0, "data": {"isLogin": "false"}}, "unknown"),
+    ],
+)
+def test_login_check(body, expected):
+    disposed = []
+
+    def get(url, **kwargs):
+        assert url == "https://api.bilibili.com/x/web-interface/nav"
+        assert kwargs["max_redirects"] == 0
+        return SimpleNamespace(
+            status=200, json=lambda: body, dispose=lambda: disposed.append(True)
+        )
+
+    assert login_status(SimpleNamespace(request=SimpleNamespace(get=get))) == expected
+    assert disposed == [True]
+
+
+def test_session_expired_blocks_before_file_access():
+    client = CreatorBrowser(None)
+    assert client.request("edge_status", {}) == {"login": "closed", "active": False}
+    client.page = SimpleNamespace(is_closed=lambda: False)
+    client.context = SimpleNamespace(
+        request=SimpleNamespace(
+            get=lambda *a, **kw: SimpleNamespace(
+                status=200, json=lambda: {"code": -101}, dispose=lambda: None
+            )
+        )
+    )
+    with pytest.raises(ValueError, match="offline"):
+        client._run(None, "edge_send", {"confirm": True})
+    assert not client.used
+
+
+@pytest.mark.parametrize("embedded", [False, True])
+def test_local_form(tmp_path, monkeypatch, embedded):
     pw = pytest.importorskip("playwright.sync_api")
     studio = VideoStudio(None)
     (tmp_path / "video.mp4").write_bytes(b"local test clip")
@@ -65,7 +107,15 @@ def test_local_form(tmp_path, monkeypatch):
         page = browser.new_page(service_workers="block")
 
         def offline(route):
-            if route.request.url == CREATOR:
+            if embedded and route.request.url == CREATOR:
+                route.fulfill(
+                    content_type="text/html",
+                    body='<input type=file accept="image/*"><iframe src="/upload-frame"></iframe>',
+                )
+            elif route.request.url in (
+                CREATOR,
+                "https://member.bilibili.com/upload-frame",
+            ):
                 route.fulfill(
                     content_type="text/html; charset=utf-8",
                     body="""
@@ -84,6 +134,7 @@ def test_local_form(tmp_path, monkeypatch):
         studio.review("sample", confirm=True)
         result = handoff(page, studio, "sample")
         assert result == {"handoff": "sent", "filled": ["title", "description"]}
+        page = page.frames[-1]
         assert (
             page.locator("input[type=file]").evaluate("el=>el.files[0].name")
             == "video.mp4"

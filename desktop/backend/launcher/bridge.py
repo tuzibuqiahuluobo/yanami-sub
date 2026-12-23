@@ -432,7 +432,7 @@ class DesktopBridge:
 
         def handle():
             studio = self.studio
-            if action in ("edge_open", "edge_send"):
+            if action in ("edge_open", "edge_send", "edge_status"):
                 return studio.creator.request(action, data)
             if action == "publishing_access":
                 return studio.publishing_access()

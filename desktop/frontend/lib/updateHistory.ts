@@ -27,6 +27,15 @@ export function localizedNotes(version: string | undefined, language: Language) 
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.6-rc.1.post2",
+    title: { zh: "0.3.6 RC1.2 · 投稿登录检查", en: "0.3.6 RC1.2 · Sign-in checks", ja: "0.3.6 RC1.2 · ログイン確認" },
+    notes: {
+      zh: ["投稿助手显示专用 Edge 登录状态，支持手动刷新、切回检查和上传前复查。","兼容延迟加载和嵌入式上传框，上传按钮旁显示失败原因。最终投稿仍由本人确认。"],
+      en: ["Refresh dedicated Edge sign-in status manually, on focus or before upload.","Detect delayed and embedded video pickers and show errors beside Upload. Submit manually."],
+      ja: ["専用 Edge のログイン状態を手動、復帰時、送信前に確認できます。","遅延表示や埋め込みの動画選択欄に対応し、送信ボタンの横にエラーを表示します。最終投稿は手動です。"],
+    },
+  },
+  {
     version: "0.3.6-rc.1.post1",
     title: { zh: "0.3.6 RC1.1 · Edge 辅助投稿", en: "0.3.6 RC1.1 · Assisted uploads", ja: "0.3.6 RC1.1 · Edge 投稿支援" },
     notes: {

@@ -1,6 +1,8 @@
 import { preferredSubtitleOutput } from "./subtitleOutputs";
 
 export type StudioResult = {
+  login?: "in" | "out" | "unknown" | "closed";
+  active?: boolean;
   remember?: boolean;
   used?: boolean;
   handoff?: "sent" | "uncertain";
