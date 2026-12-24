@@ -87,9 +87,8 @@ Yanami Sub is a Windows desktop app built on [FineSub](https://github.com/caca23
 
 [GNU GPL v3 or later](LICENSE)。随包 FineSub prompt 模板按 [CC BY-SA 4.0](https://github.com/caca2331/finesub/blob/v0.7.0/src/finesub/llm/prompt_templates/LICENSE.md) 授权。再分发请保留来源、作者与对应许可。
 
-## 功能计划 · 尚未上线
+## 预览版 · 视频压制与 B 站投稿助手
 
-- **轻量视频压制**：参考 [CompressO](https://github.com/codeforreal1/compressO) 的预设与队列交互，复用本地 FFmpeg。计划支持拖入视频、字幕烧录、片段试压和按质量或目标大小导出。
-- **B 站投稿助手**：单次与批处理默认在翻译完成后停止，由你决定是否压制或投稿。计划提供独立登录窗口，在本机复用登录状态。取得平台权限后，勾选「翻译后直接投稿」可自动压制、上传并填写资料，**最终由你确认发布**。未获权限时，提供本地投稿包，供你在官方创作中心手动上传。
+工具页可用本地 FFmpeg 试压、烧录字幕和导出投稿包。单次和批量翻译后默认停止。进入投稿助手，用 [biliup](https://github.com/biliup/biliup)（独立程序，MIT）扫码登录，核对 UID，逐条上传并由本人确认投稿。旧浏览器登录不迁移。也可不登录，导出后手动投稿。
 
-[查看方案与讨论 · Issue #11](https://github.com/tuzibuqiahuluobo/yanami-sub/issues/11)
+[操作指南与已知限制](docs/issue-11-phase2.md) · [查看方案与讨论 · Issue #11](https://github.com/tuzibuqiahuluobo/yanami-sub/issues/11)

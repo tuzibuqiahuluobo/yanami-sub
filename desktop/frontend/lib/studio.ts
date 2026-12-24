@@ -2,11 +2,12 @@ import { preferredSubtitleOutput } from "./subtitleOutputs";
 
 export type StudioResult = {
   login?: "in" | "out" | "unknown" | "closed";
-  active?: boolean;
+  uid?: string;
+  owner?: string;
+  ticket?: string;
+  posting?: "uploaded" | "submitted" | "uncertain";
+  bvid?: string;
   remember?: boolean;
-  used?: boolean;
-  handoff?: "sent" | "uncertain";
-  filled?: string[];
   draft?: Record<
     "title" | "author" | "source" | "category" | "tags" | "description",
     string

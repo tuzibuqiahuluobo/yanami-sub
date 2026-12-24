@@ -27,6 +27,15 @@ export function localizedNotes(version: string | undefined, language: Language) 
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.6-rc.1.post3",
+    title: { zh: "biliup 投稿助手", en: "biliup assistant", ja: "biliup 投稿支援" },
+    notes: {
+      zh: ["改用 biliup 扫码登录，显示账号和刷新状态。旧版浏览器登录不迁移。", "单次和批量均需逐条核对、上传和确认投稿。请安装完整更新。"],
+      en: ["Scan to sign in with biliup and refresh account status. Browser sessions are not imported.", "Review, upload and confirm each video separately. Install the full update."],
+      ja: ["biliup の QR ログインと状態更新に対応。ブラウザーのログインは移行しません。", "一括処理でも動画ごとに確認・アップロード・投稿します。完全版に更新してください。"],
+    },
+  },
+  {
     version: "0.3.6-rc.1.post2",
     title: { zh: "0.3.6 RC1.2 · 投稿登录检查", en: "0.3.6 RC1.2 · Sign-in checks", ja: "0.3.6 RC1.2 · ログイン確認" },
     notes: {

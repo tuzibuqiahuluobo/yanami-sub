@@ -198,9 +198,9 @@ def package_snapshot(folder: Path):
 
 class VideoStudio:
     def __init__(self, resources):
-        from .creator_browser import CreatorBrowser
+        from .biliup import Biliup
 
-        self.creator = CreatorBrowser(self)
+        self.creator = Biliup(self)
         self.resources = resources
         self.lock = threading.Lock()
         self.stop = threading.Event()
@@ -243,16 +243,13 @@ class VideoStudio:
                 "video": entry["video"],
             }
 
-    def claim_handoff(self, identifier):
+    def reviewed_package(self, identifier):
         if not self.review(identifier)["reviewed"]:
             raise ValueError("review")
         with self.lock:
             entry = self.reviews.get(identifier)
             if not entry:
                 raise ValueError("changed")
-            if entry.get("claimed"):
-                raise ValueError("duplicate")
-            entry["claimed"] = True
             return self.outputs[identifier] / entry["video"], entry["fields"]
 
     def tools(self):
@@ -400,9 +397,7 @@ class VideoStudio:
                 files = package_snapshot(path)
                 name = next(k for k in files if k.startswith("video."))
                 review = dict(
-                    fields={
-                        k: getattr(spec, k) for k in ("title", "description", "source")
-                    },
+                    fields={k: getattr(spec, k) for k in DRAFT_FIELDS},
                     files=files,
                     reviewed=False,
                     video=name,

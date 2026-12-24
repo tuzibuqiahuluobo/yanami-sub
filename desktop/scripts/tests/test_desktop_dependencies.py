@@ -66,7 +66,6 @@ def test_desktop_extra_declares_every_direct_python_dependency() -> None:
         "httpx",
         "packaging",
         "pillow",
-        "playwright",
         "pydantic",
         "pystray",
         "pywebview",

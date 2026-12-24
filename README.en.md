@@ -78,9 +78,8 @@ The interface uses [Sakuga VFX](https://github.com/finktheartist/sakuga-vfx) by 
 
 Yanami Sub is licensed under the [GNU GPL v3 or later](LICENSE). The bundled FineSub prompt templates are licensed under [CC BY-SA 4.0](https://github.com/caca2331/finesub/blob/v0.7.0/src/finesub/llm/prompt_templates/LICENSE.md). Keep the credits, source references and applicable licenses when redistributing.
 
-## Roadmap · Not yet available
+## Preview · Video encoding and Bilibili
 
-- **Lightweight video compression:** Inspired by [CompressO](https://github.com/codeforreal1/compressO)’s presets and queue, the tool will use local FFmpeg for drag-and-drop video processing, subtitle burn-in, short test encodes and export by quality or target size.
-- **Bilibili publishing assistant:** Single and batch tasks will stop after translation by default. You decide whether to encode or upload. The plan is to reuse a local session from a separate sign-in window. With platform approval, you can opt in to automatic encoding, upload and form filling. **You confirm the final submission.** Without that permission, you’ll be able to export a local package for manual upload in Bilibili’s Creator Center.
+Use local FFmpeg for test encodes, subtitle burn-in and export. Single and batch tasks stop after translation. In Tools, scan to sign in with [biliup](https://github.com/biliup/biliup) (standalone, MIT), verify your UID, upload and confirm each submission separately. Browser sessions are not imported. Offline export remains available without signing in.
 
-[Read the proposal and join the discussion · Issue #11](https://github.com/tuzibuqiahuluobo/yanami-sub/issues/11)
+[Guide and limits (Chinese)](docs/issue-11-phase2.md) · [Read the proposal and join the discussion · Issue #11](https://github.com/tuzibuqiahuluobo/yanami-sub/issues/11)

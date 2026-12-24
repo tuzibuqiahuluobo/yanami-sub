@@ -50,6 +50,7 @@ const useCopy = () => {
     language === "ja" ? ja : language === "en" ? en : zh;
 };
 function useQueue(navigate: () => void) {
+  const [pending, send] = useState("");
   const [rows, set] = useState<Row[]>([]);
   const [selected, select] = useState("");
   const [view, show] = useState<string>("captions");
@@ -200,6 +201,8 @@ function useQueue(navigate: () => void) {
     });
   }
   return {
+    pending,
+    send,
     rows,
     row,
     select,
@@ -273,24 +276,25 @@ export function VideoStudio({ mode }: { mode: Mode }) {
   const preset = r?.preset || "default";
   const [remember, keep] = useState(() => {
     try {
-      return localStorage.getItem("creator-remember") === "yes";
+      return localStorage.getItem("biliup-remember") === "yes";
     } catch {
       return false;
     }
   });
-  const [edge, setEdge] = useState<StudioResult>();
-  const [pending, send] = useState("");
+  const [bili, setBili] = useState<StudioResult>();
+  const { pending, send } = q;
+  const [approval, approve] = useState("");
   const [checking, setChecking] = useState(false);
   const epoch = useRef(0);
   const refresh = useCallback(async () => {
     const ticket = ++epoch.current;
     setChecking(true);
     try {
-      const status = await api("edge_status");
-      if (ticket === epoch.current) setEdge(status);
+      const status = await api("bili_status");
+      if (ticket === epoch.current) setBili(status);
     } catch (e) {
       if (ticket === epoch.current && err(e) !== "busy")
-        setEdge({ login: "unknown" });
+        setBili({ login: "unknown" });
     } finally {
       if (ticket === epoch.current) setChecking(false);
     }
@@ -302,7 +306,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
       if (!document.hidden) void refresh();
     };
     window.addEventListener("focus", check);
-    const timer = window.setInterval(check, 15000);
+    const timer = window.setInterval(check, 300000);
     return () => {
       epoch.current++;
       window.clearInterval(timer);
@@ -348,34 +352,55 @@ export function VideoStudio({ mode }: { mode: Mode }) {
   }, [r?.key]);
   const errors: Record<string, string> = {
     offline: t(
-      "请在专用 Edge 窗口登录，完成后刷新登录状态。",
-      "Sign in in the dedicated Edge window, then refresh.",
-      "専用 Edge でログイン後、状態を更新してください。",
+      "请先扫码登录。",
+      "Scan to sign in first.",
+      "先にスキャンしてログインしてください。",
     ),
     unknown: t(
       "无法确认登录状态，请检查网络后刷新。",
       "Cannot verify sign-in. Check the connection and refresh.",
       "ログイン状態を確認できません。接続を確認して更新してください。",
     ),
-    picker: t(
-      "未找到唯一的视频上传框。请完成网页验证、打开空白投稿页再试，或打开结果文件夹手动上传。",
-      "Video picker unavailable. Complete verification and retry on a blank upload page, or upload the exported video manually.",
-      "動画の選択欄を特定できません。認証後に空の投稿画面で再試行するか、手動でアップロードしてください。",
-    ),
-    edge: t(
-      "无法使用 Edge，请检查是否已安装并关闭旧的专用窗口。",
-      "Check Edge is installed and close the previous dedicated window.",
-      "Edge のインストールを確認し、以前の専用画面を閉じてください。",
-    ),
-    login: t(
-      "请先打开专用 Edge 窗口，完成登录和验证，回到空白投稿页。",
-      "Open the dedicated Edge window, sign in and return to an empty upload page.",
-      "専用 Edge でログインと認証を済ませ、空の投稿画面に戻ってください。",
-    ),
     duplicate: t(
-      "请在 Edge 核对上一个视频。下一项请打开新投稿页。",
-      "Check the previous video in Edge. Open a new upload tab for the next item.",
-      "Edge で前の動画を確認し、次の動画は新しい投稿タブで開いてください。",
+      "请勿重复上传或投稿。",
+      "Already processed. Do not resend.",
+      "重複送信しないでください。",
+    ),
+    component: t(
+      "biliup 缺失或校验失败，请重装完整包。",
+      "Missing or modified biliup. Reinstall the full package.",
+      "biliup を検証できません。完全版を再インストールしてください。",
+    ),
+    vault: t(
+      "无法访问加密登录信息，请清除后重新扫码。",
+      "Cannot access saved session. Clear it and sign in again.",
+      "保存情報を削除し再ログインしてください。",
+    ),
+    account: t(
+      "请切回上传时使用的账号。",
+      "Sign in with the original upload account.",
+      "アップロード時のアカウントに戻してください。",
+    ),
+    scan: t(
+      "扫码未完成，请检查网络并重新登录。",
+      "Sign-in failed. Check your network and scan again.",
+      "接続を確認し再スキャンしてください。",
+    ),
+    transfer: t(
+      "上传未确认。请检查网络、账号和文件后重试。没有投稿。",
+      "Upload unconfirmed. Check network, account and file. Nothing submitted.",
+      "アップロード未確認。接続・アカウント・ファイルを確認してください。未投稿です。",
+    ),
+    postmeta: t(
+      "请核对数字分区 ID、标题（1–80 字）、标签（1–12 个，每个最多 20 字）和版权。",
+      "Check category ID, title (1–80), tags (1–12, max 20 chars each) and rights.",
+      "カテゴリ ID、タイトル（1–80文字）、タグ（1–12個、各20文字以内）と権利を確認してください。",
+    ),
+    cancelled: t("已取消", "Cancelled", "キャンセル済み"),
+    uncertain: t(
+      "结果未知，请先去创作中心查稿。",
+      "Check Creator Center before retrying.",
+      "再送前に投稿状況を確認してください。",
     ),
     review: t(
       "请先核对投稿包。",
@@ -506,7 +531,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
     }
   };
   const s = r?.spec;
-  const login = edge?.login;
+  const login = bili?.login;
   const loginLabel =
     login === "in"
       ? t("已登录", "Signed in", "ログイン済み")
@@ -519,6 +544,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
     <div className="creator-login">
       <strong role="status" data-state={login || "unknown"}>
         {loginLabel}
+        {bili?.uid && " · UID " + bili.uid}
       </strong>
       <SakugaButton
         compact
@@ -535,31 +561,56 @@ export function VideoStudio({ mode }: { mode: Mode }) {
       </SakugaButton>
     </div>
   );
-  const openEdge = () =>
-    void q.run(async () => {
-      setEdge(undefined);
-      setEdge(await api("edge_open", { remember }));
-    });
-  const sendVideo = () =>
+  const operate = (action: string) =>
     void q.run(() =>
       go(async () => {
-        const id = r.result.id;
-        send(id || "");
+        const id = r?.result.id;
+        if (
+          action === "bili_publish" &&
+          (!approval || approval !== r?.result.ticket)
+        )
+          return;
+        send(action);
+        approve("");
         try {
-          const status = await api("edge_send", { id, confirm: true });
-          setEdge((prev) => ({ ...prev, used: true }));
-          q.set((list) =>
-            list.map((x) =>
-              x.key === r.key && x.result.id === id
-                ? { ...x, result: { ...x.result, ...status } }
-                : x,
-            ),
-          );
+          const answer = await api(action, {
+            remember,
+            id,
+            uid: bili?.uid,
+            ticket: r?.result.ticket,
+            confirm: action === "bili_upload" || action === "bili_publish",
+          });
+          if (action === "bili_login" || action === "bili_logout")
+            setBili(answer);
+          else
+            q.set((list) =>
+              list.map((x) =>
+                x.key === r.key && x.result.id === id
+                  ? { ...x, result: { ...x.result, ...answer } }
+                  : x,
+              ),
+            );
         } finally {
           send("");
         }
       }),
     );
+  const waiting =
+    pending === "bili_upload"
+      ? t(
+          "正在上传视频，请勿退出…",
+          "Uploading video. Keep the app open…",
+          "アップロード中。終了しないでください…",
+        )
+      : pending === "bili_publish"
+        ? t("正在提交审核…", "Submitting for review…", "投稿中…")
+        : pending === "bili_login"
+          ? t(
+              "请在新窗口用哔哩哔哩客户端扫码…",
+              "Scan the new window with the Bilibili app…",
+              "新しい画面を Bilibili アプリでスキャン…",
+            )
+          : t("处理中…", "Working…", "処理中…");
   const secondary = (label: string, fn: () => void, disabled = false) => (
     <SakugaButton compact variant="secondary" disabled={disabled} onClick={fn}>
       {label}
@@ -608,14 +659,19 @@ export function VideoStudio({ mode }: { mode: Mode }) {
         "%"
       );
     if (x.status === "failed") return problem(x.error || "");
-    if (x.handoff === "sent")
-      return t("已交给 Edge，请核对", "Check upload in Edge", "Edge で要確認");
-    if (x.handoff === "uncertain")
+    if (x.posting === "uploaded")
       return t(
-        "交接结果未知，请检查 Edge",
-        "Unknown: check Edge",
-        "結果不明・Edge を確認",
+        "已上传，待本人投稿",
+        "Uploaded, awaiting your confirmation",
+        "アップロード済み・投稿待ち",
       );
+    if (x.posting === "submitted")
+      return (
+        t("已提交审核", "Submitted for review", "審査に提出済み") +
+        " " +
+        (x.bvid || "")
+      );
+    if (x.posting === "uncertain") return problem("uncertain");
     if (x.status === "cancelled")
       return t("已取消", "Cancelled", "キャンセル済み");
     if (x.status === "done")
@@ -677,11 +733,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
         <section className="studio-review creator-settings">
           <strong className="studio-line">
             <ShieldCheck size={17} />
-            {t(
-              "投稿设置 · Edge 专用窗口",
-              "Posting · Dedicated Edge window",
-              "投稿設定・専用 Edge",
-            )}
+            {t("投稿设置", "Posting", "投稿設定")} · biliup{" "}
           </strong>
           {loginRow}
           <SakugaCheck
@@ -690,7 +742,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
             onChecked={(v) => {
               keep(v);
               try {
-                localStorage.setItem("creator-remember", v ? "yes" : "no");
+                localStorage.setItem("biliup-remember", v ? "yes" : "no");
               } catch {}
             }}
           >
@@ -702,53 +754,45 @@ export function VideoStudio({ mode }: { mode: Mode }) {
           </SakugaCheck>
           <small>
             {t(
-              "设置在下次打开时生效。关闭记住登录不会删除旧会话，请在专用窗口内退出账号。",
-              "Applies to the next window. Turning this off does not erase saved sessions. Sign out in Edge.",
-              "次の起動時に適用。オフにしても保存済みの情報は消えません。専用画面でログアウトしてください。",
+              "下次扫码生效。默认仅本次有效；记住登录会用当前 Windows 账号加密保存。退出会清除本地登录。",
+              "Applies on next scan. Session only by default. Saved sessions use Windows account encryption. Sign out to clear.",
+              "次回スキャンから適用。既定は今回のみ。保存時は Windows アカウントで暗号化。ログアウトで削除。",
             )}
           </small>
-          <div className="studio-line">
+          <div className="studio-actions">
             {secondary(
-              edge?.used
-                ? t("新建投稿页", "New upload tab", "新しい投稿タブ")
-                : t(
-                    "打开 Edge 登录",
-                    "Open Edge to sign in",
-                    "Edge でログイン",
-                  ),
-              openEdge,
+              t("扫码登录", "QR sign-in", "QR ログイン"),
+              () => operate("bili_login"),
+              busy || checking,
+            )}
+            {secondary(
+              t("退出并清除登录", "Clear sign-in", "ログアウト・削除"),
+              () => operate("bili_logout"),
+              busy || checking,
+            )}
+            {secondary(
+              t("打开创作中心", "Creator Center", "投稿管理"),
+              () => void go(() => api("creator")),
               busy,
             )}
-            {secondary(
-              t(
-                "手动投稿（默认浏览器）",
-                "Manual upload (default browser)",
-                "手動投稿（既定のブラウザー）",
-              ),
-              () => void go(() => api("creator")),
-            )}
           </div>
-          <small role="status">
-            {edge?.used
-              ? errors.duplicate
-              : edge?.active
-                ? edge.remember
-                  ? t(
-                      "专用会话 · 请在 Edge 确认账号",
-                      "Saved session · Check account in Edge",
-                      "専用セッション・Edge でアカウント確認",
-                    )
-                  : t(
-                      "临时会话 · 请在 Edge 确认账号",
-                      "Temporary session · Check account in Edge",
-                      "一時セッション・Edge でアカウント確認",
-                    )
-                : t(
-                    "在 Edge 登录 → 核对投稿包 → 逐条上传。最终投稿由你在网页确认。",
-                    "Sign in with Edge → review → upload individually. Only you submit on the site.",
-                    "Edge でログイン → 内容確認 → 個別に送信。最終投稿はご自身で行います。",
-                  )}
+          <small>
+            {t(
+              "扫码登录 → 核对投稿包 → 逐条上传 → 本人确认投稿。上传记录仅本次运行有效。",
+              "Sign in → review package → upload → confirm each submission. Upload records last until exit.",
+              "ログイン → 内容確認 → アップロード → 個別に投稿。終了時にアップロード記録は消えます。",
+            )}
           </small>
+          {pending && (
+            <div role="status">
+              {waiting}{" "}
+              {["bili_upload", "bili_login"].includes(pending) &&
+                secondary(
+                  t("取消", "Cancel", "キャンセル"),
+                  () => void go(() => api("bili_cancel")),
+                )}
+            </div>
+          )}
         </section>
       )}
       {q.error && <p role="alert">{problem(q.error)}</p>}
@@ -937,7 +981,14 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                     ["title", t("标题", "Title", "タイトル")],
                     ["source", t("原视频链接", "Source URL", "元動画の URL")],
                     ["author", t("原作者", "Original creator", "原作者")],
-                    ["category", t("分区", "Category", "カテゴリ")],
+                    [
+                      "category",
+                      t(
+                        "分区 ID（数字）",
+                        "Category ID (number)",
+                        "カテゴリ ID（数字）",
+                      ),
+                    ],
                     ["tags", t("标签", "Tags", "タグ")],
                     ["description", t("简介", "Description", "説明")],
                   ] as const
@@ -1386,86 +1437,76 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                       busy || !r.result.valid,
                     )}
                 </div>
-                {r.result.reviewed && !r.result.handoff && loginRow}
-                {r.result.reviewed && !r.result.handoff && (
-                  <div className="studio-line">
-                    {secondary(
-                      edge?.used
-                        ? t("新建投稿页", "New upload tab", "新しい投稿タブ")
-                        : t(
-                            "打开专用窗口",
-                            "Open dedicated window",
-                            "専用画面を開く",
-                          ),
-                      openEdge,
-                      busy,
-                    )}
-                    <SakugaButton
-                      disabled={busy || login !== "in" || !!edge?.used}
-                      onClick={sendVideo}
-                    >
-                      {pending === r.result.id
-                        ? t("交接中…", "Sending…", "送信中…")
-                        : t(
-                            "交给 Edge 上传此视频",
-                            "Upload this video via Edge",
-                            "Edge でこの動画をアップロード",
-                          )}
-                    </SakugaButton>
-                  </div>
-                )}
                 {q.error && <small role="alert">{problem(q.error)}</small>}
-                {r.result.reviewed && !r.result.handoff && !q.error && (
-                  <small role="status">
-                    {pending === r.result.id
-                      ? t(
-                          "正在验证登录并查找视频上传框…",
-                          "Checking sign-in and finding the video picker…",
-                          "ログインと動画選択欄を確認中…",
-                        )
-                      : edge?.used
-                        ? errors.duplicate
-                        : login === "unknown"
-                          ? errors.unknown
-                          : login !== "in"
-                            ? errors.offline
-                            : ""}
-                  </small>
-                )}
-                {r.result.handoff === "uncertain" && (
-                  <small role="alert">
-                    {t(
-                      "未检测到网页上传进度。请在 Edge 检查；若未开始，请从结果文件夹手动选择视频，不要重复发送。",
-                      "No upload progress detected. Check Edge before manually selecting the exported video. Do not send twice.",
-                      "進捗を検出できません。二重送信を避け、Edge で未開始を確認してから手動で動画を選択してください。",
-                    )}
-                  </small>
-                )}
-                {r.result.filled && (
-                  <span>
-                    {t("已填入", "Filled", "入力済み")} ·{" "}
-                    {r.result.filled
-                      .map((k) =>
-                        k === "title"
-                          ? t("标题", "Title", "タイトル")
-                          : k === "source"
-                            ? t("来源", "Source", "出典")
-                            : t("简介", "Description", "説明"),
-                      )
-                      .join(" / ") || "—"}
-                  </span>
-                )}
-                <small>
-                  {t(
-                    "点击上传会发送此视频，并尝试填入标题、简介与来源。请在网页核对账号、封面、分区、标签和版权，等待上传完成后自行投稿。",
-                    "Upload sends this video and tries to fill title, description and source. Check the account, cover, category, tags and rights. Wait for upload and submit yourself.",
-                    "動画を送信し、タイトル・説明・出典の入力を試みます。アカウント、表紙、カテゴリ、タグ、権利を確認し、アップロード完了後にご自身で投稿してください。",
+                {r.result.reviewed &&
+                  !["submitted", "uncertain"].includes(
+                    r.result.posting || "",
+                  ) && (
+                    <>
+                      {loginRow}
+                      {pending && <small role="status">{waiting}</small>}
+                      {r.result.posting === "uploaded" ? (
+                        <>
+                          <strong>UID {r.result.owner}</strong>
+                          <span>{s.description}</span>
+                          {bili?.uid !== r.result.owner ? (
+                            <small>{problem("account")}</small>
+                          ) : (
+                            <>
+                              <SakugaCheck
+                                checked={
+                                  !!approval && approval === r.result.ticket
+                                }
+                                disabled={busy}
+                                onChecked={(v) =>
+                                  approve(v ? r.result.ticket || "" : "")
+                                }
+                              >
+                                {t(
+                                  "本人确认以上账号、视频、封面和投稿信息无误",
+                                  "I confirm the account, video, cover and details",
+                                  "アカウント、動画、表紙、投稿内容を確認しました",
+                                )}
+                              </SakugaCheck>
+                              <SakugaButton
+                                disabled={
+                                  busy ||
+                                  checking ||
+                                  login !== "in" ||
+                                  !approval ||
+                                  approval !== r.result.ticket
+                                }
+                                onClick={() => operate("bili_publish")}
+                              >
+                                {t(
+                                  "确认投稿至 B 站",
+                                  "Submit to Bilibili",
+                                  "Bilibili に投稿する",
+                                )}
+                              </SakugaButton>
+                            </>
+                          )}
+                        </>
+                      ) : (
+                        <SakugaButton
+                          disabled={busy || checking || login !== "in"}
+                          onClick={() => operate("bili_upload")}
+                        >
+                          {t(
+                            "仅上传此视频，不投稿",
+                            "Upload only, do not submit",
+                            "動画のみアップロード（未投稿）",
+                          )}
+                        </SakugaButton>
+                      )}
+                    </>
                   )}
-                </small>
               </section>
             )}
           <div className="studio-actions">
-            {busy ? (
+            {pending ? (
+              <span role="status">{waiting}</span>
+            ) : busy ? (
               secondary(t("停止队列", "Stop queue", "キューを停止"), q.cancel)
             ) : (
               <>
