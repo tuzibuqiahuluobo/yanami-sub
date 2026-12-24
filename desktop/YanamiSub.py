@@ -164,4 +164,7 @@ def run() -> int:
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--transfer":
+        from desktop.backend.launcher.transfer import run as transfer
+        raise SystemExit(transfer(sys.argv[2]))
     raise SystemExit(run())

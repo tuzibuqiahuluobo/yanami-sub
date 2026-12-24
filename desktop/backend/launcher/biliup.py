@@ -118,6 +118,11 @@ class Biliup:
             record = json.loads(restore(path.read_text("utf8")))
             if record["id"] != identifier:
                 raise ValueError
+            if record["posting"] == "uploading":
+                from .transfer import alive
+
+                if not alive(record):
+                    record.update(posting="ready", issue="transfer")
             return record
         except Exception:
             raise ValueError("vault") from None
@@ -146,6 +151,9 @@ class Biliup:
                                 "id",
                                 "uid",
                                 "posting",
+                                "sent",
+                                "total",
+                                "issue",
                                 "bvid",
                                 "audit",
                                 "reason",
@@ -165,6 +173,12 @@ class Biliup:
         record = self._load(identifier)
         if not record:
             raise ValueError("changed")
+        if action == "bili_pause":
+            if record["posting"] == "uploading":
+                vault().with_name(record["nonce"] + ".pause").touch()
+            return {}
+        if record["posting"] == "uploading":
+            raise ValueError("busy")
         if action == "bili_forget":
             if data.get("confirm") is not True or record["posting"] == "uncertain":
                 raise ValueError("confirm")
@@ -315,6 +329,18 @@ class Biliup:
 
     def _request(self, action, data):
         path = vault()
+        # Discard orphaned credential files, never user videos or post records.
+        for pattern in ("job-*/session.json", "*.job", "*.tmp"):
+            for stale in path.parent.glob(pattern):
+                try:
+                    if (
+                        not stale.parent.is_junction()
+                        and not stale.parent.is_symlink()
+                        and time.time() - stale.stat().st_mtime > 900
+                    ):
+                        stale.unlink(missing_ok=True)
+                except OSError:
+                    pass
         if action == "bili_stage":
             uid = data.get("uid")
             if (
@@ -325,8 +351,13 @@ class Biliup:
                 raise ValueError("confirm")
             self._stage(data.get("id"), uid)
             return {}
-        if action in ("bili_history", "bili_restore", "bili_forget"):
+        if action in ("bili_history", "bili_restore", "bili_forget", "bili_pause"):
             return self._history(action, data)
+        if action in ("bili_login", "bili_logout") and any(
+            p["posting"] == "uploading"
+            for p in self._history("bili_history", {})["posts"]
+        ):
+            raise ValueError("busy")
         if action == "bili_logout":
             path.unlink(missing_ok=True)
             self.session = None
@@ -403,7 +434,9 @@ class Biliup:
                     answer = self._cli(work, "video", "status", vid)
                     if vid not in (answer.get("bvid"), "av" + str(answer.get("aid"))):
                         raise ValueError
-                    audit = answer.get("state_desc") or str(answer["state"])
+                    audit = answer.get("state_desc") or (
+                        str(answer.get("state") or "") or "—"
+                    )
                     record.update(
                         audit=str(audit)[:120],
                         reason=str(answer.get("reject_reason") or "")[:500],
@@ -457,6 +490,13 @@ class Biliup:
             if not record:
                 self._stage(identifier, uid)
                 record = self._load(identifier)
+            if getattr(sys, "frozen", False):
+                from .transfer import start
+
+                if record.get("issue") == "expired":
+                    record.pop("checkpoint", None)
+                    record["sent"] = 0
+                return start(self, record, (work / "session.json").read_text("utf8"))
             manifest = self._cli(
                 work, "video", "upload-file", str(video), "--yes", timeout=21600
             )
@@ -475,8 +515,20 @@ class Biliup:
             return {"posting": "uploaded", "ticket": ticket, "owner": uid}
         if action != "bili_publish" or not record or record["uid"] != uid:
             raise ValueError("account")
-        if not record.get("ticket") or data.get("ticket") != record["ticket"]:
+        if (
+            record["posting"] != "uploaded"
+            or not record.get("ticket")
+            or data.get("ticket") != record["ticket"]
+        ):
             raise ValueError("duplicate")
+        if record.get("digest"):
+            for post in self._history("bili_history", {})["posts"]:
+                if post["uid"] == uid and post["posting"] in ("submitted", "uncertain"):
+                    if (self._load(post["id"]) or {}).get("digest") == record["digest"]:
+                        raise ValueError("duplicate")
+            with video.open("rb") as file:
+                if hashlib.file_digest(file, "sha256").hexdigest() != record["digest"]:
+                    raise ValueError("changed")
         (work / "videos.json").write_text(
             json.dumps(record["manifest"]), encoding="utf-8"
         )

@@ -5,12 +5,12 @@ export type StudioResult = {
   posts?: PostRecord[];
   skipped?: number;
   audit?: string;
-  suggestion?: string;
+
   login?: "in" | "out" | "unknown" | "closed";
   uid?: string;
   owner?: string;
   ticket?: string;
-  posting?: "uploaded" | "submitted" | "uncertain";
+  posting?: "uploading" | "uploaded" | "submitted" | "uncertain";
   bvid?: string;
   remember?: boolean;
   draft?: Record<
@@ -52,13 +52,17 @@ export type PostRecord = {
   uid: string;
   title: string;
   created: number;
-  posting: "ready" | "uploaded" | "submitted" | "uncertain";
+  sent?: number;
+  total?: number;
+  issue?: string;
+  posting: "uploading" | "ready" | "uploaded" | "submitted" | "uncertain";
   bvid?: string;
   audit?: string;
   checked?: number;
   reason?: string;
 };
 export type AutoPlan = {
+  eligible?: boolean[];
   stamps?: string[];
   uid: string;
   inputs: string[];

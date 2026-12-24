@@ -32,19 +32,25 @@ export function useAutoPost(
     [rights, setRights] = useState("");
   const [height, size] = useState("1080"),
     [custom, override] = useState<Record<string, string>>({});
-  const allowed =
-    items.length > 0 &&
-    items.every(
-      (x) =>
-        isVideo(x.input) &&
-        !/^https?:/i.test(x.input) &&
-        ["translated-srt", "final-srt"].includes(x.stage),
-    );
+  const eligible = items.map(
+    (x) =>
+      isVideo(x.input) &&
+      !/^https?:/i.test(x.input) &&
+      ["translated-srt", "final-srt"].includes(x.stage),
+  );
+  const [skipped, skip] = useState<number[]>([]);
+  const [overrides, change] = useState<Record<number, Record<string, string>>>(
+    {},
+  );
+  const allowed = eligible.some(Boolean);
+  const selected = eligible.map((yes, i) => yes && !skipped.includes(i));
   const enabled = allowed && armed === scope;
   function reset() {
     arm("");
     login("");
     override({});
+    skip([]);
+    change({});
   }
   useEffect(() => {
     reset();
@@ -62,7 +68,8 @@ export function useAutoPost(
   }
   const invalid =
     enabled &&
-    (!uid ||
+    (!selected.some(Boolean) ||
+      !uid ||
       checking ||
       !rights ||
       Number(category) > 65535 ||
@@ -90,14 +97,17 @@ export function useAutoPost(
   );
   const plan: AutoPlan = {
     uid,
+    eligible: selected,
     inputs: items.map((i) => i.input),
-    settings: items.map(({ input }) => ({
-      title: filename(input)
-        .replace(/\.[^.]+$/, "")
-        .slice(0, 80),
+    settings: items.map(({ input }, i) => ({
+      title:
+        overrides[i]?.title?.trim().slice(0, 80) ||
+        filename(input)
+          .replace(/\.[^.]+$/, "")
+          .slice(0, 80),
       height: Number(custom[input] || height),
-      author: rights === "repost" ? author : "",
-      source: rights === "repost" ? source : "",
+      author: rights === "repost" ? overrides[i]?.author?.trim() || author : "",
+      source: rights === "repost" ? overrides[i]?.source?.trim() || source : "",
       rights,
       tags,
       category,
@@ -115,7 +125,8 @@ export function useAutoPost(
             const result = await desktopApi.videoStudio("bili_status");
             if (
               invalid ||
-              !plan.stamps?.some(Boolean) ||
+              !plan.stamps ||
+              selected.some((yes, i) => yes && !plan.stamps?.[i]) ||
               result.uid !== uid ||
               result.login !== "in"
             )
@@ -179,7 +190,7 @@ export function useAutoPost(
                   "Sign in under Tools → Bilibili assistant",
                   "ツール → Bilibili 投稿支援でログインしてください",
                 )}{" "}
-            · {items.length} × H.264 / MP4
+            · {selected.filter(Boolean).length}/{items.length} × H.264 / MP4
           </strong>
           <small>
             {t(
@@ -249,29 +260,70 @@ export function useAutoPost(
             <details>
               <summary>
                 {t(
-                  "单项画质覆盖",
-                  "Override quality per video",
-                  "動画ごとの画質",
+                  "选择视频、标题、来源和画质",
+                  "Choose videos, titles, sources and quality",
+                  "動画・タイトル・出典・画質の選択",
                 )}
               </summary>
-              {items.map(({ input }, i) => (
-                <div className="field" key={i}>
-                  <span>{filename(input)}</span>
-                  <CustomSelect
-                    disabled={busy}
-                    ariaLabel={filename(input)}
-                    options={[
-                      {
-                        value: "",
-                        label: t("共享预设", "Shared preset", "共通設定"),
-                      },
-                      ...presets,
-                    ]}
-                    value={custom[input] || ""}
-                    onChange={(v) => override({ ...custom, [input]: v })}
-                  />
-                </div>
-              ))}
+              {items.map(
+                ({ input }, i) =>
+                  eligible[i] && (
+                    <div className="field" key={i}>
+                      <SakugaCheck
+                        checked={selected[i]}
+                        disabled={busy}
+                        onChecked={(yes) =>
+                          skip((old) =>
+                            yes ? old.filter((n) => n !== i) : [...old, i],
+                          )
+                        }
+                      >
+                        {filename(input)}
+                      </SakugaCheck>
+                      {selected[i] &&
+                        [
+                          ["title", t("标题", "Title", "タイトル")],
+                          ...(rights === "repost"
+                            ? [
+                                ["author", t("作者", "Author", "作者")],
+                                ["source", t("来源", "Source", "出典")],
+                              ]
+                            : []),
+                        ].map(([k, label]) => (
+                          <div key={k}>
+                            {field(
+                              label +
+                                " · " +
+                                t(
+                                  "留空用默认值",
+                                  "Blank uses default",
+                                  "空欄は既定値",
+                                ),
+                              overrides[i]?.[k] || "",
+                              (v) =>
+                                change((old) => ({
+                                  ...old,
+                                  [i]: { ...old[i], [k]: v },
+                                })),
+                            )}
+                          </div>
+                        ))}
+                      <CustomSelect
+                        disabled={busy}
+                        ariaLabel={filename(input)}
+                        options={[
+                          {
+                            value: "",
+                            label: t("共享预设", "Shared preset", "共通設定"),
+                          },
+                          ...presets,
+                        ]}
+                        value={custom[input] || ""}
+                        onChange={(v) => override({ ...custom, [input]: v })}
+                      />
+                    </div>
+                  ),
+              )}
             </details>
           )}
           {invalid && (

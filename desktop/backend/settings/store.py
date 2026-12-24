@@ -138,7 +138,7 @@ class SettingsStore:
                 # Retry/resume receives already-instantiated archival models.
                 # Revalidate their live routes before resources/workers start;
                 # display-only archive context must never authorize execution.
-                TaskRequest.model_validate(request.model_dump())
+                TaskRequest.model_validate(request.model_dump(exclude={"group", "priority"}))
             except ValueError as error:
                 return BridgeError(code="route_unavailable", message=str(error), action="open_agents" if request.llm_agent else "open_settings")
         if request.stage in {"translated-srt", "final-srt"} and request.llm_source != "manual":

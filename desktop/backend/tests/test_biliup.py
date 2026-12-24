@@ -93,33 +93,6 @@ def test_changed_package_cannot_resume(client, tmp_path):
         client.request("bili_restore", dict(id="one"))
 
 
-def test_copy_requires_explicit_confirmation(monkeypatch):
-    from desktop.backend.launcher import studio_copy
-
-    settings = SimpleNamespace(
-        reveal_api_keys=lambda: {"gemini_free": [dict(key="test")]}
-    )
-    data = dict(
-        model="gemini-test", title="example", subtitle="private", video="private"
-    )
-    with pytest.raises(ValueError):
-        studio_copy.generate(settings, data)
-
-    def post(url, **kwargs):
-        assert "private" not in str(kwargs["json"])
-        return SimpleNamespace(
-            raise_for_status=lambda: None,
-            json=lambda: dict(
-                candidates=[dict(content=dict(parts=[dict(text="draft")]))]
-            ),
-        )
-
-    monkeypatch.setattr(studio_copy.httpx, "post", post)
-    assert studio_copy.generate(settings, dict(data, confirm=True)) == {
-        "suggestion": "draft"
-    }
-
-
 @pytest.mark.parametrize("fail", [False, True])
 def test_confirm_each_item(client, fail):
     client.request("bili_login", {})
@@ -161,3 +134,44 @@ def test_unverified_and_private_error(client, monkeypatch):
     )
     with pytest.raises(ValueError, match="^unknown$"):
         client.request("bili_status", {})
+
+
+def test_resume_only_confirmed_parts(client, monkeypatch):
+    import httpx
+    from desktop.backend.launcher import transfer
+
+    client._stage("one", "123")
+    row = client._load("one")
+    row.update(nonce="abc")
+    login = {"token_info": {"mid": 123}, "cookie_info": {"cookies": []}}
+    parts = []
+
+    def handler(req):
+        if req.method == "GET":
+            return httpx.Response(
+                200,
+                json=dict(
+                    endpoint="//up.bilivideo.com",
+                    upos_uri="upos://video.mp4",
+                    auth="private",
+                    chunk_size=2,
+                    biz_id=1,
+                ),
+            )
+        if req.method == "PUT":
+            parts.append(req.content)
+            if len(parts) == 2:
+                return httpx.Response(403)
+            return httpx.Response(200)
+        return httpx.Response(200, json=dict(upload_id="abc", OK=1))
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as transport:
+        with pytest.raises(ValueError, match="expired"):
+            transfer.upload(client, row, login, transport)
+        saved = client._load("one")
+        assert saved["sent"] == 2
+        assert "private" not in str(client._history("bili_history", {}))
+        transfer.upload(client, saved, login, transport)
+        assert parts == [b"fa", b"ke", b"ke"]
+        assert saved["posting"] == "uploaded"
+        assert not client.calls

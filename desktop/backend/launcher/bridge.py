@@ -432,11 +432,8 @@ class DesktopBridge:
 
         def handle():
             studio = self.studio
-            if action == "studio_copy":
-                from .studio_copy import generate
-                return generate(self.settings, data)
             if action in ("bili_status", "bili_login", "bili_logout", "bili_upload", "bili_publish", "bili_cancel",
-                          "bili_stage", "bili_history", "bili_restore", "bili_audit", "bili_forget"):
+                          "bili_pause", "bili_stage", "bili_history", "bili_restore", "bili_audit", "bili_forget"):
                 return studio.creator.request(action, data)
             if action == "publishing_access":
                 return studio.publishing_access()
@@ -491,7 +488,9 @@ class DesktopBridge:
                 return studio.snapshot()
             if action in ("encode", "preview", "package", "prepare"):
                 if (getattr(self.jobs.snapshot(), "state", "") == "running"
-                        or (self.batches and self.batches.is_running())):
+                        or (self.batches and self.batches.is_running() and not (
+                            action == "prepare" and data.get("encoder") == "libx264" and data.get("burn") is True
+                        ))):
                     raise ValueError("busy")
                 return studio.start(action, data)
             raise ValueError("invalid")

@@ -17,6 +17,17 @@ from finesub.api_keys import (
 from finesub.llm.routing.model_routes import default_model_routes
 
 
+def test_batch_route_revalidation_keeps_scheduler_fields(tmp_path):
+    from desktop.backend.common.models import BatchItemRequest
+    store = SettingsStore(tmp_path)
+    for i in (1, 2):
+        item = BatchItemRequest(input=f"{i}.mp4", stage="final-srt", group="show", priority=i, llm_source="auto")
+        assert store.validate_request(item) is None
+        assert (item.group, item.priority) == ("show", i)
+        with pytest.raises(ValueError):
+            TaskRequest.model_validate(item.model_dump())
+
+
 class _FakeBackend:
     """Deterministic KEK stand-in so machine-bound behavior is testable."""
 

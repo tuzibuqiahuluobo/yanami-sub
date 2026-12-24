@@ -82,6 +82,6 @@ Yanami Sub is licensed under the [GNU GPL v3 or later](LICENSE). The bundled Fin
 
 Scan to sign in under Tools → Bilibili assistant with [biliup](https://github.com/biliup/biliup) (standalone, MIT). For local videos, opt in per single or batch run to encode and upload after translation. **You must confirm every submission individually.**
 
-Restore prepared videos, reuse completed uploads and check review status under Resume & review status. Partial files may restart. Test encodes, dual subtitle tracks, volume controls and local package export work offline.
+Restore prepared videos, reuse completed uploads and check review status under Resume & review status. RC1.5 resumes background uploads from confirmed parts. Expired sessions restart. Keep the app open for pending encodes. Test encodes, dual subtitle tracks, volume controls and local package export work offline.
 
 [Guide and limits (Chinese)](docs/issue-11-phase2.md) · [Read the proposal and join the discussion · Issue #11](https://github.com/tuzibuqiahuluobo/yanami-sub/issues/11)

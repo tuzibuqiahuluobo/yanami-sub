@@ -27,6 +27,15 @@ export function localizedNotes(version: string | undefined, language: Language) 
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.6-rc.1.post5",
+    title: {zh:"后台续传与批处理修复", en:"Background transfers and batch fixes", ja:"バックグラウンド送信と一括処理の修正"},
+    notes: {
+      zh:["修复批量任务 group 和 priority 校验失败。","已启动的上传可在后台继续，支持暂停和按已确认分片续传。会话过期需重传。每条投稿仍需本人确认。"],
+      en:["Fixed group and priority validation in batches.","Pause and resume background transfers from confirmed parts. Expired sessions restart. Confirm each submission yourself."],
+      ja:["一括処理の group と priority の検証エラーを修正。","バックグラウンド送信の一時停止と確認済み部分からの再開に対応。期限切れの場合は再送。投稿には個別の確認が必要です。"]
+    }
+  },
+  {
     version: "0.3.6-rc.1.post4",
     title: { zh: "翻译后上传与查稿", en: "Upload after translation", ja: "翻訳後のアップロード" },
     notes: {
