@@ -27,6 +27,15 @@ export function localizedNotes(version: string | undefined, language: Language) 
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.6-rc.1.post4",
+    title: { zh: "翻译后上传与查稿", en: "Upload after translation", ja: "翻訳後のアップロード" },
+    notes: {
+      zh: ["本地视频可逐次选择翻译后压制并上传，最终投稿仍需逐条确认。", "恢复成片和已上传记录，查询审核结果。单个未传完文件可能重新上传。新增双轨字幕、音量及可选 Gemini 简介草稿。"],
+      en: ["Opt in per run to encode and upload local videos. Confirm each submission separately.", "Restore packages, reuse completed uploads and check review status. Partial files may restart. Dual subtitles, volume and optional Gemini descriptions."],
+      ja: ["ローカル動画を翻訳後に圧縮・アップロードできます。投稿は1件ずつ確認します。", "履歴の復元・審査状況の確認に対応。中断ファイルは再送する場合があります。二言語字幕、音量、Gemini 説明文を追加。"],
+    },
+  },
+  {
     version: "0.3.6-rc.1.post3",
     title: { zh: "biliup 投稿助手", en: "biliup assistant", ja: "biliup 投稿支援" },
     notes: {

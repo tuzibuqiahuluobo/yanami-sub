@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
+import time
 from pathlib import Path
 import subprocess
 import sys
@@ -100,7 +102,105 @@ class Biliup:
         self.process = None
         self.cancelled = threading.Event()
         self.action = None
-        self.uploads = {}
+
+    def _path(self, identifier):
+        if not isinstance(identifier, str) or not re.fullmatch(
+            r"[a-zA-Z0-9_-]{1,80}", identifier
+        ):
+            raise ValueError("invalid")
+        return vault().with_name("post-" + identifier + ".dat")
+
+    def _load(self, identifier):
+        path = self._path(identifier)
+        if not path.exists():
+            return None
+        try:
+            record = json.loads(restore(path.read_text("utf8")))
+            if record["id"] != identifier:
+                raise ValueError
+            return record
+        except Exception:
+            raise ValueError("vault") from None
+
+    def _save(self, record):
+        path = self._path(record["id"])
+        try:
+            with tempfile.TemporaryDirectory(dir=path.parent) as directory:
+                tmp = Path(directory) / "record"
+                tmp.write_text(protect(json.dumps(record)), encoding="utf8")
+                tmp.replace(path)
+        except Exception:
+            raise ValueError("vault") from None
+
+    def _history(self, action, data):
+        if action == "bili_history":
+            rows = []
+            skipped = 0
+            for path in vault().parent.glob("post-*.dat"):
+                try:
+                    item = self._load(path.stem[5:])
+                    rows.append(
+                        {
+                            k: item.get(k)
+                            for k in (
+                                "id",
+                                "uid",
+                                "posting",
+                                "bvid",
+                                "audit",
+                                "reason",
+                                "checked",
+                                "created",
+                                "title",
+                            )
+                        }
+                    )
+                except (ValueError, AttributeError):
+                    skipped += 1
+            return {
+                "posts": sorted(rows, key=lambda r: r["created"], reverse=True),
+                "skipped": skipped,
+            }
+        identifier = data.get("id")
+        record = self._load(identifier)
+        if not record:
+            raise ValueError("changed")
+        if action == "bili_forget":
+            if data.get("confirm") is not True or record["posting"] == "uncertain":
+                raise ValueError("confirm")
+            self._path(identifier).unlink()
+            with self.studio.lock:
+                self.studio.reviews.pop(identifier, None)
+            return {}
+        if record["posting"] not in ("ready", "uploaded"):
+            raise ValueError("duplicate")
+        from .video_studio import package_snapshot
+
+        video = Path(record["video"])
+        files = {k: tuple(v) for k, v in record["files"].items()}
+        if files != package_snapshot(video.parent):
+            raise ValueError("changed")
+        with self.studio.lock:
+            self.studio.outputs[identifier] = video.parent
+            self.studio.reviews[identifier] = dict(
+                files=files,
+                video=video.name,
+                fields=record["fields"],
+                valid=True,
+                reviewed=True,
+            )
+        return dict(
+            id=identifier,
+            path=str(video.parent),
+            video=video.name,
+            draft=record["fields"],
+            owner=record["uid"],
+            ticket=record.get("ticket"),
+            reviewed=True,
+            valid=True,
+            status="done",
+            posting="uploaded" if record["posting"] == "uploaded" else None,
+        )
 
     def shutdown(self):
         self.cancelled.set()
@@ -170,6 +270,11 @@ class Biliup:
         return payload["data"]
 
     def request(self, action, data):
+        if action == "bili_history":
+            try:
+                return self._history(action, data)
+            except Exception:
+                raise ValueError("vault") from None
         if action == "bili_cancel":
             if self.action in ("bili_login", "bili_upload"):
                 self.shutdown()
@@ -210,11 +315,29 @@ class Biliup:
 
     def _request(self, action, data):
         path = vault()
+        if action == "bili_stage":
+            uid = data.get("uid")
+            if (
+                not isinstance(uid, str)
+                or not uid.isdecimal()
+                or data.get("confirm") is not True
+            ):
+                raise ValueError("confirm")
+            self._stage(data.get("id"), uid)
+            return {}
+        if action in ("bili_history", "bili_restore", "bili_forget"):
+            return self._history(action, data)
         if action == "bili_logout":
             path.unlink(missing_ok=True)
             self.session = None
             return {"login": "out"}
-        if action not in ("bili_login", "bili_status", "bili_upload", "bili_publish"):
+        if action not in (
+            "bili_login",
+            "bili_status",
+            "bili_upload",
+            "bili_publish",
+            "bili_audit",
+        ):
             raise ValueError("invalid")
         if action != "bili_login" and not self.session and not path.exists():
             if action == "bili_status":
@@ -269,7 +392,53 @@ class Biliup:
                 return {"login": "in", "uid": uid, "remember": path.exists()}
             if data.get("uid") != uid:
                 raise ValueError("account")
+            if action == "bili_audit":
+                record = self._load(data.get("id"))
+                if not record or record["uid"] != uid:
+                    raise ValueError("account")
+                vid = record.get("bvid", "")
+                if not re.fullmatch(r"BV[a-zA-Z0-9]{10}|av[0-9]+", vid):
+                    raise ValueError("invalid")
+                try:
+                    answer = self._cli(work, "video", "status", vid)
+                    if vid not in (answer.get("bvid"), "av" + str(answer.get("aid"))):
+                        raise ValueError
+                    audit = answer.get("state_desc") or str(answer["state"])
+                    record.update(
+                        audit=str(audit)[:120],
+                        reason=str(answer.get("reject_reason") or "")[:500],
+                        checked=int(time.time()),
+                    )
+                except Exception:
+                    raise ValueError("unknown") from None
+                self._save(record)
+                return {"audit": record["audit"]}
             return self._post(work, action, data, uid)
+
+    def _stage(self, identifier, uid):
+        from .video_studio import package_snapshot
+
+        record = self._load(identifier)
+        if record:
+            if record["uid"] != uid:
+                raise ValueError("account")
+            return
+        video, fields = self.studio.reviewed_package(identifier)
+        config = metadata(fields, video.parent)
+        files = package_snapshot(video.parent)
+        self.studio.reviewed_package(identifier)
+        self._save(
+            dict(
+                id=identifier,
+                uid=uid,
+                title=config["title"],
+                fields=fields,
+                video=str(video),
+                files=files,
+                posting="ready",
+                created=int(time.time()),
+            )
+        )
 
     def _post(self, work, action, data, uid):
         identifier = data.get("id")
@@ -277,10 +446,17 @@ class Biliup:
             raise ValueError("confirm")
         video, fields = self.studio.reviewed_package(identifier)
         config = metadata(fields, video.parent)
-        record = self.uploads.get(identifier)
+        record = self._load(identifier)
+        if record and record["uid"] != uid:
+            raise ValueError("account")
         if action == "bili_upload":
-            if record:
+            if record and record["posting"] == "uploaded":
+                return {"posting": "uploaded", "ticket": record["ticket"], "owner": uid}
+            if record and record["posting"] != "ready":
                 raise ValueError("duplicate")
+            if not record:
+                self._stage(identifier, uid)
+                record = self._load(identifier)
             manifest = self._cli(
                 work, "video", "upload-file", str(video), "--yes", timeout=21600
             )
@@ -294,15 +470,12 @@ class Biliup:
                 raise ValueError("transfer")
             self.studio.reviewed_package(identifier)
             ticket = uuid.uuid4().hex
-            self.uploads[identifier] = {
-                "manifest": manifest,
-                "uid": uid,
-                "ticket": ticket,
-            }
+            record.update(manifest=manifest, ticket=ticket, posting="uploaded")
+            self._save(record)
             return {"posting": "uploaded", "ticket": ticket, "owner": uid}
         if action != "bili_publish" or not record or record["uid"] != uid:
             raise ValueError("account")
-        if not record["ticket"] or data.get("ticket") != record["ticket"]:
+        if not record.get("ticket") or data.get("ticket") != record["ticket"]:
             raise ValueError("duplicate")
         (work / "videos.json").write_text(
             json.dumps(record["manifest"]), encoding="utf-8"
@@ -327,17 +500,21 @@ class Biliup:
             raise ValueError("postmeta") from None
         self.studio.reviewed_package(identifier)
         record["ticket"] = None
+        record["posting"] = "uncertain"
+        self._save(record)
         try:
             result = self._cli(work, *args, "--yes", timeout=180)
             if (
                 result.get("submitted") is True
                 and result.get("response", {}).get("code") == 0
             ):
-                return {
-                    "posting": "submitted",
-                    "ticket": "",
-                    "bvid": str(result.get("bvid") or "")[:32],
-                }
+                vid = result.get("bvid")
+                if not vid or vid == "-":
+                    vid = "av" + str(result["aid"]) if result.get("aid") else ""
+                record.update(posting="submitted", bvid=str(vid)[:32])
+                record.pop("manifest", None)
+                self._save(record)
+                return {"posting": "submitted", "ticket": "", "bvid": record["bvid"]}
         except Exception:
             pass
         return {"posting": "uncertain", "ticket": ""}

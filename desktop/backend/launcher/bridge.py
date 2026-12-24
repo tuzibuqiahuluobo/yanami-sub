@@ -432,7 +432,11 @@ class DesktopBridge:
 
         def handle():
             studio = self.studio
-            if action in ("bili_status", "bili_login", "bili_logout", "bili_upload", "bili_publish", "bili_cancel"):
+            if action == "studio_copy":
+                from .studio_copy import generate
+                return generate(self.settings, data)
+            if action in ("bili_status", "bili_login", "bili_logout", "bili_upload", "bili_publish", "bili_cancel",
+                          "bili_stage", "bili_history", "bili_restore", "bili_audit", "bili_forget"):
                 return studio.creator.request(action, data)
             if action == "publishing_access":
                 return studio.publishing_access()
@@ -451,6 +455,14 @@ class DesktopBridge:
                 return review
             if action == "inspect":
                 return studio.inspect(local(data["video"], VIDEO))
+            if action == "source_stamps":
+                def stamp(raw):
+                    try:
+                        info = local(raw, VIDEO).stat()
+                        return f"{info.st_dev}:{info.st_ino}:{info.st_size}:{info.st_mtime_ns}"
+                    except (OSError, ValueError):
+                        return ""
+                return {"stamps": [stamp(raw) for raw in data["inputs"]]}
             if action == "match":
                 return find_sources(data.get("video"), data.get("subtitle"))
             if action == "capabilities":

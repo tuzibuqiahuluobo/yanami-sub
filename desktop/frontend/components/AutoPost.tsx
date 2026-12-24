@@ -1,0 +1,291 @@
+"use client";
+import { useEffect, useState } from "react";
+import { desktopApi } from "@/lib/bridge";
+import type { AutoPlan } from "@/lib/studio";
+import { filename, isVideo } from "@/lib/studio";
+import type { BatchSnapshot, JobSnapshot } from "@/lib/types";
+import { SakugaButton, SakugaCheck, SakugaText } from "./SakugaControls";
+import { CustomSelect } from "./CustomSelect";
+import { useStudio } from "./VideoStudio";
+import { useLanguage } from "./LanguageProvider";
+
+export type AfterTranslation = {
+  verify: () => Promise<void>;
+  follow: (snapshot: JobSnapshot | BatchSnapshot) => void;
+};
+export function useAutoPost(
+  items: { input: string; stage: string }[],
+  busy: boolean,
+) {
+  const q = useStudio(),
+    { language } = useLanguage();
+  const t = (zh: string, en: string, ja: string) =>
+    language === "zh" ? zh : language === "ja" ? ja : en;
+  const scope = JSON.stringify(items.map((x) => [x.input, x.stage]));
+  const [armed, arm] = useState(""),
+    [uid, login] = useState(""),
+    [checking, check] = useState(false);
+  const [category, tid] = useState(""),
+    [tags, tag] = useState(""),
+    [author, by] = useState(""),
+    [source, url] = useState(""),
+    [rights, setRights] = useState("");
+  const [height, size] = useState("1080"),
+    [custom, override] = useState<Record<string, string>>({});
+  const allowed =
+    items.length > 0 &&
+    items.every(
+      (x) =>
+        isVideo(x.input) &&
+        !/^https?:/i.test(x.input) &&
+        ["translated-srt", "final-srt"].includes(x.stage),
+    );
+  const enabled = allowed && armed === scope;
+  function reset() {
+    arm("");
+    login("");
+    override({});
+  }
+  useEffect(() => {
+    reset();
+  }, [scope]);
+  async function refresh() {
+    check(true);
+    try {
+      const result = await desktopApi.videoStudio("bili_status");
+      login(result.login === "in" ? result.uid || "" : "");
+    } catch {
+      login("");
+    } finally {
+      check(false);
+    }
+  }
+  const invalid =
+    enabled &&
+    (!uid ||
+      checking ||
+      !rights ||
+      Number(category) > 65535 ||
+      !/^[1-9]\d{0,4}$/.test(category) ||
+      !tags.trim() ||
+      tags.split(/[,，]/).length > 12 ||
+      tags.split(/[,，]/).some((s) => !s.trim() || s.trim().length > 20) ||
+      (rights === "repost" && (!author.trim() || !source.trim())) ||
+      q?.busy);
+  const presets = [
+    { label: t("保持原画幅", "Original size", "元サイズ"), value: "0" },
+    { label: "1080p", value: "1080" },
+    { label: "720p", value: "720" },
+  ];
+  const field = (label: string, value: string, change: (v: string) => void) => (
+    <div className="field">
+      <span>{label}</span>
+      <SakugaText
+        disabled={busy}
+        label={label}
+        value={value}
+        onChange={(e) => change(e.target.value)}
+      />
+    </div>
+  );
+  const plan: AutoPlan = {
+    uid,
+    inputs: items.map((i) => i.input),
+    settings: items.map(({ input }) => ({
+      title: filename(input)
+        .replace(/\.[^.]+$/, "")
+        .slice(0, 80),
+      height: Number(custom[input] || height),
+      author: rights === "repost" ? author : "",
+      source: rights === "repost" ? source : "",
+      rights,
+      tags,
+      category,
+    })),
+  };
+  const after: AfterTranslation | undefined =
+    enabled && q
+      ? {
+          async verify() {
+            plan.stamps = (
+              await desktopApi.videoStudio("source_stamps", {
+                inputs: plan.inputs,
+              })
+            ).stamps;
+            const result = await desktopApi.videoStudio("bili_status");
+            if (
+              invalid ||
+              !plan.stamps?.some(Boolean) ||
+              result.uid !== uid ||
+              result.login !== "in"
+            )
+              throw new Error(
+                t(
+                  "请重新确认投稿账号和设置",
+                  "Check posting account and settings",
+                  "アカウントと投稿設定を再確認してください",
+                ),
+              );
+          },
+          follow(snapshot) {
+            reset();
+            void q.follow(plan, snapshot);
+          },
+        }
+      : undefined;
+  const panel = q?.autoActive ? (
+    <div className="studio-review">
+      <span>
+        {t(
+          "自动处理已开启，上传后仍需本人确认。",
+          "Auto processing active. Submission needs your approval.",
+          "自動処理中。投稿には確認が必要です。",
+        )}
+      </span>
+      <SakugaButton variant="secondary" onClick={q.cancel}>
+        {t(
+          "停止后续压制和上传",
+          "Stop encoding and uploads",
+          "圧縮・アップロードを停止",
+        )}
+      </SakugaButton>
+    </div>
+  ) : q && allowed ? (
+    <section className="studio-review">
+      <SakugaCheck
+        disabled={busy || q.busy}
+        checked={enabled}
+        onChecked={(v) => {
+          reset();
+          if (v) {
+            arm(scope);
+            void refresh();
+          }
+        }}
+      >
+        {t(
+          "翻译后自动压制并上传至 B 站",
+          "Encode and upload to Bilibili after translation",
+          "翻訳後に圧縮し Bilibili にアップロード",
+        )}
+      </SakugaCheck>
+      {enabled && (
+        <>
+          <strong>
+            {uid
+              ? "UID " + uid
+              : t(
+                  "请在工具 → B 站投稿助手扫码登录",
+                  "Sign in under Tools → Bilibili assistant",
+                  "ツール → Bilibili 投稿支援でログインしてください",
+                )}{" "}
+            · {items.length} × H.264 / MP4
+          </strong>
+          <small>
+            {t(
+              "仅本次：烧录字幕并上传成片，使用文件名作标题。最后仍需逐条确认投稿。",
+              "This run only: burn subtitles and upload using filenames as titles. Confirm each submission yourself.",
+              "今回のみ字幕を焼き込みファイル名をタイトルにアップロード。投稿は個別に確認します。",
+            )}
+          </small>
+          <SakugaButton
+            compact
+            variant="secondary"
+            disabled={checking || busy}
+            onClick={() => void refresh()}
+          >
+            {t("刷新登录状态", "Refresh sign-in", "ログイン状態を更新")}
+          </SakugaButton>
+          <div className="studio-grid">
+            <CustomSelect
+              ariaLabel={t("压制预设", "Preset", "プリセット")}
+              disabled={busy}
+              value={height}
+              options={presets}
+              onChange={size}
+            />
+            <CustomSelect
+              ariaLabel={t("版权", "Rights", "権利")}
+              disabled={busy}
+              value={rights}
+              options={[
+                {
+                  value: "",
+                  label: t("确认版权", "Select rights", "権利を選択"),
+                },
+                {
+                  value: "original",
+                  label: t("自制", "Original", "オリジナル"),
+                },
+                {
+                  value: "repost",
+                  label: t("授权转载", "Authorized repost", "許諾済み転載"),
+                },
+              ]}
+              onChange={setRights}
+            />
+            {field(
+              t("分区 ID（数字）", "Category ID", "カテゴリ ID"),
+              category,
+              tid,
+            )}
+            {field(
+              t(
+                "标签（逗号分隔）",
+                "Tags (comma-separated)",
+                "タグ（カンマ区切り）",
+              ),
+              tags,
+              tag,
+            )}
+            {rights === "repost" && (
+              <>
+                {field(t("原作者", "Author", "原作者"), author, by)}
+                {field(t("来源", "Source", "出典"), source, url)}
+              </>
+            )}
+          </div>
+          {items.length > 1 && (
+            <details>
+              <summary>
+                {t(
+                  "单项画质覆盖",
+                  "Override quality per video",
+                  "動画ごとの画質",
+                )}
+              </summary>
+              {items.map(({ input }, i) => (
+                <div className="field" key={i}>
+                  <span>{filename(input)}</span>
+                  <CustomSelect
+                    disabled={busy}
+                    ariaLabel={filename(input)}
+                    options={[
+                      {
+                        value: "",
+                        label: t("共享预设", "Shared preset", "共通設定"),
+                      },
+                      ...presets,
+                    ]}
+                    value={custom[input] || ""}
+                    onChange={(v) => override({ ...custom, [input]: v })}
+                  />
+                </div>
+              ))}
+            </details>
+          )}
+          {invalid && (
+            <small role="status">
+              {t(
+                "请核实账号、版权、数字分区和标签后开始。",
+                "Verify sign-in, rights, numeric category and tags.",
+                "ログイン、権利、カテゴリ番号、タグをご確認ください。",
+              )}
+            </small>
+          )}
+        </>
+      )}
+    </section>
+  ) : null;
+  return { panel, after, invalid, reset };
+}

@@ -41,6 +41,7 @@ import type {
 
 import { useLanguage } from "./LanguageProvider";
 import { StudioLinks } from "./VideoStudio";
+import {useAutoPost} from "./AutoPost";
 import { SakugaText } from "./SakugaControls";
 import { Hint } from "./FieldHelp";
 import { TaskSettings } from "./TaskSettings";
@@ -101,6 +102,7 @@ export function BatchQueue({
   const [snapshot, setSnapshot] = useState<BatchSnapshot | null>(null);
   const [history, setHistory] = useState<BatchSnapshot[]>([]);
   const [busy, setBusy] = useState(false);
+  const auto=useAutoPost(items,busy);
   const [error, setError] = useState<{ message: string; code?: string; action?: string | null; resourceIds?: string[] | null } | null>(null);
   const [workers, setWorkers] = useState(() => {
     const defaults = { download: 2, asr: 1, llm: 2 };
@@ -308,6 +310,7 @@ export function BatchQueue({
   };
 
   const importManifest = async () => {
+    auto.reset();
     setManifestBusy(true);
     setError(null);
     setManifestNotice("");
@@ -363,7 +366,10 @@ export function BatchQueue({
     setError(null);
     try {
       const payload = batchRequest(items);
-      setSnapshot(await desktopApi.startBatch(payload));
+      await auto.after?.verify();
+      const started=await desktopApi.startBatch(payload);
+      setSnapshot(started);
+      auto.after?.follow(started);
       onStarted();
       void refreshHistory();
     } catch (caught) {
@@ -589,10 +595,11 @@ export function BatchQueue({
               </label>
             </div>
 
+            {auto.panel}
             <div className="task-actions">
               <div><strong>{lowSpace ? (language === "ja" ? "スペース不足が予想されます。" : language === "zh" ? "预计空间不足" : "Low disk space") : t.batch.ready.replace("{count}", String(items.length))}</strong><span>{t.batch.priorityHint}</span></div>
               <button type="button" className="button button-primary task-generate" aria-busy={busy}
-                disabled={!items.length || busy || invalidNames || lowSpace} onClick={() => void start()}>
+                disabled={!items.length || busy || invalidNames || lowSpace || auto.invalid} onClick={() => void start()}>
                 <Play size={15} />
                 {busy ? t.batch.starting : t.batch.start}
               </button>

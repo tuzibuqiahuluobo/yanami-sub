@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { TaskPreflight } from "./TaskPreflight";
+import {useAutoPost,type AfterTranslation} from "./AutoPost";
 
 import { ArrowRight, FileScan, ShieldCheck } from "lucide-react";
 
@@ -34,7 +35,7 @@ interface NewTaskProps {
   onInstallResource: (resourceId: string) => void;
   onOpenResources: () => void;
   onOpenSettings: (target: ApiProvider | "agents" | "routing") => void;
-  onStart: () => void;
+  onStart: (auto?:AfterTranslation) => void;
   onOpenFlowOcr: (path: string) => void;
 }
 
@@ -57,6 +58,7 @@ export function NewTask({
   const { t, language } = useLanguage();
   const [lowSpace, setLowSpace] = useState(false);
   const hasFile = Boolean(state.task.selectedFile);
+  const auto=useAutoPost([{input:state.task.selectedFile||"",stage:state.task.request.stage}],busy);
   // Offering "start" when the run would be refused for a missing component
   // wastes a click and answers with an error banner. The model weights are not
   // in here on purpose: `blockingResources` skips optional rows, and a task
@@ -205,6 +207,7 @@ export function NewTask({
             </div>
           ) : null}
 
+          {auto.panel}
           <div className="task-actions">
             <div>
               <strong>
@@ -246,9 +249,9 @@ export function NewTask({
             ) : (
               <SakugaButton
                 className="task-generate"
-                disabled={!hasFile || busy || nameRejected || lowSpace}
+                disabled={!hasFile || busy || nameRejected || lowSpace || auto.invalid}
                 busy={busy}
-                onClick={onStart}
+                onClick={()=>onStart(auto.after)}
               >
                 {busy ? t.newTask.preparing : t.newTask.startGenerate}
                 <ArrowRight size={15} />

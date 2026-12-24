@@ -66,7 +66,11 @@ def test_export_real_video_and_package(tmp_path):
     )
     sub = video.with_suffix(".srt")
     sub.write_text("1\n00:00:03,000 --> 00:00:06,000\nHello 字幕\n", encoding="utf-8")
+    second = tmp_path / "other.srt"
+    second.write_text("1\n00:00:03,000 --> 00:00:06,000\nTest\n", encoding="utf-8")
     spec = Export(
+        second=str(second),
+        volume=80,
         video=str(video),
         subtitle=str(sub),
         burn=True,
@@ -83,6 +87,7 @@ def test_export_real_video_and_package(tmp_path):
     assert (package / "cover.jpg").stat().st_size > 0
     assert (package / "video.mp4").read_bytes() == video.read_bytes()
     assert (package / "captions.srt").read_bytes() == sub.read_bytes()
+    assert (package / "second.srt").read_bytes() == second.read_bytes()
     assert (
         json.loads((package / "submission.json").read_text(encoding="utf-8"))["title"]
         == "テスト"

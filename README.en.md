@@ -80,6 +80,8 @@ Yanami Sub is licensed under the [GNU GPL v3 or later](LICENSE). The bundled Fin
 
 ## Preview · Video encoding and Bilibili
 
-Use local FFmpeg for test encodes, subtitle burn-in and export. Single and batch tasks stop after translation. In Tools, scan to sign in with [biliup](https://github.com/biliup/biliup) (standalone, MIT), verify your UID, upload and confirm each submission separately. Browser sessions are not imported. Offline export remains available without signing in.
+Scan to sign in under Tools → Bilibili assistant with [biliup](https://github.com/biliup/biliup) (standalone, MIT). For local videos, opt in per single or batch run to encode and upload after translation. **You must confirm every submission individually.**
+
+Restore prepared videos, reuse completed uploads and check review status under Resume & review status. Partial files may restart. Test encodes, dual subtitle tracks, volume controls and local package export work offline.
 
 [Guide and limits (Chinese)](docs/issue-11-phase2.md) · [Read the proposal and join the discussion · Issue #11](https://github.com/tuzibuqiahuluobo/yanami-sub/issues/11)

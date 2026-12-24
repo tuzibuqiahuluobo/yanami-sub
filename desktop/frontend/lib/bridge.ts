@@ -900,8 +900,10 @@ function previewApi(): DesktopApi {
     async inspectLinkMedia() { return { title: "", formats: [], tracks: [] }; },
     async saveLinkSubtitle() { return { path: null }; },
     async coreTool() { return {}; },
-    async videoStudio(action) {
+    async videoStudio(action,data) {
+      if(action==="source_stamps")return {stamps:(data as {inputs:string[]}).inputs};
       if(action==="bili_status")return {login:"out"};
+      if(action==="bili_history")return {posts:[]};
       if (action === "publishing_access") return {scope:"ARC_BASE",application:"unconfigured",account:"not_checked",canUpload:false,canSubmit:false};
       if (action === "capabilities") return { encoders: ["libx264"] };
       if (action === "inspect") return { duration:125, width:1920, height:1080, audio:1, bytes:84000000 };

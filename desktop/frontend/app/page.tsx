@@ -9,6 +9,7 @@ import { BatchCompletionObserver } from "@/components/BatchCompletionObserver";
 import { Feedback } from "@/components/Feedback";
 import { SubtitleTools } from "@/components/SubtitleTools";
 import { StudioProvider } from "@/components/VideoStudio";
+import type {AfterTranslation} from "@/components/AutoPost";
 import { CaptionProvider } from "@/components/CaptionSubscriptions";
 import { VideoCaptions } from "@/components/VideoCaptions";
 import type { ChannelVideo } from "@/lib/types";
@@ -550,18 +551,20 @@ function HomeContent() {
     }
   };
 
-  const startTask = async () => {
+  const pendingPost=useRef<AfterTranslation|undefined>(undefined);
+  const startTask = async (auto?:AfterTranslation) => {
     if (!state.task.selectedFile) {
       return;
     }
     if (!isConfirmRemembered("start-task")) {
+      pendingPost.current=auto;
       setConfirmOpen(true);
       return;
     }
-    await executeStartTask();
+    await executeStartTask(auto);
   };
 
-  const executeStartTask = async () => {
+  const executeStartTask = async (auto?:AfterTranslation) => {
     if (!state.task.selectedFile) {
       return;
     }
@@ -586,12 +589,14 @@ function HomeContent() {
       // but it has to ride along with the request: that is the only thing the
       // backend receives, and it is what retry and resume replay later.
       const processing = readProcessingDevice();
+      await auto?.verify();
       const snapshot = await desktopApi.startTask({
         input: state.task.selectedFile,
         ...state.task.request,
         ...requestDeviceFields(processing),
       });
       dispatch({ type: "taskStarted", snapshot });
+      auto?.follow(snapshot);
       setGuide(null);
     } catch (error) {
       const bridgeError = toBridgeError(error);
@@ -897,7 +902,7 @@ function HomeContent() {
             resource_ids: missing.map((resource) => resource.id) }, "new-task");
         }}
         onOpenSettings={focusSettings}
-        onStart={() => void startTask()}
+        onStart={(auto) => void startTask(auto)}
         onOpenFlowOcr={(path) => { setOcrVideo(path); dispatch({ type: "navigate", route: "tools" }); }}
       />
     );
@@ -959,7 +964,8 @@ function HomeContent() {
             open={confirmOpen}
             onConfirm={() => {
               setConfirmOpen(false);
-              void executeStartTask();
+              void executeStartTask(pendingPost.current);
+              pendingPost.current=undefined;
             }}
             onCancel={() => setConfirmOpen(false)}
           />

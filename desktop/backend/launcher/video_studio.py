@@ -40,6 +40,9 @@ class Export(BaseModel):
     model_config = ConfigDict(extra="forbid", str_max_length=4096, allow_inf_nan=False)
     video: str
     subtitle: str = ""
+    second: str = ""
+    secondSize: int = Field(default=18, ge=8, le=72)
+    secondPosition: Literal[2, 5, 8] = 8
     directory: str = ""
     encoder: Literal["libx264", "libx265", "h264_nvenc", "h264_qsv", "h264_amf"] = (
         "libx264"
@@ -51,6 +54,7 @@ class Export(BaseModel):
     height: Literal[0, 720, 1080, 1440, 2160] = 0
     fps: Literal[0, 24, 25, 30, 50, 60] = 0
     audio: int = Field(default=0, ge=0, le=99)
+    volume: int = Field(default=100, ge=0, le=300)
     kbps: Literal[96, 128, 192, 256, 320] = 192
     burn: bool = False
     font: Literal["Microsoft YaHei", "Arial", "Yu Gothic", "SimHei"] = "Microsoft YaHei"
@@ -179,7 +183,18 @@ def filters(spec, work, offset):
         render = "subtitles=" + name
         if name.endswith(".srt"):
             render += ":force_style='" + style + "'"
-        chain.extend([f"setpts=PTS+{offset}/TB", render, f"setpts=PTS-{offset}/TB"])
+        chain.extend([f"setpts=PTS+{offset}/TB", render])
+        if spec.second:
+            other = local(spec.second, {".srt", ".ass"})
+            if other == sub or not 0 < other.stat().st_size <= 32 * 1024**2:
+                raise ValueError("subtitle")
+            name = "second" + other.suffix.lower()
+            shutil.copyfile(other, work / name)
+            extra = "subtitles=" + name
+            if name.endswith(".srt"):
+                extra += f":force_style='FontName={spec.font},FontSize={spec.secondSize},Outline={spec.outline},Alignment={spec.secondPosition},MarginV={spec.margin}'"
+            chain.append(extra)
+        chain.append(f"setpts=PTS-{offset}/TB")
     return ",".join(chain)
 
 
@@ -351,6 +366,14 @@ class VideoStudio:
             raise ValueError("invalid")
         try:
             spec = Export.model_validate(payload)
+            if action == "prepare" and spec.burn:
+                sub = local(spec.subtitle, {".srt", ".ass"})
+                if (
+                    not sub.stat().st_size
+                    or sub.stat().st_size > 32 * 1024**2
+                    or not sub.read_bytes().strip()
+                ):
+                    raise ValueError("subtitle")
         except ValueError as exc:
             raise ValueError("settings") from exc
         with self.lock:
@@ -513,6 +536,11 @@ class VideoStudio:
                     if sub.stat().st_size > 32 * 1024**2:
                         raise ValueError("subtitle")
                     shutil.copyfile(sub, bundle / ("captions" + sub.suffix))
+                    if spec.second:
+                        other = local(spec.second, {".srt", ".ass"})
+                        if not 0 < other.stat().st_size <= 32 * 1024**2:
+                            raise ValueError("subtitle")
+                        shutil.copyfile(other, bundle / ("second" + other.suffix))
                 if spec.capture:
                     self.run(
                         base
@@ -570,6 +598,11 @@ class VideoStudio:
                 "-1",
                 "-vf",
                 filters(spec, work, offset),
+                *(
+                    ["-af", f"volume={spec.volume / 100}"]
+                    if info["audio"] and spec.volume != 100
+                    else []
+                ),
                 *encoding(spec, duration, info["audio"]),
             ]
             if preview:

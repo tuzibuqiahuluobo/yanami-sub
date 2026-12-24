@@ -89,6 +89,8 @@ Yanami Sub is a Windows desktop app built on [FineSub](https://github.com/caca23
 
 ## 预览版 · 视频压制与 B 站投稿助手
 
-工具页可用本地 FFmpeg 试压、烧录字幕和导出投稿包。单次和批量翻译后默认停止。进入投稿助手，用 [biliup](https://github.com/biliup/biliup)（独立程序，MIT）扫码登录，核对 UID，逐条上传并由本人确认投稿。旧浏览器登录不迁移。也可不登录，导出后手动投稿。
+在「工具 → B 站投稿助手」用 [biliup](https://github.com/biliup/biliup)（独立程序，MIT）扫码登录。新建任务或批处理选择本地视频和翻译成品后，可勾选「翻译后自动压制并上传至 B 站」。默认关闭，**每条视频必须本人最终确认投稿**。
+
+「续传与审核记录」可恢复成片、复用已上传结果、查询审核状态与退回原因。传到一半的单个文件可能从头上传。无需登录也能试压、调整双轨字幕及音量、导出本地投稿包。
 
 [操作指南与已知限制](docs/issue-11-phase2.md) · [查看方案与讨论 · Issue #11](https://github.com/tuzibuqiahuluobo/yanami-sub/issues/11)

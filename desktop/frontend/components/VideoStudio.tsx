@@ -17,6 +17,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { desktopApi } from "@/lib/bridge";
+import type { BatchSnapshot, JobSnapshot } from "@/lib/types";
+import type { AutoPlan, PostRecord } from "@/lib/studio";
 import { nativeDropPaths } from "@/lib/fileDrop";
 import {
   defaults,
@@ -58,6 +60,7 @@ function useQueue(navigate: () => void) {
   const [busy, lock] = useState(false);
   const active = useRef(false);
   const stop = useRef(false);
+  const [autoActive, markAuto] = useState(false);
   const current = useRef("");
   const replacements = useRef(0);
   const row = rows.find((r) => r.key === selected) || rows[0];
@@ -67,7 +70,8 @@ function useQueue(navigate: () => void) {
     if (!row || active.current) return;
     const changed = Object.keys(changes).some(
       (k) =>
-        Object.hasOwn(defaults, k) || ["subtitle", "burn", "video"].includes(k),
+        Object.hasOwn(defaults, k) ||
+        ["subtitle", "second", "burn", "video"].includes(k),
     );
     patch(row.key, {
       ...(preset ? { preset } : {}),
@@ -162,45 +166,160 @@ function useQueue(navigate: () => void) {
       select(next.key);
     });
   }
-  function submit(action: Operation, all: boolean, done: () => void) {
-    return run(async () => {
-      let ok = true;
-      for (const r of all ? rows : [row]) {
-        if (stop.current) break;
-        if (!r.spec.video || !r.info.duration) {
-          patch(
-            r.key,
-            attemptUpdate(action, { status: "failed", error: "file" }),
-          );
-          ok = false;
-          continue;
-        }
-        try {
-          let res = await api(action, exportSpec(r, action));
-          current.current = res.id || "";
-          if (stop.current) await api("cancel", { id: current.current });
-          while (res.status === "running") {
-            patch(r.key, { result: res, action });
-            await new Promise((resolve) => setTimeout(resolve, 450));
-            res = await api("status");
-            if (res.id !== current.current) throw new Error("busy");
-          }
-          current.current = "";
-          patch(r.key, attemptUpdate(action, res));
-          if (res.status !== "done") ok = false;
-        } catch (e) {
-          ok = false;
-          patch(
-            r.key,
-            attemptUpdate(action, { status: "failed", error: err(e) }),
-          );
-          if (current.current || err(e) === "busy") break;
-        }
+  async function processRows(
+    action: Operation,
+    targets: Row[],
+    done: () => void,
+    uid?: string,
+  ) {
+    let ok = true;
+    for (const r of targets) {
+      if (stop.current) break;
+      if (uid && (r.raw || !r.spec.subtitle || !r.spec.burn)) {
+        patch(r.key, { result: { status: "failed", error: "fallback" } });
+        ok = false;
+        continue;
       }
-      if (ok && !stop.current) done();
+      if (!r.spec.video || !r.info.duration) {
+        patch(
+          r.key,
+          attemptUpdate(action, { status: "failed", error: "file" }),
+        );
+        ok = false;
+        continue;
+      }
+      try {
+        async function verifySource() {
+          const stamps = (
+            await api("source_stamps", { inputs: [r.spec.video] })
+          ).stamps;
+          if (!r.stamp || stamps?.[0] !== r.stamp) throw new Error("changed");
+        }
+        if (uid) await verifySource();
+        if (stop.current) break;
+        let res = await api(action, exportSpec(r, action));
+        current.current = res.id || "";
+        if (stop.current) await api("cancel", { id: current.current });
+        while (res.status === "running") {
+          patch(r.key, { result: res, action });
+          await new Promise((resolve) => setTimeout(resolve, 450));
+          res = await api("status");
+          if (res.id !== current.current) throw new Error("busy");
+        }
+        current.current = "";
+        patch(r.key, attemptUpdate(action, res));
+        if (res.status !== "done") ok = false;
+        else if (uid && !stop.current && res.id) {
+          const id = res.id;
+          await verifySource();
+          if (stop.current) break;
+          try {
+            await api("review", { id, confirm: true });
+            await api("bili_stage", { id, confirm: true, uid });
+            if (stop.current) break;
+            send("bili_upload");
+            patch(r.key, { result: { ...res, reviewed: true, owner: uid } });
+            const uploaded = await api("bili_upload", {
+              id,
+              confirm: true,
+              uid,
+            });
+            patch(r.key, { result: { ...res, reviewed: true, ...uploaded } });
+          } catch (e) {
+            ok = false;
+            warn(err(e));
+            patch(r.key, {
+              result: {
+                ...res,
+                owner: uid,
+                error: err(e),
+                reviewed: !!res.valid,
+              },
+            });
+          } finally {
+            send("");
+          }
+        }
+      } catch (e) {
+        ok = false;
+        patch(
+          r.key,
+          attemptUpdate(action, { status: "failed", error: err(e) }),
+        );
+        if (current.current || err(e) === "busy") break;
+      }
+    }
+    if (ok && !stop.current) done();
+  }
+  function submit(action: Operation, all: boolean, done: () => void) {
+    return run(() => processRows(action, all ? rows : [row], done));
+  }
+  function follow(plan: AutoPlan, start: JobSnapshot | BatchSnapshot) {
+    return run(async () => {
+      markAuto(true);
+      try {
+        const batch = "batch_id" in start;
+        const id = batch ? start.batch_id : start.task_id || start.taskId;
+        if (!id) throw new Error("changed");
+        let state: JobSnapshot | BatchSnapshot = start;
+        while (state.state === "running" && !stop.current) {
+          await new Promise((resolve) => setTimeout(resolve, 1200));
+          const next = batch
+            ? await desktopApi.getBatchSnapshot()
+            : await desktopApi.getTaskSnapshot();
+          if (
+            !next ||
+            ("batch_id" in next
+              ? next.batch_id
+              : next.task_id || next.taskId) !== id
+          )
+            throw new Error("changed");
+          state = next;
+        }
+        if (stop.current || ["interrupted", "cancelled"].includes(state.state))
+          return;
+        const targets: Row[] = [];
+        const list =
+          "batch_id" in state
+            ? state.items
+            : [
+                {
+                  index: 0,
+                  input: state.request?.input || plan.inputs[0],
+                  outputs: state.outputs,
+                  state: state.state === "completed" ? "done" : "failed",
+                  correction_skipped: false,
+                },
+              ];
+        for (const item of list) {
+          if (stop.current) return;
+          const i = item.index;
+          if (item.input !== plan.inputs[i] || item.state !== "done") continue;
+          const r = newRow({
+            input: item.input,
+            outputs: item.outputs,
+            origin: "auto:" + id + ":" + i,
+            raw: item.correction_skipped,
+          });
+          Object.assign(r.spec, plan.settings[i]);
+          r.stamp = plan.stamps?.[i] || "";
+          if (!r.raw && r.spec.subtitle) await probe(r);
+          targets.push(r);
+        }
+        if (!targets.length || stop.current) return;
+        set((old) => [...targets, ...old]);
+        select(targets[0].key);
+        show("package");
+        navigate();
+        await processRows("prepare", targets, () => {}, plan.uid);
+      } finally {
+        markAuto(false);
+      }
     });
   }
   return {
+    follow,
+    autoActive,
     pending,
     send,
     rows,
@@ -220,6 +339,8 @@ function useQueue(navigate: () => void) {
     warn,
     cancel: () => {
       stop.current = true;
+      if (pending === "bili_upload")
+        void api("bili_cancel").catch((e) => warn(err(e)));
       if (current.current)
         void api("cancel", { id: current.current }).catch((e) => warn(err(e)));
     },
@@ -282,8 +403,66 @@ export function VideoStudio({ mode }: { mode: Mode }) {
     }
   });
   const [bili, setBili] = useState<StudioResult>();
+  const [history, historySet] = useState<PostRecord[]>([]);
+  const [stale, staleSet] = useState(false);
+  const [limit, more] = useState(10);
+  const [forget, ask] = useState("");
+  const lastAudit = useRef(new Map<string, number>());
+  useEffect(() => {
+    if (!pack || busy) return;
+    let alive = true;
+    void api("bili_history")
+      .then((answer) => {
+        if (alive) {
+          historySet(answer.posts || []);
+          staleSet(!!answer.skipped);
+        }
+      })
+      .catch(() => {
+        if (alive) staleSet(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [pack, busy]);
+  useEffect(() => {
+    if (!pack || busy || !bili?.uid) return;
+    let alive = true;
+    const timer = window.setInterval(async () => {
+      if (document.hidden) return;
+      const target = history
+        .filter(
+          (p) =>
+            p.uid === bili.uid &&
+            p.posting === "submitted" &&
+            p.bvid &&
+            Date.now() / 1000 - (p.checked || 0) > 270,
+        )
+        .sort(
+          (a, b) =>
+            Math.max(a.checked || 0, lastAudit.current.get(a.id) || 0) -
+            Math.max(b.checked || 0, lastAudit.current.get(b.id) || 0),
+        )[0];
+      if (!target) return;
+      lastAudit.current.set(target.id, Date.now() / 1000);
+      try {
+        await api("bili_audit", { id: target.id, uid: bili.uid });
+        const next = await api("bili_history");
+        if (alive) historySet(next.posts || []);
+      } catch {
+        /* Retain the previous result and its timestamp while offline. */
+      }
+    }, 90000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [pack, busy, bili?.uid, history]);
   const { pending, send } = q;
   const [approval, approve] = useState("");
+  useEffect(() => {
+    approve("");
+  }, [r?.key, bili?.uid, pack]);
   const [checking, setChecking] = useState(false);
   const epoch = useRef(0);
   const refresh = useCallback(async () => {
@@ -315,6 +494,8 @@ export function VideoStudio({ mode }: { mode: Mode }) {
   }, [pack, busy, refresh]);
   const [custom, save] = useState<typeof defaults>();
   const [copied, copy] = useState("");
+  const [model, modelSet] = useState("gemini-3.5-flash-lite");
+  const [suggest, suggestSet] = useState<{ key: string; text: string }>();
   useEffect(() => {
     let alive = true;
     void api("capabilities")
@@ -432,6 +613,11 @@ export function VideoStudio({ mode }: { mode: Mode }) {
       "Wait for other jobs to finish.",
       "他の処理が終了してから再試行してください。",
     ),
+    copyError: t(
+      "无法生成简介，请检查 Gemini 免费池密钥、模型名和网络。",
+      "Check Gemini free-pool key, model and network.",
+      "Gemini 無料枠のキー、モデル、接続を確認してください。",
+    ),
     template: t(
       "请先保存模板。",
       "Save a template first.",
@@ -532,6 +718,31 @@ export function VideoStudio({ mode }: { mode: Mode }) {
   };
   const s = r?.spec;
   const login = bili?.login;
+  function historyAction(post: PostRecord, action: string) {
+    void q.run(async () => {
+      const res = await api(action, {
+        id: post.id,
+        uid: bili?.uid,
+        confirm: action === "bili_forget",
+      });
+      approve("");
+      ask("");
+      if (action === "bili_forget") {
+        q.set((list) => list.filter((x) => x.result.id !== post.id));
+      } else if (action === "bili_restore" && res.video && res.path) {
+        const input = res.path + "/" + res.video;
+        const restored = newRow({ input, origin: post.id });
+        Object.assign(restored.spec, res.draft);
+        restored.action = "package";
+        restored.result = res;
+        q.set((list) => [
+          restored,
+          ...list.filter((x) => x.result.id !== post.id),
+        ]);
+        q.select(restored.key);
+      }
+    });
+  }
   const loginLabel =
     login === "in"
       ? t("已登录", "Signed in", "ログイン済み")
@@ -586,7 +797,10 @@ export function VideoStudio({ mode }: { mode: Mode }) {
             q.set((list) =>
               list.map((x) =>
                 x.key === r.key && x.result.id === id
-                  ? { ...x, result: { ...x.result, ...answer } }
+                  ? {
+                      ...x,
+                      result: { ...x.result, error: undefined, ...answer },
+                    }
                   : x,
               ),
             );
@@ -778,22 +992,99 @@ export function VideoStudio({ mode }: { mode: Mode }) {
           </div>
           <small>
             {t(
-              "扫码登录 → 核对投稿包 → 逐条上传 → 本人确认投稿。上传记录仅本次运行有效。",
-              "Sign in → review package → upload → confirm each submission. Upload records last until exit.",
-              "ログイン → 内容確認 → アップロード → 個別に投稿。終了時にアップロード記録は消えます。",
+              "上传不会公开发布。请逐条检查成片和资料，再本人确认投稿。记录在此电脑加密保存。",
+              "Uploading does not publish. Review each video and confirm separately. Records are encrypted locally.",
+              "アップロードだけでは公開されません。動画ごとに確認・投稿してください。履歴は暗号化して保存します。",
             )}
           </small>
           {pending && (
             <div role="status">
               {waiting}{" "}
               {["bili_upload", "bili_login"].includes(pending) &&
-                secondary(
-                  t("取消", "Cancel", "キャンセル"),
-                  () => void go(() => api("bili_cancel")),
+                secondary(t("取消", "Cancel", "キャンセル"), () =>
+                  q.autoActive ? q.cancel() : void go(() => api("bili_cancel")),
                 )}
             </div>
           )}
         </section>
+      )}
+      {pack && stale && <small role="alert">{problem("vault")}</small>}
+      {pack && history.length > 0 && (
+        <details
+          className="studio-review creator-settings"
+          open={!rows.length || undefined}
+        >
+          <summary>
+            {t("续传与审核记录", "Resume & review status", "再開・審査履歴")} ·{" "}
+            {history.length}
+          </summary>
+          <small>
+            {t(
+              "恢复成片后在下方继续。未传完的单个文件可能重新上传；已上传的无需重传。停留此页时定期查稿。",
+              "Restore to continue below. Partial files may restart. Completed uploads are reused. Status updates while this page is open.",
+              "復元後は下で続行。中断ファイルは再送される場合があります。送信済みは再利用し、表示中に審査状況を更新します。",
+            )}
+          </small>
+          {history.slice(0, limit).map((p) => (
+            <div key={p.id} className="studio-review">
+              <strong>{p.title}</strong>
+              <span>
+                UID {p.uid} · {new Date(p.created * 1000).toLocaleString()} ·{" "}
+                {p.bvid}
+              </span>
+              <span>
+                {p.posting === "ready"
+                  ? t("待上传", "Ready to resume", "送信待ち")
+                  : p.posting === "uploaded"
+                    ? t("已上传，待确认", "Uploaded · confirm", "投稿確認待ち")
+                    : p.posting === "uncertain"
+                      ? problem("uncertain")
+                      : p.audit ||
+                        t(
+                          "已提交，待查询",
+                          "Submitted · check status",
+                          "投稿済み・状況未取得",
+                        )}
+              </span>
+              {p.checked && (
+                <small>
+                  {new Date(p.checked * 1000).toLocaleString()} {p.reason}
+                </small>
+              )}
+              <div className="studio-actions">
+                {["ready", "uploaded"].includes(p.posting) &&
+                  secondary(
+                    t("恢复到队列", "Restore to queue", "キューに復元"),
+                    () => historyAction(p, "bili_restore"),
+                    busy || checking,
+                  )}
+                {p.bvid &&
+                  secondary(
+                    t("查询审核", "Check status", "審査状況を確認"),
+                    () => historyAction(p, "bili_audit"),
+                    busy || checking || bili?.uid !== p.uid,
+                  )}
+                {p.posting !== "uncertain" &&
+                  secondary(
+                    forget === p.id
+                      ? t(
+                          "确认删除本地记录",
+                          "Confirm removal",
+                          "履歴削除を確定",
+                        )
+                      : t("移除记录", "Forget", "履歴削除"),
+                    () =>
+                      forget === p.id
+                        ? historyAction(p, "bili_forget")
+                        : ask(p.id),
+                    busy || checking,
+                  )}
+              </div>
+            </div>
+          ))}
+          {history.length > limit &&
+            secondary(t("更多", "More", "もっと見る"), () => more(limit + 10))}
+        </details>
       )}
       {q.error && <p role="alert">{problem(q.error)}</p>}
       {running && (
@@ -1069,6 +1360,63 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                   </>
                 )}
               </div>
+              <details className="studio-review">
+                <summary>
+                  {t(
+                    "AI 简介草稿（可选）",
+                    "AI description (optional)",
+                    "AI 説明文（任意）",
+                  )}
+                </summary>
+                <small>
+                  {t(
+                    "仅发送当前标题与简介至 Google Gemini，使用免费池首个密钥，可能消耗额度。请先移除隐私信息。",
+                    "Sends only this title and description to Google Gemini using your first free-pool key. May use quota. Remove private details first.",
+                    "タイトルと説明だけを Google Gemini に送信。無料枠の先頭キーを使用し、枠を消費します。個人情報を除いてください。",
+                  )}
+                </small>
+                <SakugaText
+                  label="Gemini model ID"
+                  value={model}
+                  disabled={busy}
+                  onChange={(e) => modelSet(e.target.value)}
+                />
+                {secondary(
+                  t("发送并生成草稿", "Send and draft", "送信して下書きを生成"),
+                  () =>
+                    void q.run(async () => {
+                      suggestSet(undefined);
+                      const answer = await api("studio_copy", {
+                        confirm: true,
+                        title: s.title,
+                        description: s.description,
+                        model,
+                        language: t("zh", "en", "ja"),
+                      });
+                      if (answer.suggestion)
+                        suggestSet({
+                          key: JSON.stringify([r.key, s.title, s.description]),
+                          text: answer.suggestion,
+                        });
+                    }),
+                  busy || !s.title.trim() || !!r.result.posting,
+                )}
+                {suggest &&
+                  suggest.key ===
+                    JSON.stringify([r.key, s.title, s.description]) && (
+                    <>
+                      <p>{suggest.text}</p>
+                      {secondary(
+                        t("采用简介", "Apply description", "説明を適用"),
+                        () => {
+                          edit({ description: suggest.text });
+                          suggestSet(undefined);
+                        },
+                        busy || !!r.result.posting,
+                      )}
+                    </>
+                  )}
+              </details>
               <div className="studio-actions">
                 {secondary(
                   t(
@@ -1247,6 +1595,65 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                       [96, 128, 192, 256, 320],
                       (v) => edit({ kbps: +v }),
                     )}
+                  {!!r.info.audio &&
+                    number(
+                      "volume",
+                      t("音量（%）", "Volume (%)", "音量（%）"),
+                      0,
+                      300,
+                    )}
+                  {s.burn && (
+                    <div className="field">
+                      <span>
+                        {t("第二字幕轨", "Second subtitle track", "第2字幕")} ·{" "}
+                        {filename(s.second) || "—"}
+                      </span>
+                      {secondary(
+                        s.second
+                          ? t(
+                              "移除第二轨",
+                              "Remove second track",
+                              "第2字幕を削除",
+                            )
+                          : t(
+                              "添加双语字幕",
+                              "Add bilingual track",
+                              "二言語字幕を追加",
+                            ),
+                        () =>
+                          void go(async () => {
+                            if (s.second) {
+                              edit({ second: "" });
+                              return;
+                            }
+                            const { path } =
+                              await desktopApi.selectSubtitleFile();
+                            if (path) edit({ second: path });
+                          }),
+                        busy,
+                      )}
+                    </div>
+                  )}
+                  {s.burn && /\.srt$/i.test(s.second) && (
+                    <>
+                      {number(
+                        "secondSize",
+                        t("第二轨字号", "Second font size", "第2字幕サイズ"),
+                        8,
+                        72,
+                      )}
+                      {select(
+                        t("第二轨位置", "Second position", "第2字幕位置"),
+                        s.secondPosition,
+                        [
+                          ["8", t("顶部", "Top", "上")],
+                          ["5", t("居中", "Middle", "中央")],
+                          ["2", t("底部", "Bottom", "下")],
+                        ],
+                        (v) => edit({ secondPosition: +v }),
+                      )}
+                    </>
+                  )}
                   {s.burn &&
                     (/\.ass$/i.test(s.subtitle) ? (
                       <small>
@@ -1388,6 +1795,9 @@ export function VideoStudio({ mode }: { mode: Mode }) {
             r.result.status === "done" && (
               <section className="studio-review" key={r.result.id}>
                 <strong>{result(r)}</strong>
+                {r.result.error && (
+                  <small role="alert">{problem(r.result.error)}</small>
+                )}
                 <span>
                   {r.action === "prepare"
                     ? t("本次新压制", "New encode", "今回の圧縮結果")
@@ -1489,7 +1899,12 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                         </>
                       ) : (
                         <SakugaButton
-                          disabled={busy || checking || login !== "in"}
+                          disabled={
+                            busy ||
+                            checking ||
+                            login !== "in" ||
+                            (!!r.result.owner && bili?.uid !== r.result.owner)
+                          }
                           onClick={() => operate("bili_upload")}
                         >
                           {t(

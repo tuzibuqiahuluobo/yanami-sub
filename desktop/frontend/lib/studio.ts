@@ -1,6 +1,11 @@
 import { preferredSubtitleOutput } from "./subtitleOutputs";
 
 export type StudioResult = {
+  stamps?: string[];
+  posts?: PostRecord[];
+  skipped?: number;
+  audit?: string;
+  suggestion?: string;
   login?: "in" | "out" | "unknown" | "closed";
   uid?: string;
   owner?: string;
@@ -42,6 +47,23 @@ export type Source = {
   label?: string;
   raw?: boolean;
 };
+export type PostRecord = {
+  id: string;
+  uid: string;
+  title: string;
+  created: number;
+  posting: "ready" | "uploaded" | "submitted" | "uncertain";
+  bvid?: string;
+  audit?: string;
+  checked?: number;
+  reason?: string;
+};
+export type AutoPlan = {
+  stamps?: string[];
+  uid: string;
+  inputs: string[];
+  settings: Partial<Spec>[];
+};
 export type Mode = "encode" | "package";
 export type Operation = Mode | "preview" | "prepare";
 export const defaults = {
@@ -53,11 +75,14 @@ export const defaults = {
   height: 0,
   fps: 0,
   audio: 0,
+  volume: 100,
   kbps: 192,
   font: "Microsoft YaHei",
   size: 20,
   outline: 2,
   margin: 16,
+  secondSize: 18,
+  secondPosition: 8,
   position: 2,
 };
 export type Options = typeof defaults;
@@ -76,11 +101,13 @@ export function newRow(source: Source) {
   return {
     key: JSON.stringify([source.origin || "", source.input, subtitle]),
     preset: "default",
+    stamp: "",
     blockedOriginal: false,
     spec: {
       ...defaults,
       video,
       subtitle,
+      second: "",
       burn: !!subtitle && !raw,
       start: 0,
       directory: "",

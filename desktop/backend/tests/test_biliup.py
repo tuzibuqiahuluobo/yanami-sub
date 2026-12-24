@@ -12,9 +12,11 @@ def client(tmp_path, monkeypatch):
         rights="original",
         description="",
     )
-    client = biliup.Biliup(
-        SimpleNamespace(reviewed_package=lambda _: (tmp_path / "demo.mp4", fields))
-    )
+    folder = tmp_path / "bundle"
+    folder.mkdir()
+    video = folder / "demo.mp4"
+    video.write_bytes(b"fake")
+    client = biliup.Biliup(SimpleNamespace(reviewed_package=lambda _: (video, fields)))
     monkeypatch.setattr(biliup, "vault", lambda: tmp_path / "session.dat")
     monkeypatch.setattr(biliup, "protect", lambda text: "sealed:" + text)
     monkeypatch.setattr(biliup, "restore", lambda text: text.removeprefix("sealed:"))
@@ -25,6 +27,8 @@ def client(tmp_path, monkeypatch):
         if args[1] == "login":
             (work / "session.json").write_text("dummy")
             return {}
+        if args[:2] == ("video", "status"):
+            return dict(bvid="BV1234567890", state_desc="退回", reject_reason="test")
         if args[1] == "status":
             return dict(uid=123, logged_in=True, online_verified=True)
         if args[1] == "upload-file":
@@ -33,7 +37,7 @@ def client(tmp_path, monkeypatch):
             return dict(dry_run=True, preview=dict(precheck=dict(valid=True)))
         if getattr(client, "fail", False):
             raise RuntimeError("private error")
-        return dict(submitted=True, response=dict(code=0), bvid="BV123")
+        return dict(submitted=True, response=dict(code=0), bvid="BV1234567890")
 
     monkeypatch.setattr(client, "_cli", cli)
     return client
@@ -45,7 +49,75 @@ def test_sign_in(client, tmp_path):
     client.session = None
     assert client.request("bili_status", {})["uid"] == "123"
     client.request("bili_logout", {})
-    assert not list(tmp_path.iterdir())
+    assert list(tmp_path.iterdir()) == [tmp_path / "bundle"]
+
+
+def test_restart_and_audit(client, tmp_path):
+    from desktop.backend.launcher.video_studio import VideoStudio
+
+    client.request("bili_login", dict(remember=True))
+    data = dict(uid="123", id="one", confirm=True)
+    client.request("bili_stage", data)
+    assert client.request("bili_history", {})["posts"][0]["posting"] == "ready"
+
+    def restart():
+        new = VideoStudio(None).creator
+        new._cli = client._cli
+        return new
+
+    second = restart()
+    assert second.request("bili_restore", data)["posting"] is None
+    uploaded = second.request("bili_upload", data)
+    third = restart()
+    assert third.request("bili_restore", data)["ticket"] == uploaded["ticket"]
+    assert third.request("bili_upload", data) == uploaded
+    assert sum("upload-file" in c for c in client.calls) == 1
+    assert (
+        third.request("bili_publish", dict(data, ticket=uploaded["ticket"]))["posting"]
+        == "submitted"
+    )
+    fourth = restart()
+    assert fourth.request("bili_audit", data)["audit"] == "退回"
+    assert fourth.request("bili_history", {})["posts"][0]["reason"] == "test"
+    with pytest.raises(ValueError, match="duplicate"):
+        fourth.request("bili_restore", data)
+    fourth.request("bili_forget", data)
+    assert not fourth.request("bili_history", {})["posts"]
+    assert (tmp_path / "bundle/demo.mp4").exists()
+
+
+def test_changed_package_cannot_resume(client, tmp_path):
+    client.request("bili_stage", dict(uid="123", id="one", confirm=True))
+    (tmp_path / "bundle/demo.mp4").write_bytes(b"modified")
+    with pytest.raises(ValueError, match="changed"):
+        client.request("bili_restore", dict(id="one"))
+
+
+def test_copy_requires_explicit_confirmation(monkeypatch):
+    from desktop.backend.launcher import studio_copy
+
+    settings = SimpleNamespace(
+        reveal_api_keys=lambda: {"gemini_free": [dict(key="test")]}
+    )
+    data = dict(
+        model="gemini-test", title="example", subtitle="private", video="private"
+    )
+    with pytest.raises(ValueError):
+        studio_copy.generate(settings, data)
+
+    def post(url, **kwargs):
+        assert "private" not in str(kwargs["json"])
+        return SimpleNamespace(
+            raise_for_status=lambda: None,
+            json=lambda: dict(
+                candidates=[dict(content=dict(parts=[dict(text="draft")]))]
+            ),
+        )
+
+    monkeypatch.setattr(studio_copy.httpx, "post", post)
+    assert studio_copy.generate(settings, dict(data, confirm=True)) == {
+        "suggestion": "draft"
+    }
 
 
 @pytest.mark.parametrize("fail", [False, True])
