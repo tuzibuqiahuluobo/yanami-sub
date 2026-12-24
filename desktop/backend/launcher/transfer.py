@@ -43,7 +43,14 @@ def start(store, row, login):
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
-    row.update(posting="uploading", pid=child.pid, nonce=nonce, issue="")
+    row.update(
+        posting="uploading",
+        pid=child.pid,
+        nonce=nonce,
+        issue="",
+        phase="queued",
+        speed=0,
+    )
     try:
         store._save(row)
         tmp = path.with_suffix(".tmp")
@@ -88,6 +95,8 @@ def run(nonce):
                     except OSError as exc:
                         if exc.errno not in (11, 13):
                             raise
+                        if path.with_suffix(".cancel").exists():
+                            raise ValueError("cancelled")
                         if path.with_suffix(".pause").exists():
                             path.with_suffix(".pause").unlink(missing_ok=True)
                             raise ValueError("paused")
@@ -95,13 +104,23 @@ def run(nonce):
                 with httpx.Client(timeout=90) as client:
                     upload(store, row, json.loads(login), client)
         except Exception as exc:
+            if row.get("phase") == "merging" and str(exc) != "expired":
+                exc = ValueError("merge")
+            if str(exc) == "cancelled":
+                row.pop("checkpoint", None)
+                row["sent"] = 0
             row.update(
                 posting="ready",
+                phase="",
+                speed=0,
                 issue=str(exc)
-                if str(exc) in ("paused", "expired", "changed", "duplicate")
+                if str(exc)
+                in ("paused", "cancelled", "merge", "expired", "changed", "duplicate")
                 else "transfer",
             )
         store._save(row)
+        for suffix in (".cancel", ".pause"):
+            path.with_suffix(suffix).unlink(missing_ok=True)
         return 0
     except Exception:
         return 1
@@ -114,6 +133,8 @@ def upload(store, row, login, client):
     stop = biliup.vault().with_name(row["nonce"] + ".pause")
 
     def check():
+        if stop.with_suffix(".cancel").exists():
+            raise ValueError("cancelled")
         if stop.exists():
             stop.unlink(missing_ok=True)
             raise ValueError("paused")
@@ -125,8 +146,14 @@ def upload(store, row, login, client):
     check()
     if str(login["token_info"]["mid"]) != row["uid"]:
         raise ValueError("account")
+    row.update(phase="checking", speed=0)
+    store._save(row)
     with video.open("rb") as file:
-        digest = hashlib.file_digest(file, "sha256").hexdigest()
+        sha = hashlib.sha256()
+        while data := file.read(4 * 1024 * 1024):
+            check()
+            sha.update(data)
+        digest = sha.hexdigest()
         if row.get("digest", digest) != digest:
             raise ValueError("changed")
         total = video.stat().st_size
@@ -143,6 +170,7 @@ def upload(store, row, login, client):
                     manifest=old["manifest"],
                     ticket=uuid.uuid4().hex,
                     posting="uploaded",
+                    phase="",
                     sent=total,
                 )
                 return
@@ -202,7 +230,11 @@ def upload(store, row, login, client):
         if not 0 < size <= 128 * 1024 * 1024 or not total:
             raise ValueError("chunk")
         count = (total + size - 1) // size
+        row.update(phase="sending", speed=0)
+        store._save(row)
         file.seek(row["sent"])
+        started = time.monotonic()
+        initial = row["sent"]
         while row["sent"] < total:
             start = row["sent"]
             chunk = start // size
@@ -234,7 +266,11 @@ def upload(store, row, login, client):
                     if attempt == 3:
                         raise
                     time.sleep(2**attempt)
-            row["sent"] = end
+            row.update(
+                sent=end,
+                speed=int((end - initial) / max(0.01, time.monotonic() - started)),
+                updated=time.time(),
+            )
             store._save(row)
         check()
         params = dict(
@@ -244,6 +280,8 @@ def upload(store, row, login, client):
             output="json",
             profile="ugcupos/bup",
         )
+        row.update(phase="merging", speed=0)
+        store._save(row)
         result = client.post(
             cp["url"],
             headers=headers,
@@ -254,9 +292,12 @@ def upload(store, row, login, client):
         )
         if result.status_code in (401, 403, 404, 410):
             raise ValueError("expired")
-        if result.raise_for_status().json()["OK"] != 1:
-            raise ValueError("transfer")
-        check()
+        try:
+            if result.raise_for_status().json().get("OK") != 1:
+                raise ValueError
+        except (ValueError, AttributeError, httpx.HTTPError):
+            raise ValueError("merge") from None
+        # Once the server has committed, preserve the receipt even if pause raced the response.
         manifest = dict(
             account_mid=int(row["uid"]),
             videos=[
@@ -269,4 +310,6 @@ def upload(store, row, login, client):
             ],
         )
         row.pop("checkpoint")
-        row.update(manifest=manifest, ticket=uuid.uuid4().hex, posting="uploaded")
+        row.update(
+            manifest=manifest, ticket=uuid.uuid4().hex, posting="uploaded", phase=""
+        )

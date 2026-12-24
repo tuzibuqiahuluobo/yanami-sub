@@ -1074,14 +1074,11 @@ def main() -> int:
             initialize_native_paths()
             configure_compiler_output()
             configure_qwen_attention()
-            from finesub.stages import run_pipeline
+            from finesub import stages
+            from desktop.backend.worker.url_input import observe_download
 
-            run_request(
-                request,
-                task_id=args.task_id,
-                pipeline=run_pipeline,
-                emit=emit,
-            )
+            with observe_download(stages, request, emit) as forward:
+                run_request(request, task_id=args.task_id, pipeline=stages.run_pipeline, emit=forward)
             record_runtime_success()
         return 0
     except Exception as error:

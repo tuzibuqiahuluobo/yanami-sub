@@ -14,14 +14,21 @@ export type AfterTranslation = {
   follow: (snapshot: JobSnapshot | BatchSnapshot) => void;
 };
 export function useAutoPost(
-  items: { input: string; stage: string }[],
+  items: {
+    input: string;
+    stage: string;
+    download_video_source?: boolean;
+    llm_video?: string | null;
+  }[],
   busy: boolean,
 ) {
   const q = useStudio(),
     { language } = useLanguage();
   const t = (zh: string, en: string, ja: string) =>
     language === "zh" ? zh : language === "ja" ? ja : en;
-  const scope = JSON.stringify(items.map((x) => [x.input, x.stage]));
+  const scope = JSON.stringify(
+    items.map((x) => [x.input, x.stage, x.download_video_source, x.llm_video]),
+  );
   const [armed, arm] = useState(""),
     [uid, login] = useState(""),
     [checking, check] = useState(false);
@@ -34,8 +41,9 @@ export function useAutoPost(
     [custom, override] = useState<Record<string, string>>({});
   const eligible = items.map(
     (x) =>
-      isVideo(x.input) &&
-      !/^https?:/i.test(x.input) &&
+      (/^https?:/i.test(x.input)
+        ? !!x.download_video_source && !x.llm_video
+        : isVideo(x.input)) &&
       ["translated-srt", "final-srt"].includes(x.stage),
   );
   const [skipped, skip] = useState<number[]>([]);
@@ -66,19 +74,6 @@ export function useAutoPost(
       check(false);
     }
   }
-  const invalid =
-    enabled &&
-    (!selected.some(Boolean) ||
-      !uid ||
-      checking ||
-      !rights ||
-      Number(category) > 65535 ||
-      !/^[1-9]\d{0,4}$/.test(category) ||
-      !tags.trim() ||
-      tags.split(/[,，]/).length > 12 ||
-      tags.split(/[,，]/).some((s) => !s.trim() || s.trim().length > 20) ||
-      (rights === "repost" && (!author.trim() || !source.trim())) ||
-      q?.busy);
   const presets = [
     { label: t("保持原画幅", "Original size", "元サイズ"), value: "0" },
     { label: "1080p", value: "1080" },
@@ -102,17 +97,43 @@ export function useAutoPost(
     settings: items.map(({ input }, i) => ({
       title:
         overrides[i]?.title?.trim().slice(0, 80) ||
-        filename(input)
+        (/^https?:/i.test(input) ? "" : filename(input))
           .replace(/\.[^.]+$/, "")
           .slice(0, 80),
       height: Number(custom[input] || height),
-      author: rights === "repost" ? overrides[i]?.author?.trim() || author : "",
-      source: rights === "repost" ? overrides[i]?.source?.trim() || source : "",
-      rights,
-      tags,
-      category,
+      author:
+        (overrides[i]?.rights || rights) === "repost"
+          ? overrides[i]?.author?.trim() || author
+          : "",
+      source:
+        (overrides[i]?.rights || rights) === "repost"
+          ? overrides[i]?.source?.trim() || source
+          : "",
+      rights: overrides[i]?.rights || rights,
+      tags: overrides[i]?.tags?.trim() || tags,
+      category: overrides[i]?.category?.trim() || category,
     })),
   };
+  const invalid =
+    enabled &&
+    (!selected.some(Boolean) ||
+      !uid ||
+      checking ||
+      selected.some((yes, i) => {
+        if (!yes) return false;
+        const item = plan.settings[i];
+        const tags = (item.tags || "").split(/[,，]/);
+        return (
+          !item.rights ||
+          !/^[1-9]\d{0,4}$/.test(item.category || "") ||
+          Number(item.category) > 65535 ||
+          tags.length > 12 ||
+          tags.some((v) => !v.trim() || v.trim().length > 20) ||
+          (item.rights === "repost" &&
+            (!item.author?.trim() || !item.source?.trim()))
+        );
+      }) ||
+      q?.busy);
   const after: AfterTranslation | undefined =
     enabled && q
       ? {
@@ -126,7 +147,10 @@ export function useAutoPost(
             if (
               invalid ||
               !plan.stamps ||
-              selected.some((yes, i) => yes && !plan.stamps?.[i]) ||
+              selected.some(
+                (yes, i) =>
+                  yes && !/^https?:/i.test(plan.inputs[i]) && !plan.stamps?.[i],
+              ) ||
               result.uid !== uid ||
               result.login !== "in"
             )
@@ -256,7 +280,7 @@ export function useAutoPost(
               </>
             )}
           </div>
-          {items.length > 1 && (
+          {items.length >= 1 && (
             <details>
               <summary>
                 {t(
@@ -278,12 +302,53 @@ export function useAutoPost(
                           )
                         }
                       >
-                        {filename(input)}
+                        {/^https?:/i.test(input) ? input : filename(input)}
                       </SakugaCheck>
+                      {selected[i] && (
+                        <CustomSelect
+                          ariaLabel={t(
+                            "本条版权",
+                            "Video rights",
+                            "動画の権利",
+                          )}
+                          disabled={busy}
+                          value={overrides[i]?.rights || ""}
+                          options={[
+                            {
+                              value: "",
+                              label: t(
+                                "沿用共享版权",
+                                "Shared rights",
+                                "共通の権利",
+                              ),
+                            },
+                            {
+                              value: "original",
+                              label: t("自制", "Original", "オリジナル"),
+                            },
+                            {
+                              value: "repost",
+                              label: t(
+                                "授权转载",
+                                "Authorized repost",
+                                "許諾済み転載",
+                              ),
+                            },
+                          ]}
+                          onChange={(v) =>
+                            change((old) => ({
+                              ...old,
+                              [i]: { ...old[i], rights: v },
+                            }))
+                          }
+                        />
+                      )}
                       {selected[i] &&
                         [
+                          ["category", t("分区", "Category", "カテゴリ")],
+                          ["tags", t("标签", "Tags", "タグ")],
                           ["title", t("标题", "Title", "タイトル")],
-                          ...(rights === "repost"
+                          ...((overrides[i]?.rights || rights) === "repost"
                             ? [
                                 ["author", t("作者", "Author", "作者")],
                                 ["source", t("来源", "Source", "出典")],

@@ -40,6 +40,8 @@ import {
 import { useLanguage } from "./LanguageProvider";
 import { CustomSelect } from "./CustomSelect";
 import { SakugaButton, SakugaCheck, SakugaText } from "./SakugaControls";
+import { UploadCenter } from "./UploadCenter";
+import { useToast } from "./ToastProvider";
 import { Hint } from "./FieldHelp";
 
 const api = (action: string, data?: object) =>
@@ -48,8 +50,11 @@ const err = (e: unknown) => (e instanceof Error ? e.message : "io");
 const mb = (n: number) => (n / 1048576).toFixed(1) + " MiB";
 const useCopy = () => {
   const { language } = useLanguage();
-  return (zh: string, en: string, ja: string) =>
-    language === "ja" ? ja : language === "en" ? en : zh;
+  return useCallback(
+    (zh: string, en: string, ja: string) =>
+      language === "ja" ? ja : language === "en" ? en : zh,
+    [language],
+  );
 };
 function useQueue(navigate: () => void) {
   const [pending, send] = useState("");
@@ -66,6 +71,7 @@ function useQueue(navigate: () => void) {
   const row = rows.find((r) => r.key === selected) || rows[0];
   const patch = (key: string, change: Partial<Row>) =>
     set((list) => list.map((r) => (r.key === key ? { ...r, ...change } : r)));
+  const autoUploads = useRef(new Set<string>());
   function edit(changes: Partial<Spec>, preset?: string) {
     if (!row || active.current) return;
     const changed = Object.keys(changes).some(
@@ -76,7 +82,21 @@ function useQueue(navigate: () => void) {
     patch(row.key, {
       ...(preset ? { preset } : {}),
       spec: { ...row.spec, ...changes },
-      result: {},
+      result:
+        row.result.posting === "uploaded" &&
+        Object.keys(changes).every((k) =>
+          [
+            "title",
+            "source",
+            "author",
+            "rights",
+            "tags",
+            "category",
+            "description",
+          ].includes(k),
+        )
+          ? { ...row.result, dirty: true }
+          : {},
       ...(changed
         ? {
             encoded: "",
@@ -219,11 +239,13 @@ function useQueue(navigate: () => void) {
             if (stop.current) break;
             send("bili_upload");
             patch(r.key, { result: { ...res, reviewed: true, owner: uid } });
+            autoUploads.current.add(id);
             const uploaded = await api("bili_upload", {
               id,
               confirm: true,
               uid,
             });
+            if (stop.current) await api("bili_pause", { id });
             patch(r.key, { result: { ...res, reviewed: true, ...uploaded } });
           } catch (e) {
             ok = false;
@@ -256,6 +278,7 @@ function useQueue(navigate: () => void) {
   }
   function follow(plan: AutoPlan, start: JobSnapshot | BatchSnapshot) {
     return run(async () => {
+      autoUploads.current.clear();
       markAuto(true);
       try {
         const batch = "batch_id" in start;
@@ -315,14 +338,31 @@ function useQueue(navigate: () => void) {
               item.state !== "done"
             )
               continue;
+            const link = /^https?:/i.test(item.input);
+            const input = link ? item.outputs?.downloadedVideo : item.input;
+            if (!input || !isVideo(input)) {
+              warn("file");
+              continue;
+            }
             const r = newRow({
-              input: item.input,
+              input,
               outputs: item.outputs,
               origin: "auto:" + id + ":" + i,
               raw: item.correction_skipped,
             });
+            const title = r.spec.title;
             Object.assign(r.spec, plan.settings[i]);
-            r.stamp = plan.stamps?.[i] || "";
+            if (!r.spec.title) r.spec.title = title;
+            try {
+              r.stamp =
+                (link
+                  ? (await api("source_stamps", { inputs: [input] }))
+                      .stamps?.[0]
+                  : plan.stamps?.[i]) || "";
+            } catch (e) {
+              warn(err(e));
+              continue;
+            }
             if (r.raw || !r.spec.subtitle || !r.stamp) continue;
             try {
               await probe(r);
@@ -368,6 +408,9 @@ function useQueue(navigate: () => void) {
     warn,
     cancel: () => {
       stop.current = true;
+      if (autoActive)
+        for (const id of autoUploads.current)
+          void api("bili_pause", { id }).catch((e) => warn(err(e)));
       if (pending === "bili_upload")
         void api("bili_cancel").catch((e) => warn(err(e)));
       if (current.current)
@@ -384,6 +427,55 @@ export function StudioProvider({
   children: ReactNode;
 }) {
   const model = useQueue(navigate);
+  const { showNotice } = useToast();
+  const t = useCopy();
+  const attempted = useRef(new Map<string, number>());
+  useEffect(() => {
+    let alive = true,
+      checking = false;
+    async function tick() {
+      if (checking || model.busy) return;
+      checking = true;
+      try {
+        const posts = (await api("bili_history")).posts || [];
+        const last = (p: PostRecord) =>
+          Math.max(p.checked || 0, attempted.current.get(p.id) || 0);
+        const due = posts
+          .filter(
+            (p) =>
+              p.posting === "submitted" &&
+              p.bvid &&
+              Date.now() / 1000 - last(p) >
+                (p.auditCode === 0 || p.reason ? 86400 : 300),
+          )
+          .sort((a, b) => last(a) - last(b));
+        if (!alive || !due.length) return;
+        const status = await api("bili_status");
+        const post = due.find((p) => p.uid === status.uid);
+        if (!alive || !post || status.login !== "in") return;
+        attempted.current.set(post.id, Date.now() / 1000);
+        const result = await api("bili_audit", { id: post.id, uid: post.uid });
+        if (alive && result.audit && result.audit !== post.audit)
+          showNotice(
+            t("审核状态", "Review status", "審査状況") +
+              " · " +
+              post.title +
+              " · " +
+              result.audit,
+            "review-" + post.id,
+          );
+      } catch {
+        /* No update on offline or busy. */
+      } finally {
+        checking = false;
+      }
+    }
+    const timer = window.setInterval(tick, 60000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [model.busy, showNotice, t]);
   return <Studio.Provider value={model}>{children}</Studio.Provider>;
 }
 export function useStudio() {
@@ -434,9 +526,6 @@ export function VideoStudio({ mode }: { mode: Mode }) {
   const [bili, setBili] = useState<StudioResult>();
   const [history, historySet] = useState<PostRecord[]>([]);
   const [stale, staleSet] = useState(false);
-  const [limit, more] = useState(10);
-  const [forget, ask] = useState("");
-  const lastAudit = useRef(new Map<string, number>());
   useEffect(() => {
     if (!pack) return;
     let alive = true;
@@ -478,50 +567,15 @@ export function VideoStudio({ mode }: { mode: Mode }) {
           if (alive) staleSet(true);
         });
     poll();
-    const timer = window.setInterval(poll, 3500);
+    const timer = window.setInterval(
+      poll,
+      history.some((p) => p.posting === "uploading") ? 2500 : 30000,
+    );
     return () => {
       alive = false;
       window.clearInterval(timer);
     };
-  }, [pack, busy, rows]);
-  useEffect(() => {
-    if (!pack || busy || !bili?.uid) return;
-    let alive = true;
-    const timer = window.setInterval(async () => {
-      if (document.hidden) return;
-      const target = history
-        .filter(
-          (p) =>
-            p.uid === bili.uid &&
-            p.posting === "submitted" &&
-            p.bvid &&
-            Date.now() / 1000 - (p.checked || 0) > 270,
-        )
-        .sort(
-          (a, b) =>
-            Math.max(a.checked || 0, lastAudit.current.get(a.id) || 0) -
-            Math.max(b.checked || 0, lastAudit.current.get(b.id) || 0),
-        )[0];
-      if (!target) return;
-      lastAudit.current.set(target.id, Date.now() / 1000);
-      try {
-        await api("bili_audit", { id: target.id, uid: bili.uid });
-        const next = await api("bili_history");
-        if (alive) historySet(next.posts || []);
-      } catch {
-        /* Retain the previous result and its timestamp while offline. */
-      }
-    }, 90000);
-    return () => {
-      alive = false;
-      window.clearInterval(timer);
-    };
-  }, [
-    pack,
-    busy,
-    bili?.uid,
-    JSON.stringify(history.map((p) => [p.id, p.posting, p.checked])),
-  ]);
+  }, [pack, busy, rows, history.some((p) => p.posting === "uploading")]);
   const { pending, send } = q;
   const [approval, approve] = useState("");
   useEffect(() => {
@@ -603,6 +657,16 @@ export function VideoStudio({ mode }: { mode: Mode }) {
       "无法确认登录状态，请检查网络后刷新。",
       "Cannot verify sign-in. Check the connection and refresh.",
       "ログイン状態を確認できません。接続を確認して更新してください。",
+    ),
+    expired: t(
+      "会话已失效，请从头上传",
+      "Session expired. Restart upload.",
+      "期限切れ。最初から送信してください。",
+    ),
+    merge: t(
+      "合并未确认，分片已保留",
+      "Finalization unconfirmed. Parts saved.",
+      "結合未確認。分割データ保持中",
     ),
     duplicate: t(
       "请勿重复上传或投稿。",
@@ -775,15 +839,35 @@ export function VideoStudio({ mode }: { mode: Mode }) {
   };
   const s = r?.spec;
   const login = bili?.login;
-  function historyAction(post: PostRecord, action: string) {
+  function historyAction(post: PostRecord, action: string, bvid?: string) {
+    if (action === "bili_pause" || action === "bili_stop") {
+      void api(action, { id: post.id }).catch((e) => warn(err(e)));
+      return;
+    }
     void q.run(async () => {
+      if (action === "bili_resume" || action === "bili_restart") {
+        await api("bili_restore", { id: post.id });
+        const answer = await api(
+          action === "bili_resume" ? "bili_upload" : action,
+          { id: post.id, uid: bili?.uid, confirm: true },
+        );
+        q.set((old) =>
+          old.map((x) =>
+            x.result.id === post.id
+              ? { ...x, result: { ...x.result, ...answer } }
+              : x,
+          ),
+        );
+        return;
+      }
       const res = await api(action, {
+        bvid,
         id: post.id,
         uid: bili?.uid,
-        confirm: action === "bili_forget",
+        confirm: action === "bili_forget" || action === "bili_bind",
       });
       approve("");
-      ask("");
+
       if (action === "bili_forget") {
         q.set((list) => list.filter((x) => x.result.id !== post.id));
       } else if (action === "bili_restore" && res.video && res.path) {
@@ -843,6 +927,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
         try {
           const answer = await api(action, {
             remember,
+            fields: action === "bili_edit" ? s : undefined,
             id,
             uid: bili?.uid,
             ticket: r?.result.ticket,
@@ -856,7 +941,12 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                 x.key === r.key && x.result.id === id
                   ? {
                       ...x,
-                      result: { ...x.result, error: undefined, ...answer },
+                      result: {
+                        ...x.result,
+                        dirty: false,
+                        error: undefined,
+                        ...answer,
+                      },
                     }
                   : x,
               ),
@@ -1066,114 +1156,14 @@ export function VideoStudio({ mode }: { mode: Mode }) {
         </section>
       )}
       {pack && stale && <small role="alert">{problem("vault")}</small>}
-      {pack && history.length > 0 && (
-        <details
-          className="studio-review creator-settings"
-          open={!rows.length || undefined}
-        >
-          <summary>
-            {t("续传与审核记录", "Resume & review status", "再開・審査履歴")} ·{" "}
-            {history.length}
-          </summary>
-          <small>
-            {t(
-              "已开始的上传可在退出后继续。暂停后恢复到队列，再点上传。会话过期需从头上传。每条投稿均需确认。",
-              "Started uploads continue after exit. Restore and upload to resume. Expired sessions restart. Confirm each submission.",
-              "開始済みの転送は終了後も続きます。復元して再送すると再開します。期限切れは先頭から。投稿は個別に確認してください。",
-            )}
-          </small>
-          {history.slice(0, limit).map((p) => (
-            <div key={p.id} className="studio-review">
-              <strong>{p.title}</strong>
-              <span>
-                UID {p.uid} · {new Date(p.created * 1000).toLocaleString()} ·{" "}
-                {p.bvid}
-              </span>
-              <span>
-                {p.posting === "uploading"
-                  ? t(
-                      "后台上传中",
-                      "Uploading in background",
-                      "バックグラウンド送信中",
-                    )
-                  : p.issue === "expired"
-                    ? t(
-                        "会话过期，下次从头上传",
-                        "Expired · next upload restarts",
-                        "期限切れ・次回は最初から",
-                      )
-                    : p.issue === "paused"
-                      ? t("已暂停", "Paused", "一時停止中")
-                      : p.issue
-                        ? problem(p.issue)
-                        : p.posting === "ready"
-                          ? t("待上传", "Ready to resume", "送信待ち")
-                          : p.posting === "uploaded"
-                            ? t(
-                                "已上传，待确认",
-                                "Uploaded · confirm",
-                                "投稿確認待ち",
-                              )
-                            : p.posting === "uncertain"
-                              ? problem("uncertain")
-                              : p.audit ||
-                                t(
-                                  "已提交，待查询",
-                                  "Submitted · check status",
-                                  "投稿済み・状況未取得",
-                                )}
-              </span>
-              {!!p.total && (
-                <span>
-                  {Math.floor((100 * (p.sent || 0)) / p.total)}% · {p.sent || 0}{" "}
-                  / {p.total} B
-                </span>
-              )}
-              {p.posting === "uploading" &&
-                secondary(
-                  t("暂停上传", "Pause upload", "送信を一時停止"),
-                  () => void api("bili_pause", { id: p.id }).catch((e) => warn(err(e))),
-                  false,
-                )}
-              {p.checked && (
-                <small>
-                  {new Date(p.checked * 1000).toLocaleString()} {p.reason}
-                </small>
-              )}
-              <div className="studio-actions">
-                {["ready", "uploaded"].includes(p.posting) &&
-                  secondary(
-                    t("恢复到队列", "Restore to queue", "キューに復元"),
-                    () => historyAction(p, "bili_restore"),
-                    busy || checking,
-                  )}
-                {p.bvid &&
-                  secondary(
-                    t("查询审核", "Check status", "審査状況を確認"),
-                    () => historyAction(p, "bili_audit"),
-                    busy || checking || bili?.uid !== p.uid,
-                  )}
-                {!["uploading", "uncertain"].includes(p.posting) &&
-                  secondary(
-                    forget === p.id
-                      ? t(
-                          "确认删除本地记录",
-                          "Confirm removal",
-                          "履歴削除を確定",
-                        )
-                      : t("移除记录", "Forget", "履歴削除"),
-                    () =>
-                      forget === p.id
-                        ? historyAction(p, "bili_forget")
-                        : ask(p.id),
-                    busy || checking,
-                  )}
-              </div>
-            </div>
-          ))}
-          {history.length > limit &&
-            secondary(t("更多", "More", "もっと見る"), () => more(limit + 10))}
-        </details>
+      {pack && (
+        <UploadCenter
+          posts={history}
+          busy={busy || checking}
+          uid={bili?.uid}
+          act={historyAction}
+          problem={problem}
+        />
       )}
       {q.error && <p role="alert">{problem(q.error)}</p>}
       {running && (
@@ -1888,7 +1878,18 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                     <>
                       {loginRow}
                       {pending && <small role="status">{waiting}</small>}
-                      {r.result.posting === "uploading" ? (
+                      {r.result.dirty ? (
+                        <SakugaButton
+                          disabled={busy || bili?.uid !== r.result.owner}
+                          onClick={() => operate("bili_edit")}
+                        >
+                          {t(
+                            "保存资料，保留已上传视频",
+                            "Save details without re-uploading",
+                            "再送せずに情報を保存",
+                          )}
+                        </SakugaButton>
+                      ) : r.result.posting === "uploading" ? (
                         <span role="status">
                           {t(
                             "后台上传中 · 在上方记录查看进度或暂停",

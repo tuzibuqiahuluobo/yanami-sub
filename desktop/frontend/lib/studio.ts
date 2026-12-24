@@ -1,6 +1,7 @@
 import { preferredSubtitleOutput } from "./subtitleOutputs";
 
 export type StudioResult = {
+  dirty?: boolean;
   stamps?: string[];
   posts?: PostRecord[];
   skipped?: number;
@@ -52,6 +53,10 @@ export type PostRecord = {
   uid: string;
   title: string;
   created: number;
+  phase?: string;
+  speed?: number;
+  updated?: number;
+  auditCode?: number;
   sent?: number;
   total?: number;
   issue?: string;

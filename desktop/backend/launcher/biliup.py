@@ -89,7 +89,12 @@ def metadata(fields, folder):
         tid=int(tid),
         copyright=1 if fields["rights"] == "original" else 2,
         source=fields["source"] if fields["rights"] == "repost" else "",
-        desc=fields["description"],
+        desc=(
+            ("原作者：" + fields["author"].strip() + "\n")
+            if fields["rights"] == "repost"
+            else ""
+        )
+        + fields["description"],
         cover=cover,
     )
 
@@ -101,6 +106,7 @@ class Biliup:
         self.session = None
         self.process = None
         self.cancelled = threading.Event()
+        self.cache = {}
         self.action = None
 
     def _path(self, identifier):
@@ -143,6 +149,16 @@ class Biliup:
             skipped = 0
             for path in vault().parent.glob("post-*.dat"):
                 try:
+                    stat = path.stat()
+                    stamp = (stat.st_ino, stat.st_size, stat.st_mtime_ns)
+                    cached = self.cache.get(path)
+                    if (
+                        cached
+                        and cached[0] == stamp
+                        and cached[1]["posting"] != "uploading"
+                    ):
+                        rows.append(cached[1])
+                        continue
                     item = self._load(path.stem[5:])
                     rows.append(
                         {
@@ -151,6 +167,10 @@ class Biliup:
                                 "id",
                                 "uid",
                                 "posting",
+                                "phase",
+                                "speed",
+                                "updated",
+                                "auditCode",
                                 "sent",
                                 "total",
                                 "issue",
@@ -163,7 +183,8 @@ class Biliup:
                             )
                         }
                     )
-                except (ValueError, AttributeError):
+                    self.cache[path] = (stamp, rows[-1])
+                except (ValueError, AttributeError, OSError, TypeError):
                     skipped += 1
             return {
                 "posts": sorted(rows, key=lambda r: r["created"], reverse=True),
@@ -173,9 +194,12 @@ class Biliup:
         record = self._load(identifier)
         if not record:
             raise ValueError("changed")
-        if action == "bili_pause":
+        if action in ("bili_pause", "bili_stop"):
             if record["posting"] == "uploading":
-                vault().with_name(record["nonce"] + ".pause").touch()
+                vault().with_name(
+                    record["nonce"]
+                    + (".pause" if action == "bili_pause" else ".cancel")
+                ).touch()
             return {}
         if record["posting"] == "uploading":
             raise ValueError("busy")
@@ -194,6 +218,29 @@ class Biliup:
         files = {k: tuple(v) for k, v in record["files"].items()}
         if files != package_snapshot(video.parent):
             raise ValueError("changed")
+        if action == "bili_edit":
+            if record["posting"] != "uploaded":
+                raise ValueError("invalid")
+            if record["uid"] != data.get("uid") or data.get("ticket") != record.get(
+                "ticket"
+            ):
+                raise ValueError("account")
+            from .video_studio import DRAFT_FIELDS
+            fields = {key:record["fields"].get(key,"") for key in DRAFT_FIELDS}
+            for key in fields:
+                value = data["fields"].get(key, fields[key])
+                if not isinstance(value, str) or len(value) > 4000:
+                    raise ValueError("postmeta")
+                fields[key] = value
+            if fields["rights"] == "repost" and not (
+                fields["source"].strip() and fields["author"].strip()
+            ):
+                raise ValueError("postmeta")
+            config = metadata(fields, video.parent)
+            record.update(fields=fields, title=config["title"])
+            if record.get("ticket"):
+                record["ticket"] = uuid.uuid4().hex
+            self._save(record)
         with self.studio.lock:
             self.studio.outputs[identifier] = video.parent
             self.studio.reviews[identifier] = dict(
@@ -289,8 +336,10 @@ class Biliup:
                 return self._history(action, data)
             except Exception:
                 raise ValueError("vault") from None
+        if action in ("bili_pause", "bili_stop"):
+            return self._history(action, data)
         if action == "bili_cancel":
-            if self.action in ("bili_login", "bili_upload"):
+            if self.action in ("bili_login", "bili_upload", "bili_restart"):
                 self.shutdown()
             return {}
         if not self.lock.acquire(blocking=False):
@@ -302,6 +351,7 @@ class Biliup:
         except Exception as exc:
             message = str(exc)
             if message not in (
+                "expired",
                 "busy",
                 "changed",
                 "review",
@@ -330,13 +380,14 @@ class Biliup:
     def _request(self, action, data):
         path = vault()
         # Discard orphaned credential files, never user videos or post records.
-        for pattern in ("job-*/session.json", "*.job", "*.tmp"):
+        for pattern in ("job-*/session.json", "*.job", "*.tmp", "*.pause", "*.cancel"):
             for stale in path.parent.glob(pattern):
                 try:
                     if (
                         not stale.parent.is_junction()
                         and not stale.parent.is_symlink()
-                        and time.time() - stale.stat().st_mtime > 900
+                        and time.time() - stale.stat().st_mtime
+                        > (86400 if pattern in ("*.pause", "*.cancel") else 300)
                     ):
                         stale.unlink(missing_ok=True)
                 except OSError:
@@ -351,7 +402,13 @@ class Biliup:
                 raise ValueError("confirm")
             self._stage(data.get("id"), uid)
             return {}
-        if action in ("bili_history", "bili_restore", "bili_forget", "bili_pause"):
+        if action in (
+            "bili_history",
+            "bili_restore",
+            "bili_forget",
+            "bili_edit",
+            "bili_pause",
+        ):
             return self._history(action, data)
         if action in ("bili_login", "bili_logout") and any(
             p["posting"] == "uploading"
@@ -367,6 +424,8 @@ class Biliup:
             "bili_status",
             "bili_upload",
             "bili_publish",
+            "bili_bind",
+            "bili_restart",
             "bili_audit",
         ):
             raise ValueError("invalid")
@@ -423,14 +482,32 @@ class Biliup:
                 return {"login": "in", "uid": uid, "remember": path.exists()}
             if data.get("uid") != uid:
                 raise ValueError("account")
-            if action == "bili_audit":
+            if action in ("bili_bind", "bili_audit"):
                 record = self._load(data.get("id"))
                 if not record or record["uid"] != uid:
                     raise ValueError("account")
-                vid = record.get("bvid", "")
+                binding = action == "bili_bind"
+                if binding and (
+                    record["posting"] != "uncertain" or data.get("confirm") is not True
+                ):
+                    raise ValueError("confirm")
+                vid = data.get("bvid", "") if binding else record.get("bvid", "")
                 if not re.fullmatch(r"BV[a-zA-Z0-9]{10}|av[0-9]+", vid):
                     raise ValueError("invalid")
                 try:
+                    if binding:
+                        listing = self._cli(work, "video", "list", "--max-pages", "5")
+                        match = next(
+                            (
+                                a
+                                for a in listing["archives"]
+                                if vid in (a.get("bvid"), "av" + str(a.get("aid")))
+                                and a["title"].strip() == record["title"]
+                            ),
+                            None,
+                        )
+                        if not match:
+                            raise ValueError
                     answer = self._cli(work, "video", "status", vid)
                     if vid not in (answer.get("bvid"), "av" + str(answer.get("aid"))):
                         raise ValueError
@@ -438,12 +515,16 @@ class Biliup:
                         str(answer.get("state") or "") or "—"
                     )
                     record.update(
+                        auditCode=answer.get("state"),
                         audit=str(audit)[:120],
                         reason=str(answer.get("reject_reason") or "")[:500],
                         checked=int(time.time()),
                     )
                 except Exception:
                     raise ValueError("unknown") from None
+                if binding:
+                    record.update(posting="submitted", bvid=vid)
+                    record.pop("manifest", None)
                 self._save(record)
                 return {"audit": record["audit"]}
             return self._post(work, action, data, uid)
@@ -482,7 +563,7 @@ class Biliup:
         record = self._load(identifier)
         if record and record["uid"] != uid:
             raise ValueError("account")
-        if action == "bili_upload":
+        if action in ("bili_upload", "bili_restart"):
             if record and record["posting"] == "uploaded":
                 return {"posting": "uploaded", "ticket": record["ticket"], "owner": uid}
             if record and record["posting"] != "ready":
@@ -493,9 +574,11 @@ class Biliup:
             if getattr(sys, "frozen", False):
                 from .transfer import start
 
-                if record.get("issue") == "expired":
+                if action == "bili_restart":
                     record.pop("checkpoint", None)
                     record["sent"] = 0
+                elif record.get("issue") == "expired":
+                    raise ValueError("expired")
                 return start(self, record, (work / "session.json").read_text("utf8"))
             manifest = self._cli(
                 work, "video", "upload-file", str(video), "--yes", timeout=21600

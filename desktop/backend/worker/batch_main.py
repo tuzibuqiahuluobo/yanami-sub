@@ -349,6 +349,8 @@ def run_batch_request(
                         provenance = speech_model_provenance(paths)
                         if provenance:
                             emit(BatchWorkerEvent.log(batch_id, f"[{index + 1}] {provenance}"))
+                        from desktop.backend.worker.url_input import video_result
+                        outputs.update(video_result(item_request.model_copy(update={"output":payload.get("output")}),payload.get("audio")))
                         save_published()
                         cleanup = bool(item_request.cleanup_intermediate and outputs and index not in skip_reasons)
                         append_artifact_diagnostics(batch_root / BATCH_DIAGNOSTICS, paths,

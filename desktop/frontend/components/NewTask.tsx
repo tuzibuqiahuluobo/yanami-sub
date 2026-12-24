@@ -58,7 +58,7 @@ export function NewTask({
   const { t, language } = useLanguage();
   const [lowSpace, setLowSpace] = useState(false);
   const hasFile = Boolean(state.task.selectedFile);
-  const auto=useAutoPost([{input:state.task.selectedFile||"",stage:state.task.request.stage}],busy);
+  const auto=useAutoPost([{download_video_source:state.task.request.download_video_source,llm_video:state.task.request.llm_video,input:state.task.selectedFile||"",stage:state.task.request.stage}],busy);
   // Offering "start" when the run would be refused for a missing component
   // wastes a click and answers with an error banner. The model weights are not
   // in here on purpose: `blockingResources` skips optional rows, and a task

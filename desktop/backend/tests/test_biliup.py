@@ -175,3 +175,73 @@ def test_resume_only_confirmed_parts(client, monkeypatch):
         assert parts == [b"fa", b"ke", b"ke"]
         assert saved["posting"] == "uploaded"
         assert not client.calls
+
+
+def test_edit_rotates_approval_without_upload(client):
+    from desktop.backend.launcher.video_studio import VideoStudio
+
+    client.studio.lock = VideoStudio(None).lock
+    client.studio.outputs = {}
+    client.studio.reviews = {}
+    client.request("bili_login", {})
+    data = dict(id="one", uid="123", confirm=True)
+    uploaded = client.request("bili_upload", data)
+    data.update(
+        ticket=uploaded["ticket"],
+        fields=dict(title="new", rights="repost", author="A", source="B"),
+    )
+    updated = client.request("bili_edit", data)
+    assert updated["ticket"] != data["ticket"]
+    assert updated["draft"]["title"] == "new"
+    assert biliup.metadata(updated["draft"], biliup.vault().parent)["desc"].startswith(
+        "原作者：A"
+    )
+    with pytest.raises(ValueError, match="duplicate"):
+        client.request("bili_publish", data)
+    assert sum("upload-file" in c for c in client.calls) == 1
+
+
+def test_verify_uncertain_submission(client):
+    client.request("bili_login", {})
+    data = dict(id="one", uid="123", confirm=True)
+    data.update(
+        ticket=client.request("bili_upload", data)["ticket"], bvid="BV1234567890"
+    )
+    client.fail = True
+    assert client.request("bili_publish", data)["posting"] == "uncertain"
+    old = client._cli
+    archives = []
+    client._cli = (
+        lambda work, *args, **kw: dict(archives=archives)
+        if args[1] == "list"
+        else old(work, *args, **kw)
+    )
+    with pytest.raises(ValueError, match="unknown"):
+        client.request("bili_bind", data)
+    archives.append(dict(bvid=data["bvid"], title="video"))
+    client.request("bili_bind", data)
+    assert client._load("one")["posting"] == "submitted"
+    assert sum("--yes" in c and "publish" in c for c in client.calls) == 1
+
+
+def test_link_result_bound_to_task_directory(tmp_path):
+    from desktop.backend.worker.url_input import video_result, observe_download
+
+    video = tmp_path / "demo.mp4"
+    video.touch()
+    request = SimpleNamespace(
+        output=str(tmp_path / "out.srt"),
+        download_video_source=True,
+        input="https://example.test/1",
+    )
+    def original(url):
+        return (video, None, None)
+    stages = SimpleNamespace(prepare_url_input=original)
+    events = []
+    with observe_download(stages, request, events.append) as forward:
+        stages.prepare_url_input(request.input)
+        forward(SimpleNamespace(type="completed", payload={"outputs": {}}))
+    assert events[0].payload["outputs"]["downloadedVideo"] == str(video.resolve())
+    assert stages.prepare_url_input is original
+    request.output = str(tmp_path / "other" / "out.srt")
+    assert not video_result(request, video)

@@ -27,6 +27,15 @@ export function localizedNotes(version: string | undefined, language: Language) 
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.6-rc.1.post6",
+    title: {zh:"上传管理中心",en:"Upload manager",ja:"アップロード管理"},
+    notes: {
+      zh:["查看队列、速度和预计剩余时间，暂停、取消、续传或重试合并。","单次与批量支持保留视频的链接、逐条设置投稿资料。已上传可改资料，最终仍需逐条确认。","应用运行时跟踪审核。提交结果不明时可核对并关联 BV 号。"],
+      en:["Manage transfers, speed and ETA. Pause, cancel, resume or retry finalization.","Configure each video, including retained link downloads, and edit metadata after upload. Each submission needs your approval.","Track reviews while the app runs. Verify and link a BV ID after an uncertain submission."],
+      ja:["転送速度・残り時間の表示、一時停止、中止、再開、結合の再試行に対応。","保存されたリンク動画も個別設定可能。送信後も情報を編集でき、投稿は個別の確認が必要です。","アプリ起動中に審査を追跡。投稿結果が不明な場合は BV 番号で確認できます。"]
+    }
+  },
+  {
     version: "0.3.6-rc.1.post5",
     title: {zh:"后台续传与批处理修复", en:"Background transfers and batch fixes", ja:"バックグラウンド送信と一括処理の修正"},
     notes: {

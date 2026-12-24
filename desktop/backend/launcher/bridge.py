@@ -433,7 +433,7 @@ class DesktopBridge:
         def handle():
             studio = self.studio
             if action in ("bili_status", "bili_login", "bili_logout", "bili_upload", "bili_publish", "bili_cancel",
-                          "bili_pause", "bili_stage", "bili_history", "bili_restore", "bili_audit", "bili_forget"):
+                          "bili_edit", "bili_stop", "bili_restart", "bili_bind", "bili_pause", "bili_stage", "bili_history", "bili_restore", "bili_audit", "bili_forget"):
                 return studio.creator.request(action, data)
             if action == "publishing_access":
                 return studio.publishing_access()

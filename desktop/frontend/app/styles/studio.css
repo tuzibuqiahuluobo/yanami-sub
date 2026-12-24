@@ -137,3 +137,10 @@
   outline: 2px solid var(--accent);
   outline-offset: -3px;
 }
+.transfer-center > strong {display:flex;align-items:center;gap:8px;font-size:1rem}
+.transfer-job {display:grid;grid-template-columns:minmax(0,1fr);gap:9px;border-top:1px solid var(--border);padding:14px 0 4px;min-width:0}
+.transfer-job small {font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.transfer-title {display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;justify-content:space-between}
+.transfer-title span {font-size:.85em;font-weight:600;color:var(--accent)}
+.transfer-center .transfer-job progress {width:100%;min-width:0;height:6px;accent-color:var(--accent);border:none;border-radius:999px;overflow:hidden}
+.transfer-center .studio-actions {flex-wrap:wrap;gap:7px}
