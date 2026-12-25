@@ -84,10 +84,12 @@ def validate_side_track(request: Any) -> None:
 
 
 def speech_call_options(request: Any) -> dict[str, Any]:
-    keys = ("diarize", "diarize_backend", "diarize_max_speakers", "speaker_tracks",
+    keys = ("ass", "small_track_lanes", "filler_tier", "asr_fallback", "accept_flawed", "diarize", "diarize_backend", "diarize_max_speakers", "speaker_tracks",
             "asr", "song_rescue", "asr_aligner", "asr_repair", "squeeze_repair", "gap_fill", "row_fill")
     if unified_llm_contract():
         options = {key: getattr(request, key) for key in keys}
+        if "mai2" in (request.asr, request.asr_rows, request.asr_fallback) and not request.allow_fish_repair:
+            options["asr_repair"] = "off"
         aligner = options["asr_aligner"]
         options["asr_aligner"] = ("on" if aligner else "off") if isinstance(aligner, bool) else aligner
         if request.asr == "moss-diarization-aligner":

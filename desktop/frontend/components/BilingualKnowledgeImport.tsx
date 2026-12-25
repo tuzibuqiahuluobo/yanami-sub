@@ -60,7 +60,7 @@ export function BilingualKnowledgeImport({ snapshot, tasks, onApplied, routing }
   const [inspection, setInspection] = useState<RefinedKnowledgeUpdateReport | null>(null);
   const [proposal, setProposal] = useState<RefinedKnowledgeUpdateReport | null>(null);
   const [confirm, setConfirm] = useState(false);
-  const agentTiers = ["LOCAL_AGY", "LOCAL_CLAUDE", "LOCAL_CODEX", "LOCAL_DSH", routing?.unified_llm_media ? "LOCAL_CODEBUDDY" : "LOCAL_WORKBUDDY"];
+  const agentTiers = ["LOCAL_OPENCODE", "LOCAL_AGY", "LOCAL_CLAUDE", "LOCAL_CODEX", "LOCAL_DSH", routing?.unified_llm_media ? "LOCAL_CODEBUDDY" : "LOCAL_WORKBUDDY"];
   const unsupportedAgent = !values.task && values.llm_source === "agent" && Boolean(values.llm_agent) && !agentTiers.includes(values.llm_agent);
   const update = (key: keyof typeof values, value: string) => { setValues((old) => ({ ...old, [key]: value })); setInspection(null); setProposal(null); setError(""); };
   const browse = async (key: "source_srt" | "refined_srt") => {

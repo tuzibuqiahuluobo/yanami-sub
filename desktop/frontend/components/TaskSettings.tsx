@@ -18,6 +18,7 @@ import type {
 import { CustomSelect } from "./CustomSelect";
 import { FieldHelp, Hint } from "./FieldHelp";
 import { SakugaCheck, SakugaText } from "./SakugaControls";
+import { Core09Settings } from "./Core09Settings";
 import { SpeakerSettings } from "./SpeakerSettings";
 import { useLanguage } from "./LanguageProvider";
 
@@ -95,7 +96,7 @@ export function TaskSettings({
   );
   const source = request.llm_source ?? "auto";
   const unifiedMedia = routing?.unified_llm_media ?? false;
-  const agentTiers = ["LOCAL_AGY", "LOCAL_CLAUDE", "LOCAL_CODEX", "LOCAL_DSH", unifiedMedia ? "LOCAL_CODEBUDDY" : "LOCAL_WORKBUDDY"] as const;
+  const agentTiers = ["LOCAL_OPENCODE", "LOCAL_AGY", "LOCAL_CLAUDE", "LOCAL_CODEX", "LOCAL_DSH", unifiedMedia ? "LOCAL_CODEBUDDY" : "LOCAL_WORKBUDDY"] as const;
   const hasResearchOverride = request.llm_model.some((value) =>
     value.trimStart().startsWith("research="),
   );
@@ -252,7 +253,7 @@ export function TaskSettings({
               hint={language === "ja" ? "ユニファイド トランスレーショナルは Whisper と人の声分離を実行せず、タイムラインとスピーカー ラベルは選択したエンジンによって提供されます。" : language === "en" ? "Joint transcription skips Whisper and separation; timestamps and speaker labels come from the selected engine." : "一体转写不运行 Whisper 和人声分离，时间轴与说话人标签由所选引擎提供。"} />
             <CustomSelect ariaLabel={language === "ja" ? "音声認識エンジン" : language === "en" ? "Transcription engine" : "语音识别引擎"}
               value={request.asr ?? "local"} disabled={disabled} onChange={(value) => onChange({
-                asr: value as TaskRequest["asr"], asr_rows: value === "moss-diarization-aligner" ? "mai2" : null, moss_pro_paid: false, gemini_transcribe_paid: false,
+                asr_fallback: null, allow_fish_repair: false, asr: value as TaskRequest["asr"], asr_rows: value === "moss-diarization-aligner" ? "mai2" : null, moss_pro_paid: false, gemini_transcribe_paid: false,
               })}
               options={[
                 { value: "local", label: language === "ja" ? "ローカル Whisper（標準・アップロードなし）" : language === "en" ? "Local Whisper (default)" : "本地 Whisper（默认，不上传）" },
@@ -285,6 +286,7 @@ export function TaskSettings({
             </div> : null}
           </div>
           <SpeakerSettings request={request} disabled={disabled} onChange={onChange} />
+          <Core09Settings request={request} disabled={disabled} onChange={onChange} />
           <details className="field field-wide"><summary>{language === "ja" ? "補足と時間配置の識別(上級)" : language === "en" ? "Recognition repair and alignment" : "识别补漏与时间对齐（高级）"}</summary>
             <div className="speaker-model-grid">
               <div className="field"><span>{language === "ja" ? "雲の補筆" : language === "en" ? "Cloud transcription repair" : "云端转写补漏"}</span>
@@ -315,7 +317,7 @@ export function TaskSettings({
               value={request.language ?? ""}
               disabled={disabled}
               ariaLabel={t.newTask.settings.language}
-              onChange={(value) => onChange({ language: value || null })}
+              onChange={(value) => onChange({ language: value || null, ...(!value ? { asr_fallback: null } : {}) })}
               options={[
                 { value: "", label: t.newTask.settings.languageAuto },
                 { value: "zh", label: t.newTask.settings.languageZh },

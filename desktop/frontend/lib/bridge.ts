@@ -714,7 +714,7 @@ function previewApi(): DesktopApi {
     },
     async getAgentPaths() {
       return { paths: {
-        LOCAL_AGY: "", LOCAL_CLAUDE: "", LOCAL_CODEX: "", LOCAL_WORKBUDDY: "", LOCAL_CODEBUDDY: "",
+        LOCAL_OPENCODE: "", LOCAL_AGY: "", LOCAL_CLAUDE: "", LOCAL_CODEX: "", LOCAL_WORKBUDDY: "", LOCAL_CODEBUDDY: "",
         ...(preferences.ui.agentPaths as Record<string, string> ?? {}),
         LOCAL_DSH: String((preferences.ui.agentPaths as Record<string, string> | undefined)?.LOCAL_DSH ?? preferences.ui.dshPath ?? ""),
       } };

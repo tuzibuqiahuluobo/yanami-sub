@@ -69,7 +69,7 @@ _DESKTOP_ROW_FIELDS = {
     "llm_preset",
     "llm_preset_defaults",
     "name",
-    "link_format",
+    "link_format", "ass_palette", "allow_fish_repair",
 }
 _BATCH_OPTION_FIELDS = {"workers", "asr_queue_size", "retry_failed"}
 
@@ -400,7 +400,9 @@ class BatchManager:
                 if field in desktop:
                     normalized[field] = desktop[field]
             try:
-                normalized.update(moss_pro_paid=False, gemini_transcribe_paid=False)
+                normalized.update(moss_pro_paid=False, gemini_transcribe_paid=False, allow_fish_repair=False, asr_fallback=None, accept_flawed=False)
+                if desktop and "ass" not in normalized:
+                    normalized.update(ass=False, small_track_lanes=False, filler_tier="保留")
                 items.append(BatchItemRequest.model_validate(normalized))
             except ValueError as error:
                 raise ValueError(f"批次清单第 {index} 行无效：{error}") from error
@@ -440,6 +442,7 @@ class BatchManager:
                 row.pop("llm_planning_media", None)
             row.pop("output", None)
             desktop = {field: row.pop(field) for field in _DESKTOP_ROW_FIELDS if field in row}
+            desktop.pop("allow_fish_repair", None)
             desktop.pop("moss_pro_paid", None)
             desktop.pop("gemini_transcribe_paid", None)
             if index == 0:

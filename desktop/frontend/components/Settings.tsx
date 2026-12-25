@@ -203,7 +203,7 @@ export function Settings({
   const [agentPathBusy, setAgentPathBusy] = useState("");
   const [agentPathError, setAgentPathError] = useState<Record<string, string>>({});
   const codeBuddy = routing.unified_llm_media ?? false;
-  const agentTiers = ["LOCAL_AGY", "LOCAL_CLAUDE", "LOCAL_CODEX", "LOCAL_DSH", codeBuddy ? "LOCAL_CODEBUDDY" : "LOCAL_WORKBUDDY"];
+  const agentTiers = ["LOCAL_OPENCODE", "LOCAL_AGY", "LOCAL_CLAUDE", "LOCAL_CODEX", "LOCAL_DSH", codeBuddy ? "LOCAL_CODEBUDDY" : "LOCAL_WORKBUDDY"];
   useEffect(() => {
     void desktopApi.getAgentPaths().then((saved) => {
       const paths = Object.fromEntries(Object.entries(saved.paths).filter(([, path]) => path));

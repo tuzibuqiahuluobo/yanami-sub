@@ -27,6 +27,15 @@ export function localizedNotes(version: string | undefined, language: Language) 
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.6-rc.1.post7",
+    title: { zh:"彩色字幕与片段重试", en:"Colour subtitles and segment retries", ja:"色付き字幕と区間の再試行" },
+    notes: {
+      zh:["FineSub 0.9.0：单次和批处理均可导出 ASS、合并小轨、调整语气词。","可指定错语种片段备用转写。容错任务需人工复核，不自动上传。","支持 OpenCode 和 Codex Astra。复用现有 0.8.0 环境，旧任务保留原有输出习惯。"],
+      en:["FineSub 0.9.0: export ASS, group minor tracks and adjust filler words in single and batch jobs.","Retry wrong-language clips with another provider. Tolerant runs require review and skip auto-upload.","OpenCode and Codex Astra support. Reuse the 0.8.0 environment and preserve legacy output choices."],
+      ja:["FineSub 0.9.0：単体・一括で ASS 出力、短いトラックの統合、相づち調整に対応。","言語誤認部分を別サービスで再試行。エラー許容時は要確認、自動アップロード停止。","OpenCode と Codex Astra に対応。0.8.0 の環境を再利用し、旧タスクの出力設定を維持。"]
+    }
+  },
+  {
     version: "0.3.6-rc.1.post6",
     title: {zh:"上传管理中心",en:"Upload manager",ja:"アップロード管理"},
     notes: {

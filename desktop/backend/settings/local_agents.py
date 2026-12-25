@@ -29,7 +29,7 @@ from desktop.backend.common.core_compat import unified_llm_contract
 
 COMMANDS_ENV = "YANAMI_SUB_LOCAL_AGENT_COMMANDS"
 LOCAL_AGENT_TIERS = (
-    "LOCAL_AGY", "LOCAL_CLAUDE", "LOCAL_CODEX", "LOCAL_DSH",
+    "LOCAL_OPENCODE", "LOCAL_AGY", "LOCAL_CLAUDE", "LOCAL_CODEX", "LOCAL_DSH",
     "LOCAL_CODEBUDDY" if unified_llm_contract() else "LOCAL_WORKBUDDY",
 )
 _PATCH_MARKER = "_yanami_sub_command_overrides"
@@ -148,6 +148,7 @@ def _node(environ: Mapping[str, str]) -> Path | None:
 
 
 _NPM_INSTALLERS = {
+    "LOCAL_OPENCODE": "opencode-ai",
     "LOCAL_CODEX": "@openai/codex",
     "LOCAL_CODEBUDDY": "@tencent-ai/codebuddy-code",
 }
@@ -360,6 +361,7 @@ def validated_agent_path(
         "LOCAL_AGY": ("agy.exe",),
         "LOCAL_CLAUDE": ("claude.exe", "cli.js"),
         "LOCAL_CODEX": ("codex.exe",),
+        "LOCAL_OPENCODE": ("opencode.exe",),
         "LOCAL_WORKBUDDY": ("codebuddy.exe", "codebuddy"),
         "LOCAL_CODEBUDDY": ("codebuddy.exe", "codebuddy"),
     }[tier]
@@ -419,6 +421,13 @@ def discover_local_agent_commands(
 
     local_app_data_value = target.get("LOCALAPPDATA", "").strip()
     local_app_data = Path(local_app_data_value) if local_app_data_value else None
+    opencode = _native_command("opencode", target) or _newest(
+        root / prefix / "opencode-windows-x64/bin/opencode.exe"
+        for root in npm_directories
+        for prefix in ("node_modules", "node_modules/opencode-ai/node_modules")
+    )
+    if opencode:
+        commands["LOCAL_OPENCODE"] = (str(opencode),)
     codex = _native_command("codex", target)
     if codex is None and local_app_data is not None:
         codex = _newest(

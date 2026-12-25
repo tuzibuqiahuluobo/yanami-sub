@@ -7,7 +7,7 @@ import { Hint } from "./FieldHelp";
 import { useLanguage } from "./LanguageProvider";
 
 export const agentNames: Record<string, string> = {
-  LOCAL_AGY: "Antigravity CLI", LOCAL_CLAUDE: "Claude Code CLI", LOCAL_CODEX: "Codex CLI",
+  LOCAL_OPENCODE: "OpenCode CLI", LOCAL_AGY: "Antigravity CLI", LOCAL_CLAUDE: "Claude Code CLI", LOCAL_CODEX: "Codex CLI",
   LOCAL_DSH: "DeepSeek Harness CLI", LOCAL_CODEBUDDY: "CodeBuddy CLI", LOCAL_WORKBUDDY: "WorkBuddy CLI",
 };
 
@@ -18,6 +18,10 @@ const guides: Record<string, { install: string; verify: string; zh: string; ja: 
   LOCAL_CLAUDE: { install: "irm https://claude.ai/install.ps1 | iex", verify: "claude --version",
     zh: "运行 claude，按提示登录 Claude 账号或 Anthropic Console；使用 API 计费时，也可在 Windows 用户环境变量配置 ANTHROPIC_API_KEY，然后重启应用。", ja: "Claude を実行して、Claude アカウントまたは Anthropic Console にログインするようプロンプトを表示し、API で課金するとき、または Windows ユーザーの環境変数で ANTHROPIC_API_KEY を設定して、アプリを再起動することもできます。",
     en: "Run claude and sign in with a Claude or Anthropic Console account. For API billing, you can set ANTHROPIC_API_KEY in your Windows user environment, then restart this app." },
+  LOCAL_OPENCODE: { install: "npm install -g opencode-ai", verify: "opencode --version",
+    zh: "需要 2.3.2+。仅文本，免登录。明确选择才会使用，免费额度可能变化。",
+    en: "Requires 2.3.2+. Text only, no login. Opt-in only; free limits may change.",
+    ja: "2.3.2 以上。テキスト専用、ログイン不要。明示選択時のみ使用。無料枠は変更される場合があります。" },
   LOCAL_CODEX: { install: "npm install -g @openai/codex", verify: "codex --version",
     zh: "需要 Node.js 和 npm。装好后点“登录 FineSub 专用 Codex”用 ChatGPT 授权；也可在对应的 Codex 配置中登录 API Key。", ja: "Node.js と npm が必要です。「FineSub 専用 Codex にサインイン」に ChatGPT 権限を付与するか、対応する Codex 構成で API Key にサインインします。",
     en: "Requires Node.js with npm. Use ‘Sign in to Codex for FineSub’ to authenticate with ChatGPT, or authenticate with an API key in that Codex profile." },

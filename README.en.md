@@ -23,6 +23,10 @@
 
 <p align="center"><a href="README.md">简体中文</a> · <strong>English</strong></p>
 
+**[Preview 0.3.6 RC1.7](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.6-rc.1.post7)** · [Upgrade notes](docs/release-notes-v0.3.6-rc.1.post7.md)
+
+FineSub 0.9.0: in New Task or Batch → Speech recognition, look below speaker diarization for colour ASS, filler handling and partial results. Keep the SRT and optionally prefer ASS for burn-in. Wrong-language fallback needs an explicit language with MOSS Pro or Qwen ASR and may incur fees. Review partial results manually; automatic upload is disabled for tolerant jobs.
+
 ## Quick start
 
 Yanami Sub is a Windows desktop app built on [FineSub](https://github.com/caca2331/finesub). Use Whisper for local transcription. If you also want a translation, configure a local agent or an API in Settings.

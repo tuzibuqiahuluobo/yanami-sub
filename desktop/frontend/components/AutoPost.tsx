@@ -17,6 +17,7 @@ export function useAutoPost(
   items: {
     input: string;
     stage: string;
+    accept_flawed?: boolean;
     download_video_source?: boolean;
     llm_video?: string | null;
   }[],
@@ -39,9 +40,10 @@ export function useAutoPost(
     [rights, setRights] = useState("");
   const [height, size] = useState("1080"),
     [custom, override] = useState<Record<string, string>>({});
+  const [preferAss, setAss] = useState(false);
   const eligible = items.map(
     (x) =>
-      (/^https?:/i.test(x.input)
+      !x.accept_flawed && (/^https?:/i.test(x.input)
         ? !!x.download_video_source && !x.llm_video
         : isVideo(x.input)) &&
       ["translated-srt", "final-srt"].includes(x.stage),
@@ -92,7 +94,7 @@ export function useAutoPost(
   );
   const plan: AutoPlan = {
     uid,
-    eligible: selected,
+    preferAss, eligible: selected,
     inputs: items.map((i) => i.input),
     settings: items.map(({ input }, i) => ({
       title:
@@ -204,6 +206,9 @@ export function useAutoPost(
           "翻訳後に圧縮し Bilibili にアップロード",
         )}
       </SakugaCheck>
+      {enabled && <SakugaCheck className="checkbox-row" checked={preferAss} disabled={busy} onChecked={setAss}>
+        {t("优先压制彩色 ASS，不可用时用 SRT", "Prefer ASS for burn-in, otherwise SRT", "ASS を優先して焼き込み、なければ SRT")}
+      </SakugaCheck>}
       {enabled && (
         <>
           <strong>

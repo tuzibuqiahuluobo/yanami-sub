@@ -58,6 +58,8 @@ def _item_options(
     options = item.model_dump(mode="python")
     for key in ("diarize", "diarize_backend", "diarize_max_speakers", "speaker_tracks"):
         options.pop(key, None)
+    options.pop("ass_palette", None)
+    options.pop("allow_fish_repair", None)
     options.update(speech_call_options(item))
     options.update(llm_call_options(item))
     if unified_llm_contract():
@@ -196,6 +198,8 @@ def run_batch_request(
                         if path and not Path(path).expanduser().is_file():
                             raise ValueError(f"本条项目的参考文件不存在：{path} / Per-item reference file not found")
                 validate_side_track(effective_row)
+                from desktop.backend.worker.core09 import preserve_legacy_chat
+                preserve_legacy_chat(effective_row)
                 _prepare_task_knowledge(effective_row, stage=effective_row.stage,
                     config_files=getattr(route, "backup_files", None))
                 options = _item_options(effective_row, workers, task_id=f"{batch_id}-{index + 1}")

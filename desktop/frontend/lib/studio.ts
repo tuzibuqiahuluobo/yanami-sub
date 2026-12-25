@@ -67,6 +67,7 @@ export type PostRecord = {
   reason?: string;
 };
 export type AutoPlan = {
+  preferAss?: boolean;
   eligible?: boolean[];
   stamps?: string[];
   uid: string;
@@ -135,7 +136,7 @@ export function newRow(source: Source) {
     raw,
     info: {} as StudioResult,
     candidates: [] as string[],
-    subs: [] as string[],
+    subs: [subtitle, source.outputs?.finalAss || source.outputs?.rawAss].filter((v): v is string => !!v),
     result: {} as StudioResult,
     encoded: "",
     useEncoded: false,

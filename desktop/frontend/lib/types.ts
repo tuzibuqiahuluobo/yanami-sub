@@ -279,6 +279,13 @@ export interface TaskRequest {
   diarize?: "off" | "acoustics" | "judge-text" | "judge-audio";
   diarize_backend?: "nemotron3" | null;
   diarize_max_speakers?: number | null;
+  ass?: boolean;
+  ass_palette?: string;
+  small_track_lanes?: boolean;
+  filler_tier?: "保留" | "标准" | "精简" | null;
+  allow_fish_repair?: boolean;
+  accept_flawed?: boolean;
+  asr_fallback?: "mai2" | "scribe" | "gemini-transcribe" | null;
   speaker_tracks?: "off" | "srt" | "ass" | "both";
   /** One-run override of the shared subtitle-length knob; null follows it. */
   split_length_scale?: number | null;
@@ -287,7 +294,7 @@ export interface TaskRequest {
   llm_planning_media: "" | "text" | "audio" | "video";
   llm_retrieval: "none" | "local" | "native";
   llm_source?: "auto" | "api" | "agent" | "manual";
-  llm_agent?: "" | "LOCAL_AGY" | "LOCAL_CLAUDE" | "LOCAL_CODEX" | "LOCAL_DSH" | "LOCAL_WORKBUDDY" | "LOCAL_CODEBUDDY";
+  llm_agent?: "" | "LOCAL_AGY" | "LOCAL_CLAUDE" | "LOCAL_CODEX" | "LOCAL_DSH" | "LOCAL_WORKBUDDY" | "LOCAL_CODEBUDDY" | "LOCAL_OPENCODE";
   llm_difficulty: "quality" | "intermediate" | "efficiency";
   llm_continuity: "serial" | "parallel";
   llm_parallel_windows: number;

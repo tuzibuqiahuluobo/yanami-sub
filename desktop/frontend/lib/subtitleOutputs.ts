@@ -7,7 +7,7 @@ const SUBTITLE_OUTPUT_KEYS = [
 ] as const;
 
 const TASK_OUTPUT_KEYS = [
-  ...SUBTITLE_OUTPUT_KEYS,
+  ...SUBTITLE_OUTPUT_KEYS, "finalAss", "rawAss", "reviewReport",
   "stableJson",
   "alignedJson",
   "vocalAudio",

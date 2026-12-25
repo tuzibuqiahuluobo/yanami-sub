@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 from typing import Annotated, Any, Literal
 
 from pydantic import (
@@ -70,7 +72,7 @@ KnowledgeMode = Annotated[
     Literal["none", "read", "update"],
     BeforeValidator(lambda value: "read" if value == "collect" else value),
 ]
-LocalAgentTier = Literal["", "LOCAL_AGY", "LOCAL_CLAUDE", "LOCAL_CODEX", "LOCAL_DSH", "LOCAL_WORKBUDDY", "LOCAL_CODEBUDDY"]
+LocalAgentTier = Literal["", "LOCAL_AGY", "LOCAL_CLAUDE", "LOCAL_CODEX", "LOCAL_DSH", "LOCAL_WORKBUDDY", "LOCAL_CODEBUDDY", "LOCAL_OPENCODE"]
 
 
 def _normalize_asr_decode_batch(value: object) -> object:
@@ -255,6 +257,10 @@ class TaskDefaults(BaseModel):
     diarize: Literal["off", "acoustics", "judge-text", "judge-audio"] | None = None
     diarize_backend: SpeakerBackend = None
     diarize_max_speakers: int | None = Field(default=None, ge=1)
+    ass: bool | None = None
+    small_track_lanes: bool | None = None
+    filler_tier: Literal["保留", "标准", "精简"] | None = None
+    ass_palette: str | None = Field(default=None, pattern=r"^(#[0-9a-fA-F]{6}(,#[0-9a-fA-F]{6}){0,15})?$")
     speaker_tracks: Literal["off", "srt", "ass", "both"] | None = None
     llm_fast: Literal["auto", "on", "off"] | None = None
     llm_output_scale: float | None = Field(default=None, gt=0)
@@ -419,6 +425,13 @@ class TaskRequest(DesktopModel):
     diarize: Literal["off", "acoustics", "judge-text", "judge-audio"] = "off"
     diarize_backend: SpeakerBackend = None
     diarize_max_speakers: int | None = Field(default=None, ge=1)
+    ass: bool = True
+    small_track_lanes: bool = True
+    filler_tier: Literal["保留", "标准", "精简"] | None = None
+    allow_fish_repair: bool = False
+    accept_flawed: bool = False
+    asr_fallback: Literal["mai2", "scribe", "gemini-transcribe"] | None = None
+    ass_palette: str = Field(default="", pattern=r"^(#[0-9a-fA-F]{6}(,#[0-9a-fA-F]{6}){0,15})?$")
     speaker_tracks: Literal["off", "srt", "ass", "both"] = "off"
     # None = follow config.toml, then the calibrated default. Set per task only
     # to override the shared setting for this one run.
@@ -473,7 +486,11 @@ class TaskRequest(DesktopModel):
 
     @model_validator(mode="before")
     @classmethod
-    def ignore_retired_programme_reference(cls, value: Any) -> Any:
+    def ignore_retired_programme_reference(cls, value: Any, info: ValidationInfo) -> Any:
+        if isinstance(value, dict) and (info.context or {}).get("archive") and "ass" not in value:
+            value = {"ass": False, "small_track_lanes": False, "filler_tier": "保留", **value}
+            if "mai2" in (value.get("asr"), value.get("asr_rows")):
+                value["asr_repair"] = "off"
         # Old history and resume requests still open, but cannot use this feature.
         if isinstance(value, dict) and "programme_reference" in value:
             return {key: item for key, item in value.items() if key != "programme_reference"}
@@ -489,6 +506,8 @@ class TaskRequest(DesktopModel):
 
     @model_validator(mode="after")
     def validate_related_options(self):
+        if self.asr_fallback and (self.asr not in ("moss-pro", "qwen-asr") or not self.language or self.language == "auto"):
+            raise ValueError("备用转写需指定语言并使用 MOSS Pro 或 Qwen ASR / Fallback requires an explicit language and MOSS Pro or Qwen ASR")
         if self.link_format and (not self.download_video_source or not self.input.lower().startswith(("http://", "https://"))):
             raise ValueError("视频格式只适用于保留视频源的链接任务 / A video format requires a link and keep-video enabled")
         if self.speaker_tracks != "off" and self.diarize == "off" and self.asr == "local":
@@ -534,7 +553,8 @@ class TaskRequest(DesktopModel):
             value = value.splitlines()
         if not isinstance(value, (list, tuple)):
             raise ValueError("LLM model overrides must be a list of strings")
-        normalized = [str(item).strip() for item in value if str(item).strip()]
+        normalized = [re.sub(r"(^|[=,])(gemini-(?:free|paid)-decision-)1(?=,|$)", r"\1\g<2>2", str(item).strip())
+                      for item in value if str(item).strip()]
         if len(normalized) != len(set(normalized)):
             raise ValueError("LLM model overrides must not contain duplicate rows")
         return normalized

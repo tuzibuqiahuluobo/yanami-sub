@@ -118,11 +118,11 @@ class SettingsStore:
         keys = self._read_keys()
         asr_provider = request.asr_rows if request.asr == "moss-diarization-aligner" else request.asr
         required = {"moss-pro": ["MOSS_PRO"], "qwen-asr": ["QWEN_ASR"], "scribe": ["ELEVENLABS"]}
-        if asr_provider == "gemini-transcribe" and not (request.gemini_transcribe_paid and keys.get("GEMINI_PAID")):
-            required[asr_provider] = ["GEMINI_FREE"]
-        if asr_provider in required and not all(keys.get(name) for name in required[asr_provider]):
+        if "gemini-transcribe" in (asr_provider, request.asr_fallback) and not (request.gemini_transcribe_paid and keys.get("GEMINI_PAID")):
+            required["gemini-transcribe"] = ["GEMINI_FREE"]
+        if any(not keys.get(name) for provider in (asr_provider, request.asr_fallback) for name in required.get(provider, [])):
             return BridgeError(code="asr_credentials_required", message="所选云端转写缺少凭据，请在设置中填写。 / Configure credentials for the selected cloud transcription.", action="open_settings")
-        if asr_provider == "mai2" and not (keys.get("FINESUB_KEY_VERCEL_STT") or keys.get("FINESUB_KEY_OPENROUTER_STT") or (keys.get("FINESUB_KEY_AZURE_SPEECH") and keys.get("FINESUB_AZURE_SPEECH_ENDPOINT"))):
+        if "mai2" in (asr_provider, request.asr_fallback) and not (keys.get("FINESUB_KEY_VERCEL_STT") or keys.get("FINESUB_KEY_OPENROUTER_STT") or (keys.get("FINESUB_KEY_AZURE_SPEECH") and keys.get("FINESUB_AZURE_SPEECH_ENDPOINT"))):
             return BridgeError(code="asr_credentials_required", message="MAI2 需要 Vercel、OpenRouter 或 Azure 凭据。 / Configure Vercel, OpenRouter, or Azure credentials.", action="open_settings")
 
         if request.stage in {"translated-srt", "final-srt"}:

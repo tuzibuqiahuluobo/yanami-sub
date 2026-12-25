@@ -112,7 +112,7 @@ def _targets(source: str, *, free_only: bool, selected_agent: str = "") -> tuple
         for tier in sorted(tiers):
             # 0.6.0's CodeBuddy group contains credit-billed models. Detecting
             # a new CLI must not opt an old automatic task into that spend.
-            if tier == "LOCAL_CODEBUDDY" and selected_agent != tier:
+            if tier in {"LOCAL_CODEBUDDY", "LOCAL_OPENCODE"} and selected_agent != tier:
                 continue
             group = routes.model_groups.get(packaged_groups.get(tier, ""))
             if group is not None:
@@ -146,6 +146,7 @@ def _targets(source: str, *, free_only: bool, selected_agent: str = "") -> tuple
                 # bar the API branch enforces -- the earlier version chose a
                 # "primary" purely by the "-native-" naming convention, with
                 # no guarantee it could actually do correction/translation.
+                and target.id != "local-codex-gpt-6_3-astra"
                 and target.id in correction_targets
             ]
             primary = next((target for target in candidates if "-native-" not in target), None)

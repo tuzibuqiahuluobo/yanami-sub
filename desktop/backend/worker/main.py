@@ -363,7 +363,7 @@ def _publish_primary_output(
     return {key: str(destination)}
 
 
-def _publish_deliverable(generated: Path, desired: Path, *, source: Path, task_id: str) -> Path:
+def _publish_deliverable(generated: Path, desired: Path, *, source: Path, task_id: str, palette: str = "") -> Path:
     destination = _unclaimed_destination(desired, source=source)
     if destination != generated:
         temporary = destination.with_name(
@@ -371,7 +371,11 @@ def _publish_deliverable(generated: Path, desired: Path, *, source: Path, task_i
         )
         temporary.unlink(missing_ok=True)
         try:
-            shutil.copy2(generated, temporary)
+            if palette:
+                from desktop.backend.worker.core09 import coloured
+                temporary.write_text(coloured(generated.read_text(encoding="utf-8-sig"), palette), encoding="utf-8-sig")
+            else:
+                shutil.copy2(generated, temporary)
             os.replace(temporary, destination)
         finally:
             temporary.unlink(missing_ok=True)
@@ -405,6 +409,23 @@ def speech_model_provenance(paths: Any) -> str:
 
 def _publish_output(paths: Any, request: TaskRequest, *, task_id: str) -> dict[str, str]:
     outputs = _publish_primary_output(paths, request, task_id=task_id)
+    from desktop.backend.worker.core09 import review_report
+    if request.stage.endswith("-srt"):
+        report = review_report(paths, request.accept_flawed)
+        if report:
+            outputs["reviewReport"] = report
+    if request.ass:
+        for key, attr in (("final", "final_srt"), ("raw", "raw_srt")):
+            if key + "Srt" not in outputs:
+                continue
+            generated = Path(getattr(paths, attr)).with_suffix(".ass")
+            if generated.is_file() and not generated.is_symlink():
+                media = Path(request.input)
+                source = media.resolve() if media.is_file() else generated
+                desired = Path(outputs[key + "Srt"]).with_suffix(".ass")
+                destination = generated if desired == generated and not request.ass_palette else _publish_deliverable(
+                    generated, desired, source=source, task_id=task_id, palette=request.ass_palette)
+                outputs[key + "Ass"] = str(destination)
     if request.diarize == "off" and request.asr == "local":
         return outputs
     for key, attribute in (("speakerTimeline", "diar_json"), ("speakerRows", "diar_rows_json"), ("speakerJudge", "speaker_judge_json")):
@@ -511,6 +532,8 @@ def _execute_pipeline(
 ) -> Any:
     if stage in {"translated-srt", "final-srt"}:
         validate_side_track(request)
+        from desktop.backend.worker.core09 import preserve_legacy_chat
+        preserve_legacy_chat(request)
     _prepare_task_knowledge(request, stage=stage, knowledge=knowledge,
         config_files=getattr(route, "backup_files", None))
     from desktop.backend.worker.url_input import run_after_url_download

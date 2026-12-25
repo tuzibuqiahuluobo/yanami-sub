@@ -333,6 +333,7 @@ function useQueue(navigate: () => void) {
             if (item.state !== "done" || seen.has(i)) continue;
             seen.add(i);
             if (
+              item.outputs?.reviewReport || item.correction_skipped ||
               plan.eligible?.[i] === false ||
               item.input !== plan.inputs[i] ||
               item.state !== "done"
@@ -352,6 +353,7 @@ function useQueue(navigate: () => void) {
             });
             const title = r.spec.title;
             Object.assign(r.spec, plan.settings[i]);
+            if (plan.preferAss && item.outputs?.finalAss) r.spec.subtitle = item.outputs.finalAss;
             if (!r.spec.title) r.spec.title = title;
             try {
               r.stamp =

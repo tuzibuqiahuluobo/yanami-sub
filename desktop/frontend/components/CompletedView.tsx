@@ -48,7 +48,8 @@ export function CompletedView({
     }).catch((caught) => { if (active) setError(String(caught)); });
     return () => { active = false; };
   }, [task.taskId]);
-  const outputLabels: Record<string, string> = t.completed.labels;
+  const outputLabels: Record<string, string> = { ...t.completed.labels, finalAss: "ASS · " + t.completed.labels.finalSrt, rawAss: "ASS · " + t.completed.labels.rawSrt,
+    reviewReport: language === "ja" ? "要確認 · 自動アップロード停止" : language === "en" ? "Review required · auto-upload blocked" : "待复核 · 已阻止自动上传" };
   const outputs = taskOutputEntries(task.outputs);
   const speakerOutputs = outputs.filter(([key]) => key.startsWith("speaker:"));
   const outputRow = ([key, path]: [string, string]) => (

@@ -32,6 +32,10 @@ Yanami Sub is a Windows desktop app built on [FineSub](https://github.com/caca23
 
 </details>
 
+**[预览版 0.3.6 RC1.7](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.6-rc.1.post7)** · [升级注意事项](docs/release-notes-v0.3.6-rc.1.post7.md)
+
+基于 FineSub 0.9.0。新建任务或批处理 → 语音识别，在说话人分离下方调整彩色 ASS、语气词和容错。原 SRT 仍保留；压制时可优先用 ASS。错语种备用转写仅适用于指定语言的 MOSS Pro / Qwen ASR，可能额外收费。容错任务请先人工复核，不自动上传。
+
 ## 快速上手
 
 基于 [FineSub](https://github.com/caca2331/finesub) 的字幕工作台。先用本地 Whisper 生成原文字幕；需要翻译时，再配置本地 Agent 或 API。

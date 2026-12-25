@@ -52,8 +52,8 @@ def source(tmp_path):
 
 def test_every_build_caller_uses_the_same_exact_core_descriptor():
     pin = json.loads((ROOT / "desktop/resources/core-source.json").read_text("utf-8"))
-    assert pin == {"repository": "caca2331/finesub", "tag": "v0.8.0", "version": "0.8.0",
-                   "commit": "3ffc8ea07e4ba27599c2c3f32108570a2ce716da"}
+    assert pin == {"repository": "caca2331/finesub", "tag": "v0.9.0", "version": "0.9.0",
+                   "commit": "c9aa3b2fabbe2be6901adcac7eabac9d660d0468"}
     project = tomllib.loads((ROOT / "pyproject.toml").read_text("utf-8"))
     assert f'finesub=={pin["version"]}' in project["project"]["dependencies"]
     for workflow in ("ci.yml", "build-windows.yml"):
