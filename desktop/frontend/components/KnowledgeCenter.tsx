@@ -34,7 +34,7 @@ import type {
 } from "@/lib/types";
 
 import { useLanguage } from "./LanguageProvider";
-import { SakugaText } from "./SakugaControls";
+import { SakugaButton, SakugaText } from "./SakugaControls";
 import { useToast } from "./ToastProvider";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { KnowledgeStructure } from "./KnowledgeStructure";
@@ -635,6 +635,15 @@ export function KnowledgeCenter({ tasks, routing }: KnowledgeCenterProps) {
               <button type="button" className="button button-secondary" disabled={busy} onClick={() => confirmAction(t.knowledge.maintenance.phaseConfirm, () => void runMaintenance("phase-b", ["--execute"]))}>{t.knowledge.maintenance.phaseApply}</button>
             </div>
             <KnowledgeSignals text={output} />
+            <div className="knowledge-command-group">
+              <strong>{language==="zh"?"迁移字幕风格":language==="en"?"Migrate subtitle styles":"字幕スタイルの移行"}</strong>
+              <SakugaButton variant="secondary" compact disabled={busy} onClick={()=>void runMaintenance("migrate-style")}>{t.knowledge.preview}</SakugaButton>
+              {[[false,t.knowledge.run],[true,t.knowledge.runAndApply]].map(([apply,label])=>
+                <SakugaButton key={String(apply)} variant="secondary" compact disabled={busy} onClick={()=>confirmAction(
+                  (language==="zh"?"将对所有待迁移风格重新调用模型，可能计费。":language==="ja"?"未移行の全スタイルでモデルを再実行します。料金が発生する場合があります。":"Run the model again on all pending styles. Charges may apply. ")+
+                  (apply?(language==="zh"?"本次会写入新结果，不是应用之前的预览。":language==="ja"?"前のプレビューではなく新しい結果を書き込みます。":"New results will be written, not the earlier preview."):""),
+                  ()=>void runMaintenance("migrate-style",apply?["--execute","--apply"]:["--execute"]))}>{label}</SakugaButton>)}
+            </div>
             <div className="knowledge-command-group">
               <strong>{t.knowledge.maintenance.verify}</strong>
               <button type="button" className="button button-secondary" disabled={busy} onClick={() => void runMaintenance("verify")}>{t.knowledge.preview}</button>

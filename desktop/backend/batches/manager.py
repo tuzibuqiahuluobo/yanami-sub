@@ -400,7 +400,7 @@ class BatchManager:
                 if field in desktop:
                     normalized[field] = desktop[field]
             try:
-                normalized.update(moss_pro_paid=False, gemini_transcribe_paid=False, allow_fish_repair=False, asr_fallback=None, accept_flawed=False)
+                normalized.update(moss_pro_paid=False, gemini_transcribe_paid=False, allow_fish_repair=False)
                 if desktop and "ass" not in normalized:
                     normalized.update(ass=False, small_track_lanes=False, filler_tier="保留")
                 items.append(BatchItemRequest.model_validate(normalized))

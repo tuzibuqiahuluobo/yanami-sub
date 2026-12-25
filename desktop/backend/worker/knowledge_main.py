@@ -31,6 +31,7 @@ _MAINTENANCE_COMMANDS = {
     "candidates",
     "verify",
     "repair",
+    "migrate-style",
     "ingest",
 }
 _SHARE_COMMANDS = {
@@ -212,6 +213,8 @@ def _entry(name: str, rev: int | None) -> dict[str, Any]:
 
 def _run_cli(kind: str, command: str, args: list[str], content: str = "") -> dict[str, Any]:
     allowed = _MAINTENANCE_COMMANDS if kind == "maintenance" else _SHARE_COMMANDS
+    if command == "migrate-style" and args not in ([], ["--execute"], ["--execute", "--apply"]):
+        raise ValueError("Unexpected style migration options")
     if command not in allowed:
         raise ValueError(f"unsupported {kind} command: {command}")
     if any("\x00" in value for value in args):

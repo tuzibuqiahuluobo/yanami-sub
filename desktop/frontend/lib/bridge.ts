@@ -457,6 +457,7 @@ function previewApi(): DesktopApi {
     async openBatchDirectory() {
       return { path: "C:/Yanami Sub/tasks/batches/batch-preview" };
     },
+    async reviewTimeline() {return {rows:[]};},
     async openBatchOutput(_batchId, path) {
       return { path };
     },
@@ -1067,6 +1068,7 @@ function nativeApi(): DesktopApi {
     listBatches: () => call<BatchSnapshot[]>("list_batches"),
     openBatchDirectory: (batchId) =>
       call<{ path: string }>("open_batch_directory", batchId),
+    reviewTimeline: (path,batchId) => call("review_timeline",path,batchId),
     openBatchOutput: (batchId, path) =>
       call<{ path: string }>("open_batch_output", batchId, path),
     openBatchLog: (batchId) =>

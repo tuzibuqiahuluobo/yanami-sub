@@ -329,3 +329,11 @@
     grid-column: 3;
   }
 }
+.batch-deliverables, .review-times { min-width:0; margin-block:8px; }
+.batch-deliverable {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-block:6px}
+.batch-deliverable .result-path {min-width:0;flex:1 1 180px;overflow-wrap:anywhere;white-space:normal}
+.review-times {padding:12px;border:1px solid var(--border);border-inline-start:3px solid #d98547;border-radius:12px}
+.review-times summary,.batch-deliverables summary {cursor:pointer;font-weight:600}
+.review-times ol {max-height:14rem;overflow:auto;padding-inline-start:24px}
+.review-times li {padding-block:4px}
+.review-times code {user-select:text;font-variant-numeric:tabular-nums}

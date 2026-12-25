@@ -17,7 +17,7 @@ import type {
 
 import { CustomSelect } from "./CustomSelect";
 import { FieldHelp, Hint } from "./FieldHelp";
-import { SakugaCheck, SakugaText } from "./SakugaControls";
+import { SakugaButton, SakugaCheck, SakugaText } from "./SakugaControls";
 import { Core09Settings } from "./Core09Settings";
 import { SpeakerSettings } from "./SpeakerSettings";
 import { useLanguage } from "./LanguageProvider";
@@ -384,9 +384,17 @@ export function TaskSettings({
                 options={[{ value: "", label: language === "ja" ? "設定のプリセットに従う" : language === "en" ? "Use settings preset" : "跟随设置中的预设" },
                   ...(routing?.presets ?? []).map((item) => ({ value: item.id, label: presetLabel(item.id, item.name, language) }))]} />
             </div> : null}
+            {translationSelected && routing?.targets.some(t=>t.id==="local-codex-gpt-6_3-astra") && <div className="field field-wide">
+              <FieldHelp label="Codex · GPT-6.3 Astra" hint={language==="zh"?"先在设置中登录 FineSub 专用 Codex。选择后切换至手动路由，使用音频或视频纠错。":language==="en"?"Sign in to Codex for FineSub first. Switch to manual routing for audio or video correction.":"設定で FineSub 専用 Codex にログインしてください。音声・動画の校正用に手動ルートに切り替えます。"}/>
+              <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{(["audio","video"] as const).map(media=>
+                <SakugaButton key={media} variant="secondary" compact disabled={disabled || Boolean(routing.error)}
+                  onClick={()=>onChange({llm_source:"manual",llm_agent:"",llm_model:["local-codex-gpt-6_3-astra"],llm_media:media,llm_correction_media:"",llm_planning_media:"",llm_preset_defaults:false})}>
+                  {media==="audio"?(language==="zh"?"使用 Astra 音频":language==="ja"?"Astra 音声":"Use Astra audio"):(language==="zh"?"使用 Astra 视频":language==="ja"?"Astra 動画":"Use Astra video")}
+                </SakugaButton>)}</div>
+            </div>}
             {source === "agent" ? <div className="field field-wide task-route-field">
               <FieldHelp label={t.newTask.settings.agentChoice}
-                hint={language === "ja" ? `AGYモデルでは、オーディオまたはビデオがサポートされており、Codex、Claude、DSH、${unifiedMedia ? "CodeBuddy" : "WorkBuddy"} プレーンテキストを使用します。ネットワーク検索には、適切なルーティングとアカウント権限が必要です。CLI が検出されても、ログオンしているわけではありません。` : language === "en" ? `Some AGY models accept audio or video. Codex, Claude, DSH and ${unifiedMedia ? "CodeBuddy" : "WorkBuddy"} use text. Web search needs a matching route and account access. CLI detection does not verify sign-in.` : `AGY 部分模型支持音频或视频；Codex、Claude、DSH、${unifiedMedia ? "CodeBuddy" : "WorkBuddy"} 使用纯文本。联网搜索需要相应路由和账号权限；检测到 CLI 不代表已登录。`} />
+                hint={language==="zh"?"部分 AGY 模型和 Codex Astra 支持音视频。OpenCode 仅支持文本，须手动选择。检测到 CLI 不代表已登录。":language==="en"?"Some AGY models and Codex Astra accept audio and video. OpenCode is text only and opt-in. CLI detection does not confirm login.":"一部の AGY と Codex Astra は音声・動画に対応。OpenCode はテキスト専用で明示選択が必要です。CLI 検出はログイン確認ではありません。"} />
               <CustomSelect
                 value={request.llm_agent ?? ""}
                 disabled={disabled || !translationSelected}

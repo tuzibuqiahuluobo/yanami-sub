@@ -1,4 +1,5 @@
 "use client";
+import { ReviewTimeline } from "./ReviewTimeline";
 
 import {
   Check,
@@ -86,6 +87,7 @@ export function CompletedView({
       </header>
 
       <section className="completed-card">
+        {task.outputs.reviewReport && <ReviewTimeline key={task.outputs.reviewReport} path={task.outputs.reviewReport}/> }
         <div className="completed-summary">
           <div className={`success-mark${rawFallback ? " is-partial" : ""}`}
             data-saved-pop={animateSavedSubtitle || undefined}

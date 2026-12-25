@@ -54,7 +54,7 @@ export function ConfigMigration({ onApplied }: { onApplied?: () => Promise<void>
 
   return <div className="routing-config-migration">
     <div className="routing-actions">
-      <span>{language === "ja" ? "旧設定の変換" : zh ? "旧版配置转换" : "Legacy configuration conversion"}</span>
+      <span>{language === "ja" ? "旧設定の変換 · Decision 1 → 2" : zh ? "旧版配置转换 · Decision 1 → 2" : "Legacy configuration conversion · Decision 1 → 2"}</span>
       <button type="button" className="button button-secondary button-compact" disabled={busy} onClick={() => void preview()}>
         {busy ? (language === "ja" ? "処理中..." : zh ? "正在处理…" : "Working…") : (language === "ja" ? "プレビュー変換" : zh ? "预览转换" : "Preview conversion")}
       </button>
@@ -64,11 +64,11 @@ export function ConfigMigration({ onApplied }: { onApplied?: () => Promise<void>
     {plan ? <div aria-live="polite">
       <code style={{ overflowWrap: "anywhere" }}>{plan.config_path}</code>
       {plan.changes.length ? <><p>{language === "ja" ? "変更予定 (未書き込み)" : zh ? "拟更改（尚未写入）" : "Proposed changes (not applied)"}</p>
-        <ul>{plan.changes.map((change) => <li key={change}>{change}</li>)}</ul></> : null}
+        <ul>{plan.changes.map((change,i) => <li key={i}>{change}</li>)}</ul></> : null}
       {plan.issues.map((issue) => <p className="routing-error" key={issue}>{issue}</p>)}
       {plan.status === "ready" ? <button type="button" className="button button-primary button-compact" disabled={busy} onClick={() => setConfirm(true)}>
         {language === "ja" ? "変更を確認..." : zh ? "确认更改…" : "Review and confirm…"}
-      </button> : plan.status === "current" ? <p>{language === "ja" ? "変換する古いメディア設定はありません。" : zh ? "没有需要转换的旧媒体设置。" : "No legacy media settings to convert."}</p>
+      </button> : plan.status === "current" ? <p>{language === "ja" ? "変換する古い設定はありません。" : zh ? "没有需要转换的旧设置。" : "No legacy settings to convert."}</p>
         : plan.status === "legacy" ? <p>{language === "ja" ? "現在のカーネルでは、この変換は有効になっていません。" : zh ? "当前内核尚不启用此转换。" : "Conversion is not enabled for this core."}</p> : null}
     </div> : null}
     {result ? <p role="status">{language === "ja" ? "設定が更新されました。プライベートバックアップ:" : zh ? "配置已更新。私有备份：" : "Configuration updated. Private backup: "}<code style={{ overflowWrap: "anywhere" }}>{result.backup_path}</code>

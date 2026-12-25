@@ -101,4 +101,7 @@
   justify-content: flex-end;
   gap: 10px;
 }
+.page-batch .dialog-card {max-height:90vh;overflow:auto}
+.page-batch .dialog-card p {max-height:40vh;overflow:auto;white-space:pre-line;line-height:1.65}
+.page-batch .dialog-actions {flex-wrap:wrap}
 

@@ -560,11 +560,18 @@ class DesktopBridge:
                     "ignored_fields": [],
                 }
             request, ignored = self.batches.import_manifest(Path(selected))
+            pending = []
+            for index, item in enumerate(request.items):
+                if item.asr_fallback or item.accept_flawed:
+                    pending.append(dict(index=index, asr_fallback=item.asr_fallback, accept_flawed=item.accept_flawed))
+                    item.asr_fallback = None
+                    item.accept_flawed = False
             return {
                 "cancelled": False,
                 "path": str(Path(selected).expanduser().resolve()),
                 "request": request,
                 "ignored_fields": ignored,
+                "review_options": pending,
             }
 
         return self._guard(import_manifest)
@@ -2005,6 +2012,20 @@ class DesktopBridge:
             return {"path": str(target)}
 
         return self._guard(open_directory)
+
+    def review_timeline(self, output_path: str, batch_id: str = "") -> dict[str, Any]:
+        from desktop.backend.worker.core09 import read_timeline
+
+        def read():
+            rows = []
+            def collect(path):
+                rows.extend(read_timeline(path))
+            if batch_id:
+                self.batches.open_owned_output(batch_id, output_path, collect)
+            else:
+                self.jobs.open_owned_output(output_path, collect)
+            return {"rows": rows}
+        return self._guard(read)
 
     def open_batch_output(self, batch_id: str, output_path: str) -> dict[str, Any]:
         if self.batches is None:

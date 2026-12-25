@@ -1,4 +1,6 @@
 "use client";
+import { ConfirmDialog } from "./ConfirmDialog";
+import { BatchOutputs } from "./ReviewTimeline";
 import { TaskPreflight } from "./TaskPreflight";
 import { CustomSelect } from "./CustomSelect";
 import { SideTrackField } from "./SideTrackField";
@@ -6,7 +8,6 @@ import { SideTrackField } from "./SideTrackField";
 import {
   ArrowDown,
   ArrowUp,
-  ExternalLink,
   FileDown,
   FilePlus2,
   FileUp,
@@ -117,6 +118,8 @@ export function BatchQueue({
   const [asrQueueSize, setAsrQueueSize] = useState(4);
   const [retryFailed, setRetryFailed] = useState(1);
   const [manifestBusy, setManifestBusy] = useState(false);
+  const [approval, askApproval] = useState<{message:string;resolve:(yes:boolean)=>void}>();
+  const tr=(zh:string,en:string,ja:string)=>language==="zh"?zh:language==="ja"?ja:en;
   const [manifestNotice, setManifestNotice] = useState("");
   const [intakeDraft, setIntakeDraft] = useState("");
   const [dragging, setDragging] = useState(false);
@@ -317,6 +320,13 @@ export function BatchQueue({
     try {
       const result = await desktopApi.importBatchManifest();
       if (result.cancelled || !result.request) return;
+      const pending=result.review_options || [];
+      if(pending.length){
+        const message=tr("备用转写会把错误片段发给所列服务，可能付费。容错任务不自动上传。","Fallback sends failed clips to the listed providers and may cost extra. Tolerant tasks skip auto-upload.","失敗区間を表示サービスに送信し、料金が発生する場合があります。エラー許容時は自動送信しません。")
+          +"\n"+pending.map(o=>"#"+(o.index+1)+" · "+[o.asr_fallback,o.accept_flawed?tr("容错","Partial results","エラー許容"):""].filter(Boolean).join(" + ")).join("\n");
+        const accepted=await new Promise<boolean>(resolve=>askApproval({message,resolve}));
+        if(accepted) for(const {index,...options} of pending) Object.assign(result.request.items[index],options);
+      }
       setItems(result.request.items);
       setEditingSource(null);
       setWorkers(result.request.workers);
@@ -409,6 +419,10 @@ export function BatchQueue({
   const showBuilder = snapshot === null;
   return (
     <div className="page page-batch">
+      {approval && <ConfirmDialog open config={{id:"import-retry-options",allowRemember:false,
+        title:tr("恢复清单中的重试设置？","Restore retry settings?","再試行設定を復元しますか？"),
+        message:approval.message,confirmLabel:tr("确认恢复","Restore","復元"),cancelLabel:tr("保持关闭并导入","Import with options off","オフで読み込む")}}
+        onCancel={()=>{approval.resolve(false);askApproval(undefined)}} onConfirm={()=>{approval.resolve(true);askApproval(undefined)}}/>}
       <header className="page-header">
         <div>
           <h1>{t.batch.title}</h1>
@@ -653,7 +667,7 @@ export function BatchQueue({
                   <strong>{item.label}</strong>
                   <small>{item.error || item.skip_reason || (item.stage ? `${t.batch.stage}: ${item.stage}` : item.input)}</small>
                   {item.state === "done" && snapshot.request.items[item.index]?.diarize && snapshot.request.items[item.index]?.diarize !== "off" && !item.outputs.speakerTimeline ? <small>{language === "ja" ? "スピーカータグが生成されませんでした。共有ログを確認してください。通常の字幕は引き続き使用できます。" : language === "en" ? "Speaker labels were not produced; see the shared log. Ordinary subtitles remain available." : "说话人标签未生成，请查看共享日志；普通字幕仍可使用。"}</small> : null}
-                  {item.state === "done" ? <><code className="result-path">{Object.values(item.outputs).join("\n")}</code><code className="result-path">{snapshot.log_path}</code><button type="button" className="button button-secondary button-compact" onClick={() => void desktopApi.openBatchLog(snapshot.batch_id)}>{language === "ja" ? "共有バッチログ" : language === "en" ? "Shared batch log" : "共享批次日志"}</button></> : null}
+                  {item.state === "done" ? <><BatchOutputs batchId={snapshot.batch_id} outputs={item.outputs}/><code className="result-path">{snapshot.log_path}</code><button type="button" className="button button-secondary button-compact" onClick={() => void desktopApi.openBatchLog(snapshot.batch_id)}>{language === "ja" ? "共有バッチログ" : language === "en" ? "Shared batch log" : "共享批次日志"}</button></> : null}
                   {snapshot.state !== "running" && item.state === "done" && item.outputs.rawSrt &&
                     !item.outputs.translatedSrt && !item.outputs.finalSrt ? <button type="button"
                       className="button button-secondary button-compact" disabled={busy}
@@ -664,9 +678,7 @@ export function BatchQueue({
                 <span className={`resource-label is-${item.correction_skipped ? "advisory" : item.state === "done" ? "ready" : item.state === "failed" ? "failed" : "neutral"}`}>
                   {item.correction_skipped ? <><X size={12} />{t.batch.correctionSkipped}</> : t.batch.itemStates[item.state]}
                 </span>
-                {Object.entries(item.outputs).map(([name, path]) => (
-                  <button type="button" className="icon-button" aria-label={`${name}: ${path}`} key={name} onClick={() => void desktopApi.openBatchOutput(snapshot.batch_id, path)}><ExternalLink size={14} /></button>
-                ))}
+
               </article>
             ))}
           </div>

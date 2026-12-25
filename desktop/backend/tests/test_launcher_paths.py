@@ -388,6 +388,7 @@ def test_bridge_exposes_only_the_public_desktop_api(tmp_path: Path) -> None:
         "open_batch_output",
         "open_batch_log",
         "open_install_logs",
+        "review_timeline",
         "open_output",
         "relocate_data",
         "purge_rebuildable_data",

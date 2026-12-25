@@ -166,3 +166,15 @@ def test_bridge_requires_idle_activity_and_reports_applied_config_even_if_refres
     result = bridge.apply_config_migration(plan["token"], True)
     assert result["ok"] and result["data"]["restart_required"]
     assert migration.preview_config_migration(modern)["status"] == "current"
+
+
+def test_decision_upgrade_preserves_private_fields_and_comments(modern, monkeypatch):
+    from finesub.llm.routing import model_routes
+    monkeypatch.setattr(model_routes, "load_model_routes", lambda **kw: None)
+    old = '[llm.presets.mine.bindings]\nroute="gemini-free-decision-1" # gemini-free-decision-1\n[private]\nkey="gemini-paid-decision-1"\n'
+    modern.write_bytes(old.encode())
+    plan = migration.preview_config_migration(modern)
+    assert plan["changes"] == ["gemini-free-decision-1 → gemini-free-decision-2"]
+    assert modern.read_bytes() == old.encode()
+    migration.apply_config_migration(modern, plan["token"], confirmed=True)
+    assert modern.read_bytes() == old.replace("decision-1", "decision-2", 1).encode()

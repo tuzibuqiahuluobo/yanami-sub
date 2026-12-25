@@ -606,6 +606,7 @@ class KnowledgeCommandRequest(DesktopModel):
         "candidates",
         "verify",
         "repair",
+        "migrate-style",
         "ingest",
     ]
     args: list[str] = Field(default_factory=list, max_length=64)

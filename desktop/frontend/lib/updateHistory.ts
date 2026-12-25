@@ -27,6 +27,15 @@ export function localizedNotes(version: string | undefined, language: Language) 
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.6-rc.1.post8",
+    title: {zh:"分轨配色与字幕复核",en:"Track colours and subtitle review",ja:"話者の配色と字幕の確認"},
+    notes: {
+      zh:["单次和批处理增加 Astra 音视频入口、复核时间码；分轨 ASS 同步描边配色。","导入批次先确认备用转写与容错。支持知识库风格迁移和 Decision 2 配置转换。"],
+      en:["Astra audio/video shortcuts, review timecodes and consistent ASS outlines in single and batch jobs.","Confirm imported fallback and partial results. Migrate styles and legacy Decision settings."],
+      ja:["単体・一括に Astra 音声・動画、確認用時刻、話者別 ASS の配色を追加。","再試行設定を確認して読み込み。スタイルと Decision 2 設定の移行に対応。"]
+    }
+  },
+  {
     version: "0.3.6-rc.1.post7",
     title: { zh:"彩色字幕与片段重试", en:"Colour subtitles and segment retries", ja:"色付き字幕と区間の再試行" },
     notes: {

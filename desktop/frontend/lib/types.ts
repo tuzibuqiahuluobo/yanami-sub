@@ -375,6 +375,7 @@ export interface BatchManifestImportResult {
   path: string | null;
   request: BatchRequest | null;
   ignored_fields: string[];
+  review_options?: {index:number; asr_fallback: TaskRequest["asr_fallback"]; accept_flawed:boolean}[];
 }
 
 export interface BatchManifestExportResult {
@@ -502,6 +503,7 @@ export type KnowledgeMaintenanceCommand =
   | "phase-b"
   | "candidates"
   | "verify"
+  | "migrate-style"
   | "repair"
   | "ingest";
 
@@ -831,6 +833,7 @@ export interface DesktopApi {
   getBatchCompletion(afterRun: number): Promise<BatchCompletion | null>;
   listBatches(): Promise<BatchSnapshot[]>;
   openBatchDirectory(batchId: string): Promise<{ path: string }>;
+  reviewTimeline(path:string,batchId:string):Promise<{rows:{kind:string;time:string}[]}>;
   openBatchOutput(batchId: string, path: string): Promise<{ path: string }>;
   openBatchLog(batchId: string): Promise<{ path: string }>;
   installResource(resourceId: string, automatic?: boolean): Promise<ResourceInstallSnapshot>;

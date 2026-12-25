@@ -1,8 +1,8 @@
 {
   "channel": "beta",
   "platform": "windows-x64",
-  "launcherVersion": "0.3.6-rc.1.post7",
+  "launcherVersion": "0.3.6-rc.1.post8",
   "schemaVersion": 1,
-  "appVersion": "0.3.6-rc.1.post7",
+  "appVersion": "0.3.6-rc.1.post8",
   "releaseRepository": "tuzibuqiahuluobo/yanami-sub"
 }

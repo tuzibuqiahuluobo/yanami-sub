@@ -23,7 +23,9 @@
 
 <p align="center"><a href="README.md">简体中文</a> · <strong>English</strong></p>
 
-**[Preview 0.3.6 RC1.7](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.6-rc.1.post7)** · [Upgrade notes](docs/release-notes-v0.3.6-rc.1.post7.md)
+**[Preview 0.3.6 RC1.8](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.6-rc.1.post8)** · [Upgrade notes](docs/release-notes-v0.3.6-rc.1.post8.md)
+
+RC1.8 adds Astra shortcuts, style migration, review timecodes and consistent ASS track colours. Confirm fallback and partial results when importing a batch.
 
 FineSub 0.9.0: in New Task or Batch → Speech recognition, look below speaker diarization for colour ASS, filler handling and partial results. Keep the SRT and optionally prefer ASS for burn-in. Wrong-language fallback needs an explicit language with MOSS Pro or Qwen ASR and may incur fees. Review partial results manually; automatic upload is disabled for tolerant jobs.
 

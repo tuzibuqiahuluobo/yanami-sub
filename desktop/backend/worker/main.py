@@ -448,9 +448,13 @@ def _publish_output(paths: Any, request: TaskRequest, *, task_id: str) -> dict[s
         if generated.is_symlink():
             raise ValueError("Speaker outputs must not be symlinks")
         destination = generated
+        palette = request.ass_palette if generated.suffix.lower() == ".ass" else ""
         if source.is_file():
             destination = _publish_deliverable(generated, source.resolve().with_name(f"{source.stem}-{generated.name}"),
-                                             source=source.resolve(), task_id=task_id)
+                                             source=source.resolve(), task_id=task_id, palette=palette)
+        elif palette:
+            destination = _publish_deliverable(generated, directory.parent / generated.name,
+                                              source=generated, task_id=task_id, palette=palette)
         outputs[f"speaker:{generated.name}"] = str(destination)
     return outputs
 

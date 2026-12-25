@@ -130,6 +130,9 @@ def _plan(path: Path):
         if not isinstance(llm, dict):
             raise ValueError("[llm] must be a table")
         candidate, changes = _media_text(original.decode("utf-8"), llm)
+        targets = {**RENAMED_TARGETS, **{
+            f"gemini-{tier}-decision-1": f"gemini-{tier}-decision-2" for tier in ("free", "paid")
+        }}
         lines = candidate.splitlines(keepends=True)
         token_pattern = re.compile(r""""(?:[^"\\]|\\.)*"|'[^']*'|#[^\r\n]*""")
         for section, (start, end) in _table_spans(candidate.splitlines()).items():
@@ -139,8 +142,8 @@ def _plan(path: Path):
                 def rename(match):
                     token = match[0]
                     value = token[1:-1]
-                    if not token.startswith("#") and value in RENAMED_TARGETS:
-                        replacement = RENAMED_TARGETS[value]
+                    if not token.startswith("#") and value in targets:
+                        replacement = targets[value]
                         changes.append(f"{value} → {replacement}")
                         return token[0] + replacement + token[-1]
                     return token

@@ -167,6 +167,7 @@ PUBLIC_BRIDGE_METHODS = (
     "open_batch_output",
     "open_batch_log",
     "open_install_logs",
+    "review_timeline",
     "open_output",
     "relocate_data",
     "purge_rebuildable_data",

@@ -47,3 +47,34 @@ def test_style_preserves_text_and_review_survives_cleanup(tmp_path):
     from pathlib import Path
     result = Path(review_report(paths, False))
     assert result.parent == tmp_path and "hidden" not in result.read_text(encoding="utf-8-sig")
+
+
+def test_named_tracks_keep_the_same_outline_even_in_isolation():
+    palette = "#123456,#abcdef"
+    second = "Style: B,font,22,x,y,&H008C4E1E,0"
+    assert "&H00EFCDAB" in coloured(second, palette)
+    assert "&H00EFCDAB" in coloured("Style: A,font,22,x,y,&H00111111,0\n"+second, palette)
+    assert "&H007A7A7A" in coloured(second.replace("8C4E1E", "7A7A7A"), palette)
+
+
+def test_review_timeline_no_model_content(tmp_path):
+    from pathlib import Path
+    from desktop.backend.worker.core09 import read_timeline
+    root = tmp_path / "video.llm-artifacts"
+    root.mkdir()
+    paths = SimpleNamespace(task_artifact_dir=root, final_srt=tmp_path/"video.srt", stable_json=tmp_path/"video-stable.json")
+    (root/"video-research-context.json").write_text('{"flawed":{"chunks":["secret"]}}')
+    paths.stable_json.write_text('{"metadata":{"joint_asr":[{"flawed":[62.1,100]}]}}')
+    (root/"correction-windows.jsonl").write_text('{"clip_start":3610,"flawed":{"content":"secret"}}\n')
+    report = Path(review_report(paths, False))
+    assert "secret" not in report.read_text(encoding="utf-8-sig")
+    assert "Context" in report.read_text(encoding="utf-8-sig")
+    assert list(read_timeline(report)) == [{"kind":"LLM","time":"01:00:10"},{"kind":"ASR","time":"00:01:02 – 00:01:40"}]
+    with pytest.raises(ValueError):
+        list(read_timeline(paths.stable_json))
+
+
+def test_style_migration_rejects_unchecked_flags():
+    from desktop.backend.worker.knowledge_main import _run_cli
+    with pytest.raises(ValueError, match="Unexpected style"):
+        _run_cli("maintenance", "migrate-style", ["--apply"])
