@@ -62,10 +62,10 @@ The demos show the Chinese interface. To switch the app to English, open **Setti
 | ![Create a terminology entry](docs/manual/media/knowledge.webp) | **[Knowledge](docs/manual/knowledge.md)**<br>Create an entry for a series or project. Give it a name and list preferred translations in the description. |
 | ![Check the runtime](docs/manual/media/resources.webp) | **[Resources](docs/manual/resources.md)**<br>Run diagnostics, check Python and FFmpeg, and install missing components. For online videos, check yt-dlp too. |
 | ![Change the theme and toggle animations](docs/manual/media/settings.webp) | **[Settings](docs/manual/settings.md)**<br>Choose a theme and turn interface animations on or off. |
-| ![Download a YouTube subtitle track](docs/manual/media/tools.webp) | **[Tools](docs/manual/tools.md)**<br>Paste a YouTube link, inspect the available tracks, choose a language and format, then save the subtitles. |
+| ![Download a YouTube subtitle track](docs/manual/media/tools.webp) | **[Tools](docs/manual/tools.md)**<br>Download the catalog in Resources, install Caption download, paste a video link, select a track and format, then save. |
 | ![Prepare a local diagnostic report](docs/manual/media/feedback.webp) | **[Feedback](docs/manual/feedback.md)**<br>Describe the issue, attach relevant files and package the logs locally. Review them for private information before posting a public issue. |
 
-Recorded in RC1.6 with sample data. The layout and labels may differ slightly in 0.3.6.
+These looping demos use the 0.3.6 interface with sample files, simulated results and shortened wait times. The [manual](docs/manual/README.md) includes 1080p videos at 60 fps with Chinese instructions.
 
 [Full manual](docs/manual/README.md) · [Installation help](docs/manual/resources.md) · [Share knowledge entries](docs/knowledge-sharing.zh-CN.md) · [Upgrade from an older version](docs/manual/settings.md)
 

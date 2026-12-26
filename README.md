@@ -71,10 +71,10 @@ Yanami Sub is a Windows desktop app built on [FineSub](https://github.com/caca23
 | ![为作品建立术语条目](docs/manual/media/knowledge.webp) | **[知识库](docs/manual/knowledge.md)**<br>条目 → 新建条目 → 填名称和简介 → 创建条目。 |
 | ![检查 Python、FFmpeg 和下载组件](docs/manual/media/resources.webp) | **[资源](docs/manual/resources.md)**<br>开始诊断 → 检查 Python 和 FFmpeg → 按需安装缺少的项目。 |
 | ![切换主题，调整界面动效](docs/manual/media/settings.webp) | **[设置](docs/manual/settings.md)**<br>外观与音效 → 选择主题 → 调整动画效果。 |
-| ![下载 YouTube 已有字幕](docs/manual/media/tools.webp) | **[工具](docs/manual/tools.md)**<br>字幕下载 → 粘贴视频链接 → 识别 → 选择轨道和格式 → 另存字幕。 |
+| ![下载 YouTube 已有字幕](docs/manual/media/tools.webp) | **[工具](docs/manual/tools.md)**<br>在资源页下载工具说明 → 安装字幕下载 → 粘贴视频链接 → 选择轨道和格式 → 另存字幕。 |
 | ![描述问题并在本机打包日志](docs/manual/media/feedback.webp) | **[反馈](docs/manual/feedback.md)**<br>描述问题 → 选择材料 → 生成报告并打包日志。审阅后再决定是否公开提交。 |
 
-演示录自 RC1.6，使用示例文件和模拟数据，个别按钮和文案与正式版略有不同。
+演示使用 0.3.6 界面、示例文件和模拟数据，已压缩等待时间。首页动图自动循环，[操作手册](docs/manual/README.md)提供 1080p、60 帧视频。
 
 [全部操作手册](docs/manual/README.md) · [常见安装问题](docs/manual/resources.md) · [知识库共享指南](docs/knowledge-sharing.zh-CN.md) · [旧版升级](docs/manual/settings.md)
 
