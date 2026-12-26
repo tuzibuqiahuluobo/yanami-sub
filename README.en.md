@@ -23,58 +23,95 @@
 
 <p align="center"><a href="README.md">简体中文</a> · <strong>English</strong></p>
 
-**0.3.6 stable · Optional tools**. Download the catalog in Resources. In Tools, select a + button to read requirements and install caption downloads (including subscriptions), FlowOCR or video encoding. Bilibili posting and Premiere import are not included in this release.
-
-Check the Python runtime in Resources after upgrading. PyTorch may need a one-time download of about 2 GB. Select CPU explicitly without a compatible GPU. Search terms may go to several providers; disable retrieval if needed.
-
-FineSub 0.10.0: in New Task or Batch → Speech recognition, look below speaker diarization for colour ASS, filler handling and partial results. Keep the SRT and optionally prefer ASS for burn-in. Wrong-language fallback needs an explicit language with MOSS Pro or Qwen ASR and may incur fees. Review partial results manually; automatic upload is disabled for tolerant jobs.
+<p align="center">
+  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/releases/download/v0.3.6/Yanami-Sub-0.3.6-Setup.exe"><strong>↓ Download Yanami Sub 0.3.6</strong></a>
+  &nbsp; · &nbsp; Windows 10 / 11 x64 &nbsp; · &nbsp; 33.1 MB
+  <br>
+  <sub>Models and optional tools are separate downloads &nbsp; · &nbsp; <a href="docs/release-notes-v0.3.6.md">Release notes</a></sub>
+</p>
 
 ## Quick start
 
-Yanami Sub is a Windows desktop app built on [FineSub](https://github.com/caca2331/finesub). Use Whisper for local transcription. If you also want a translation, configure a local agent or an API in Settings.
+**Switch to English:** Open 设置 → 外观与音效 → 界面语言 and select **English**.
 
-**[Download 0.3.6 for Windows x64](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/download/v0.3.6/Yanami-Sub-0.3.6-Setup.exe)** · [Release notes](docs/release-notes-v0.3.6.md)
+### Turn a video into an SRT file
 
-> Upgrading from 0.3.4? Rebuild the Python environment in **Resources**. CUDA 13 needs NVIDIA driver 580 or later. Choose CPU if your GPU is unsupported.
+Local Whisper transcribes speech without a translation key. The first run needs an internet connection to download the model.
 
-- **Change language:** Open 设置 → 外观与音效 → 界面语言 and choose English. This does not change your subtitles or knowledge entries.
-- **[Channel captions](docs/manual/tools.md):** Enter a YouTube handle, download multiple tracks or subscribe to catch new captions on older videos.
-- **[Side tracks](docs/manual/task.md):** Match a reference video and its subtitles to a recording. Preview pauses and replays before running a single task or batch.
+[![Choose a video, select local Whisper and generate an SRT file](docs/manual/media/task.webp)](docs/manual/task.md)
 
-### Generate your first subtitle file
+1. **Set up the runtime.** Open [Resources](docs/manual/resources.md) → Run diagnostics. Follow the prompts to install Python and FFmpeg. Select CPU manually if you don't have a compatible GPU.
+2. **Choose a video.** Drag it into [New Task](docs/manual/task.md). Select **Raw subtitles (no LLM)** and local Whisper.
+3. **Find your subtitles.** Click **Start Generating**, then **Start Processing** if prompted. Open the matching `.srt` beside the video or find it in [History](docs/manual/history.md).
 
-1. Download the `Setup.exe` installer for 64-bit Windows 10 or 11. Open **Resources → Run diagnostics** and follow the prompts to set up Python and FFmpeg.
-2. Drag a short video into **New Task**. Select **Raw subtitles (no LLM)** and local Whisper. You don't need a translation key. The first run needs an internet connection to download any missing models.
-3. Click **Start Generating**, then **Start Processing** if prompted. Look for the `.srt` file beside the video, or open the result from **History**.
+> [!TIP]
+> **Need a translation?** Configure a local agent or API in [Settings](docs/manual/settings.md) and choose **Final subtitles**. If you already generated raw subtitles, continue from History without transcribing again.
 
-![Generate subtitles from a local video](docs/manual/media/task.webp)
+<details>
+<summary><strong>Upgrading?</strong> Check runtime, driver and search settings</summary>
 
-[New Task guide](docs/manual/task.md) · [Configure translation](docs/manual/settings.md) · [Download existing subtitles](docs/manual/tools.md)
+- **Runtime:** Check Python in Resources after upgrading. Rebuild the environment if coming from 0.3.4. Updating PyTorch may require a one-time download of about 2 GB.
+- **Graphics:** CUDA 13 requires NVIDIA driver 580 or later. The app does not switch to CPU automatically.
+- **Search:** Search terms may go to multiple providers. Disable retrieval in correction and translation settings to keep them local.
+- **Transcription:** In New Task and Batch, look below speaker diarization for colour ASS, filler handling and partial results. Keep the SRT and optionally prefer ASS for burn-in. Review partial results manually; tolerant jobs disable automatic upload. Wrong-language fallback requires an explicit language with MOSS Pro or Qwen ASR and may incur fees.
+
+</details>
 
 ## Walkthroughs
 
-The demos show the Chinese interface. To switch the app to English, open **Settings (设置) → Interface Language (界面语言)** and select **English**. The linked page guides are in Chinese.
+<p align="center"><a href="docs/manual/README.md"><strong>Manual and 1080p / 60 fps videos</strong></a> &nbsp; · &nbsp; Click a demo for its guide (Chinese)</p>
 
-| Demo | What to do |
+### Install only the tools you need
+
+Open **Tools** and follow the prompt to download the catalog in **Resources**. Return to **Tools**, select **＋** beside a tool to review requirements, then download and install it.
+
+<p align="center">
+  <a href="docs/manual/tools.md"><img src="docs/manual/media/tools.webp" width="720" alt="Install the caption downloader and save a manually created YouTube track"></a>
+</p>
+
+| What you have | Tool | What to do |
+| :--- | :--- | :--- |
+| Captions you can turn on and off | [Caption download](docs/manual/tools.md#保存一条-youtube-字幕) | Select a language and format, or [subscribe to a channel](docs/manual/tools.md#按频道下载和订阅) to catch new tracks on older videos. |
+| Text visible in the picture | [FlowOCR](docs/manual/tools.md#用-flowocr-提取硬字幕) | Select the subtitle area to extract timed text. |
+| A video and a separate subtitle file | [Video encoding](docs/manual/tools.md) | Test a short clip before burning ASS or SRT subtitles into the video. |
+
+<sub>Bilibili posting and Premiere import are not available in the 0.3.6 stable release.</sub>
+
+### From queue to finished subtitles
+
+| [Batch · Process multiple files](docs/manual/batch.md) | [History · Resume a task](docs/manual/history.md) |
 | :--- | :--- |
-| ![Queue several videos](docs/manual/media/batch.webp) | **[Batch](docs/manual/batch.md)**<br>Add files, check the shared settings, adjust individual items if needed, then start the batch. |
-| ![Find a previous result](docs/manual/media/history.webp) | **[History](docs/manual/history.md)**<br>Find a completed task and open its result. If you only have raw subtitles, continue with correction and translation. |
-| ![Create a terminology entry](docs/manual/media/knowledge.webp) | **[Knowledge](docs/manual/knowledge.md)**<br>Create an entry for a series or project. Give it a name and list preferred translations in the description. |
-| ![Check the runtime](docs/manual/media/resources.webp) | **[Resources](docs/manual/resources.md)**<br>Run diagnostics, check Python and FFmpeg, and install missing components. For online videos, check yt-dlp too. |
-| ![Change the theme and toggle animations](docs/manual/media/settings.webp) | **[Settings](docs/manual/settings.md)**<br>Choose a theme and turn interface animations on or off. |
-| ![Download a YouTube subtitle track](docs/manual/media/tools.webp) | **[Tools](docs/manual/tools.md)**<br>Download the catalog in Resources, install Caption download, paste a video link, select a track and format, then save. |
-| ![Prepare a local diagnostic report](docs/manual/media/feedback.webp) | **[Feedback](docs/manual/feedback.md)**<br>Describe the issue, attach relevant files and package the logs locally. Review them for private information before posting a public issue. |
+| [![Batch · Process multiple files demo](docs/manual/media/batch.webp)](docs/manual/batch.md) | [![History · Resume a task demo](docs/manual/media/history.webp)](docs/manual/history.md) |
+| Add files, check shared settings and adjust individual items as needed. | Find a result by filename or continue translating raw subtitles. |
 
-These looping demos use the 0.3.6 interface with sample files, simulated results and shortened wait times. The [manual](docs/manual/README.md) includes 1080p videos at 60 fps with Chinese instructions.
+**Working on a reaction video?** [Side track alignment](docs/manual/task.md#给主播录播加节目参考字幕) matches the original video and its captions to the recording. Preview pauses and replays before starting a single task or batch.
 
-[Full manual](docs/manual/README.md) · [Installation help](docs/manual/resources.md) · [Share knowledge entries](docs/knowledge-sharing.zh-CN.md) · [Upgrade from an older version](docs/manual/settings.md)
+### Terminology and preferences
+
+| [Knowledge · Keep names consistent](docs/manual/knowledge.md) | [Settings · Customize the interface](docs/manual/settings.md) |
+| :--- | :--- |
+| [![Knowledge · Keep names consistent demo](docs/manual/media/knowledge.webp)](docs/manual/knowledge.md) | [![Settings · Customize the interface demo](docs/manual/media/settings.webp)](docs/manual/settings.md) |
+| Create a project entry with preferred translations or [share entries](docs/knowledge-sharing.zh-CN.md). | Change the theme, animations or language without changing subtitles or knowledge entries. |
+
+### Troubleshooting
+
+| [Resources · Check components](docs/manual/resources.md) | [Feedback · Prepare a report](docs/manual/feedback.md) |
+| :--- | :--- |
+| [![Resources · Check components demo](docs/manual/media/resources.webp)](docs/manual/resources.md) | [![Feedback · Prepare a report demo](docs/manual/media/feedback.webp)](docs/manual/feedback.md) |
+| Run diagnostics for Python and FFmpeg. Check yt-dlp for online videos. | Describe the issue and attach screenshots or logs locally. Review private information before posting. |
+
+<sub>These demos use the Chinese 0.3.6 interface, sample files, simulated results and shortened wait times.</sub>
 
 ## Development and credits
 
-- [Build and release the desktop app](desktop/README_DEV.md) · [GitHub Actions builds](desktop/docs/cloud-build.md)
-- [Core compatibility](docs/core-compatibility.md) · [Third-party notices](NOTICE.md)
-- [core-source.json](desktop/resources/core-source.json) pins FineSub to [3ffc8ea](https://github.com/caca2331/finesub/tree/3ffc8ea07e4ba27599c2c3f32108570a2ce716da).
-- The desktop app was originally based on [FineSub 0.5.0pre/desktop](https://github.com/caca2331/finesub/tree/0.5.0pre/desktop).
+[Desktop builds and releases](desktop/README_DEV.md) · [GitHub Actions builds](desktop/docs/cloud-build.md) · [Core compatibility](docs/core-compatibility.md) · [Third-party notices](NOTICE.md)
+
+<details>
+<summary>FineSub version and desktop origins</summary>
+
+[core-source.json](desktop/resources/core-source.json) pins [FineSub 0.10.0](https://github.com/caca2331/finesub/tree/d76cf0f2f4423e0a9ef2f2b40b2b0bc8a469905c). The desktop app was originally based on [FineSub 0.5.0pre/desktop](https://github.com/caca2331/finesub/tree/0.5.0pre/desktop).
+
+</details>
 
 Yanami Sub is maintained by [tuzibuqiahuluobo](https://github.com/tuzibuqiahuluobo). [caca2331](https://github.com/caca2331) created and maintains FineSub. Desktop contributors: caca2331, tuzibuqiahuluobo and 回不去的星光.
 

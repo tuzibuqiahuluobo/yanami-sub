@@ -32,58 +32,93 @@ Yanami Sub is a Windows desktop app built on [FineSub](https://github.com/caca23
 
 </details>
 
-**0.3.6 正式版 · 工具按需下载**。首次进入「工具」，按提示在「资源」下载工具说明。返回后点「＋ 工具名」，按需安装字幕下载（含频道与订阅）、FlowOCR 或视频压制。B 站投稿助手与 ASS 字幕导入 PR 工具暂不开放。
-
-升级后请在资源页检查 Python 环境。PyTorch 更新可能需要约 2 GB 下载。无可用 GPU 时请手动选择 CPU。联网搜索可能向多家服务商发送搜索词，可在纠错翻译中关闭检索。
-
-基于 FineSub 0.10.0。新建任务或批处理 → 语音识别，在说话人分离下方调整彩色 ASS、语气词和容错。原 SRT 仍保留；压制时可优先用 ASS。错语种备用转写仅适用于指定语言的 MOSS Pro / Qwen ASR，可能额外收费。容错任务请先人工复核，不自动上传。
+<p align="center">
+  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/releases/download/v0.3.6/Yanami-Sub-0.3.6-Setup.exe"><strong>↓ 下载 Yanami Sub 0.3.6 正式版</strong></a>
+  &nbsp; · &nbsp; Windows 10 / 11 x64 &nbsp; · &nbsp; 33.1 MB
+  <br>
+  <sub>安装包不含识别模型和可选工具 &nbsp; · &nbsp; <a href="docs/release-notes-v0.3.6.md">本版更新说明</a></sub>
+</p>
 
 ## 快速上手
 
-基于 [FineSub](https://github.com/caca2331/finesub) 的字幕工作台。先用本地 Whisper 生成原文字幕；需要翻译时，再配置本地 Agent 或 API。
+### 从一段视频到一份 SRT
 
-**[下载 0.3.6 正式版 · Windows x64](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/download/v0.3.6/Yanami-Sub-0.3.6-Setup.exe)** · [更新说明](docs/release-notes-v0.3.6.md)
+用本地 Whisper 转写原声，不需要翻译密钥。首次使用时需要联网下载模型。
 
-> 从 0.3.4 升级？请在「资源」重建 Python 环境。CUDA 13 需要 NVIDIA 580 或更高版本驱动，不兼容时可选择 CPU。
+[![从选择视频、设置本地 Whisper 到生成同名 SRT 字幕](docs/manual/media/task.webp)](docs/manual/task.md)
 
-- **界面语言**：在「设置 → 外观与音效 → 界面语言」切换简体中文、English、日本語，不改变字幕和知识库词条。
-- **[频道字幕](docs/manual/tools.md)**：输入 YouTube @账号，批量下载字幕，或订阅频道，跟踪旧视频新增的字幕。
-- **[旁轨自动对齐](docs/manual/task.md)**：提供原节目视频和字幕，按画面匹配录播。预览暂停、回放等片段后，可单次处理或批量生成。
+1. **准备环境**　安装后打开 [资源](docs/manual/resources.md) → 开始诊断，按提示安装 Python 和 FFmpeg。没有可用显卡时，请在设置中手动选择 CPU。
+2. **选择视频**　把视频拖入 [新建任务](docs/manual/task.md)，输出选「原始字幕」，识别引擎选「本地 Whisper」。
+3. **取回字幕**　点击「开始生成」，如有提示再点「开始处理」。完成后，在视频旁找到同名 `.srt`，也可以从 [历史记录](docs/manual/history.md) 打开。
 
-### 第一次使用：生成一份字幕
+> [!TIP]
+> **想把日语视频翻译成中文？** 先在 [设置](docs/manual/settings.md) 配置本地 Agent 或 API，再选择「最终字幕」。已有原始字幕时，可从历史记录继续翻译，不必重新识别。
 
-1. 在 Windows 10 / 11（64 位）运行安装包。打开「[资源](docs/manual/resources.md)」，点「开始诊断」，按提示准备 Python 和 FFmpeg。
-2. 在「新建任务」拖入一个短视频，选择「原始字幕」和「本地 Whisper」。这条路线不需要翻译密钥；首次下载模型需要网络。
-3. 点「开始生成」，如有提示再点「开始处理」。任务完成后，在视频旁找同名 `.srt`，或从「历史记录」打开结果。
+<details>
+<summary><strong>从旧版升级？</strong> 查看运行环境、显卡驱动和联网检索的变化</summary>
 
-![如何生成一段字幕](docs/manual/media/task.webp)
+- **运行环境**：升级后先在「资源」检查 Python 环境。从 0.3.4 升级请重建环境。更新 PyTorch 可能需要一次约 2 GB 的下载。
+- **显卡**：CUDA 13 需要 NVIDIA 580 或更高版本驱动。无可用 GPU 时不会自动切换到 CPU。
+- **联网检索**：搜索词可能发送给多家服务商。不希望发送时，请在「纠错翻译」中关闭检索。
+- **语音识别**：单次和批处理都能在「说话人分离」下方设置彩色 ASS、语气词和容错。SRT 仍会保留，压制时可优先用 ASS。容错任务不自动上传，请先人工复核。错语种备用转写仅适用于指定语言的 MOSS Pro 或 Qwen ASR，可能额外收费。
 
-[新建任务详细步骤](docs/manual/task.md) · [配置翻译](docs/manual/settings.md) · [下载已有字幕](docs/manual/tools.md)
+</details>
 
 ## 按页面学操作
 
-点击页面名查看详细步骤。
+<p align="center"><a href="docs/manual/README.md"><strong>完整手册与 1080p / 60 帧演示</strong></a> &nbsp; · &nbsp; 点击下方动图查看对应教程</p>
 
-| 操作演示 | 跟着做 |
+### 工具箱 · 只装你需要的功能
+
+第一次打开「工具」，按提示前往「资源」下载工具说明。回到「工具」，点 **＋ 工具名** 查看配置要求，再点「下载并安装」。
+
+<p align="center">
+  <a href="docs/manual/tools.md"><img src="docs/manual/media/tools.webp" width="720" alt="从安装字幕下载组件到保存 YouTube 人工字幕"></a>
+</p>
+
+| 你的素材 | 选择工具 | 可以做什么 |
+| :--- | :--- | :--- |
+| 播放器中能开关的字幕 | [字幕下载](docs/manual/tools.md#保存一条-youtube-字幕) | 选择语言和格式，也可以[订阅频道](docs/manual/tools.md#按频道下载和订阅)，跟踪旧视频新增的字幕。 |
+| 已经印在画面里的字幕 | [FlowOCR](docs/manual/tools.md#用-flowocr-提取硬字幕) | 选定画面区域，从视频中提取带时间轴的文字。 |
+| 视频和单独的字幕文件 | [视频压制](docs/manual/tools.md) | 先试压一小段，再把 ASS 或 SRT 字幕压进视频。 |
+
+<sub>0.3.6 正式版暂未开放 B 站投稿助手与 ASS 字幕导入 PR 工具。</sub>
+
+### 处理视频 · 从队列到成品
+
+| [批处理](docs/manual/batch.md) · 一次处理多个文件 | [历史记录](docs/manual/history.md) · 继续上次的任务 |
 | :--- | :--- |
-| ![一次处理多个文件](docs/manual/media/batch.webp) | **[批处理](docs/manual/batch.md)**<br>添加文件 → 核对队列和共享设置 → 开始批处理。 |
-| ![打开结果，继续翻译](docs/manual/media/history.webp) | **[历史记录](docs/manual/history.md)**<br>找到已完成的记录 → 打开结果。仅有原始字幕时，可继续纠错翻译。 |
-| ![为作品建立术语条目](docs/manual/media/knowledge.webp) | **[知识库](docs/manual/knowledge.md)**<br>条目 → 新建条目 → 填名称和简介 → 创建条目。 |
-| ![检查 Python、FFmpeg 和下载组件](docs/manual/media/resources.webp) | **[资源](docs/manual/resources.md)**<br>开始诊断 → 检查 Python 和 FFmpeg → 按需安装缺少的项目。 |
-| ![切换主题，调整界面动效](docs/manual/media/settings.webp) | **[设置](docs/manual/settings.md)**<br>外观与音效 → 选择主题 → 调整动画效果。 |
-| ![下载 YouTube 已有字幕](docs/manual/media/tools.webp) | **[工具](docs/manual/tools.md)**<br>在资源页下载工具说明 → 安装字幕下载 → 粘贴视频链接 → 选择轨道和格式 → 另存字幕。 |
-| ![描述问题并在本机打包日志](docs/manual/media/feedback.webp) | **[反馈](docs/manual/feedback.md)**<br>描述问题 → 选择材料 → 生成报告并打包日志。审阅后再决定是否公开提交。 |
+| [![添加多个视频并检查共享设置](docs/manual/media/batch.webp)](docs/manual/batch.md) | [![打开字幕结果或继续纠错翻译](docs/manual/media/history.webp)](docs/manual/history.md) |
+| 添加文件，统一设置输出，再单独调整有特殊要求的视频。 | 按文件名找到任务，打开成品，或从原始字幕继续翻译。 |
 
-演示使用 0.3.6 界面、示例文件和模拟数据，已压缩等待时间。首页动图自动循环，[操作手册](docs/manual/README.md)提供 1080p、60 帧视频。
+**处理主播录播？** [旁轨自动对齐](docs/manual/task.md#给主播录播加节目参考字幕)可以用原节目视频和字幕匹配录播画面。先预览暂停、回放处的对齐结果，再开始单次或批量处理。
 
-[全部操作手册](docs/manual/README.md) · [常见安装问题](docs/manual/resources.md) · [知识库共享指南](docs/knowledge-sharing.zh-CN.md) · [旧版升级](docs/manual/settings.md)
+### 管理译名与界面偏好
+
+| [知识库](docs/manual/knowledge.md) · 固定作品和人物译名 | [设置](docs/manual/settings.md) · 调整语言与外观 |
+| :--- | :--- |
+| [![为访谈系列新建术语条目](docs/manual/media/knowledge.webp)](docs/manual/knowledge.md) | [![切换深色主题和界面动画](docs/manual/media/settings.webp)](docs/manual/settings.md) |
+| 新建条目，填写名称和简介。也可以[与他人共享词条](docs/knowledge-sharing.zh-CN.md)。 | 在「外观与音效」切换主题、动效和界面语言。字幕和知识库词条不会随之改变。 |
+
+### 排查问题 · 先诊断，再反馈
+
+| [资源](docs/manual/resources.md) · 检查缺少的组件 | [反馈](docs/manual/feedback.md) · 打包诊断日志 |
+| :--- | :--- |
+| [![检查 Python 与 FFmpeg 并下载工具资源](docs/manual/media/resources.webp)](docs/manual/resources.md) | [![填写问题描述并审阅本地报告](docs/manual/media/feedback.webp)](docs/manual/feedback.md) |
+| 点击「开始诊断」，检查 Python 和 FFmpeg。处理网络视频时也要检查 yt-dlp。 | 描述问题，选取截图或日志，在本机生成报告。公开提交前请先检查隐私信息。 |
+
+<sub>演示使用 0.3.6 界面、示例文件和模拟数据，已缩短等待时间。</sub>
 
 ## 开发、构建与来源
 
-- [桌面端维护与发布](desktop/README_DEV.md) · [GitHub Actions 构建](desktop/docs/cloud-build.md)
-- [核心兼容矩阵](docs/core-compatibility.md) · [来源与第三方许可](NOTICE.md)
-- 核心固定提交：[3ffc8ea](https://github.com/caca2331/finesub/tree/3ffc8ea07e4ba27599c2c3f32108570a2ce716da)，由 [core-source.json](desktop/resources/core-source.json) 管理。
-- 桌面迁移锚点：[FineSub 0.5.0pre/desktop](https://github.com/caca2331/finesub/tree/0.5.0pre/desktop)。
+[桌面端构建与发布](desktop/README_DEV.md) · [GitHub Actions 构建](desktop/docs/cloud-build.md) · [核心兼容矩阵](docs/core-compatibility.md) · [第三方许可](NOTICE.md)
+
+<details>
+<summary>FineSub 核心版本与桌面端来源</summary>
+
+当前使用 [FineSub 0.10.0](https://github.com/caca2331/finesub/tree/d76cf0f2f4423e0a9ef2f2b40b2b0bc8a469905c)，具体提交由 [core-source.json](desktop/resources/core-source.json) 固定。桌面端最初基于 [FineSub 0.5.0pre/desktop](https://github.com/caca2331/finesub/tree/0.5.0pre/desktop)。
+
+</details>
 
 维护者：[tuzibuqiahuluobo](https://github.com/tuzibuqiahuluobo)。FineSub 原作者 / 上游维护者：[caca2331](https://github.com/caca2331)。桌面署名贡献者：caca2331、tuzibuqiahuluobo、回不去的星光。
 
