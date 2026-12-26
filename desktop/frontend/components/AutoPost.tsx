@@ -6,6 +6,7 @@ import { filename, isVideo } from "@/lib/studio";
 import type { BatchSnapshot, JobSnapshot } from "@/lib/types";
 import { SakugaButton, SakugaCheck, SakugaText } from "./SakugaControls";
 import { CustomSelect } from "./CustomSelect";
+import {previewTools} from "./ToolShelf";
 import { useStudio } from "./VideoStudio";
 import { useLanguage } from "./LanguageProvider";
 
@@ -52,7 +53,7 @@ export function useAutoPost(
   const [overrides, change] = useState<Record<number, Record<string, string>>>(
     {},
   );
-  const allowed = eligible.some(Boolean);
+  const allowed = previewTools && eligible.some(Boolean);
   const selected = eligible.map((yes, i) => yes && !skipped.includes(i));
   const enabled = allowed && armed === scope;
   function reset() {
@@ -409,5 +410,5 @@ export function useAutoPost(
       )}
     </section>
   ) : null;
-  return { panel, after, invalid, reset };
+  return previewTools ? { panel, after, invalid, reset } : {panel:null,after:undefined,invalid:false,reset};
 }

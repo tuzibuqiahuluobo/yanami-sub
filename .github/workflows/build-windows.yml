@@ -152,7 +152,9 @@ jobs:
               raise SystemExit('Signing key does not match the shipped trust anchor')
           '@ | & .\.venv-desktop\Scripts\python.exe - $KeyFile $KeyId
             $Channel = if ($env:BUILD_VERSION -match '-rc\.') { 'beta' } else { 'stable' }
-            & ./desktop/scripts/build-release.ps1 -Version $env:BUILD_VERSION -Channel $Channel -KeyId $KeyId -PrivateKeyPath $KeyFile -Repository $env:BUILD_REPOSITORY -SkipBootstrap
+            $NotesPath = "docs/release-notes-v$env:BUILD_VERSION.md"
+            $Notes = if (Test-Path $NotesPath) { Get-Content $NotesPath -Raw -Encoding utf8 } else { "" }
+            & ./desktop/scripts/build-release.ps1 -ReleaseNotes $Notes -Version $env:BUILD_VERSION -Channel $Channel -KeyId $KeyId -PrivateKeyPath $KeyFile -Repository $env:BUILD_REPOSITORY -SkipBootstrap
           } finally {
             if (Test-Path -LiteralPath $KeyFile -PathType Leaf) { Remove-Item -LiteralPath $KeyFile -Force }
             Remove-Item Env:RELEASE_PRIVATE_KEY -ErrorAction SilentlyContinue

@@ -7,6 +7,7 @@ import { AppShell } from "@/components/AppShell";
 import { BatchQueue } from "@/components/BatchQueue";
 import { BatchCompletionObserver } from "@/components/BatchCompletionObserver";
 import { Feedback } from "@/components/Feedback";
+import {Tools,useToolStore} from "@/components/ToolShelf";
 import { SubtitleTools } from "@/components/SubtitleTools";
 import { StudioProvider } from "@/components/VideoStudio";
 import type {AfterTranslation} from "@/components/AutoPost";
@@ -114,6 +115,7 @@ export default function Home() {
 function HomeContent() {
   const [state, dispatch] = useReducer(reduceAppState, initialState);
   const [busy, setBusy] = useState(false);
+  const tools=useToolStore(state.bootstrapped);
   const [ocrVideo, setOcrVideo] = useState("");
   const [captionVideo, setCaptionVideo] = useState<ChannelVideo>();
   const [bootstrapError, setBootstrapError] = useState<BridgeError | null>(null);
@@ -918,7 +920,8 @@ function HomeContent() {
         : guide.error.message;
 
   return (
-    <CaptionProvider enabled={state.bootstrapped} show={setCaptionVideo}>
+    <Tools.Provider value={tools}>
+    <CaptionProvider enabled={state.bootstrapped && tools.installed.includes("captions")} show={setCaptionVideo}>
       {captionVideo && <VideoCaptions video={captionVideo} close={() => setCaptionVideo(undefined)} />}
       {!state.bootstrapped ? (
         <BootstrapScreen error={bootstrapError} onRetry={loadBootstrap} />
@@ -1006,7 +1009,7 @@ function HomeContent() {
       )}
       <ToastViewport updateInstall={updateInstall} task={state.task} route={state.route} />
       <BatchCompletionObserver enabled={state.bootstrapped} />
-    </CaptionProvider>
+    </CaptionProvider></Tools.Provider>
   );
 }
 

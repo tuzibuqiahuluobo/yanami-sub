@@ -145,8 +145,8 @@ def test_candidate_runtime_locks_keep_the_approved_gpu_stack_together() -> None:
     if not unified_llm_contract():
         pytest.skip("0.6.0 pinned runtime")
     package = resources.files("finesub_bootstrap")
-    expected = {"torch": "2.11.0+cu130", "torchaudio": "2.11.0+cu130", "torchvision": "0.26.0+cu130",
-                "triton-windows": "3.6.0.post26", "ctranslate2": "4.8.1+finesub0.8.0.cu130"}
+    expected = {"torch": "2.14.1+cu130", "torchaudio": "2.11.0+cu130", "torchvision": "0.29.1+cu130",
+                "triton-windows": "3.8.0.post29", "ctranslate2": "4.8.1+finesub0.8.0.cu130"}
     for filename in ("pylock.win-py312.toml", "pylock.win-py312.cn.toml"):
         lock = tomllib.loads(package.joinpath(filename).read_text(encoding="utf-8"))
         rows = {row["name"]: row for row in lock["packages"]}

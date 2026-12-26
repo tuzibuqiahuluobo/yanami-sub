@@ -82,7 +82,7 @@ def _subtitle_tracks(info):
 
 
 def channel_page(account: str, offset: int, size=30):
-    from desktop.backend.common.channels import channel_url
+    from desktop.backend.common.channel_rules import channel_url
 
     url = channel_url(account)
     if type(offset) is not int or not 0 <= offset <= 1_000_000:
@@ -113,7 +113,7 @@ def scan_captions(items):
                     raise ValueError("Invalid video ID")
                 info = _extract(ydl, "https://www.youtube.com/watch?v=" + vid)
                 tracks = {}
-                from desktop.backend.common.channels import choose
+                from desktop.backend.common.channel_rules import choose
                 manual = {}
                 for track, files in _subtitle_tracks(info):
                     key = ("auto:" if track["automatic"] else "manual:") + track["language"]

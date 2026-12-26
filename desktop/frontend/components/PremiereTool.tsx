@@ -117,7 +117,13 @@ export function PremiereTool(){
     if(movie)show(await request("pr_preview",{...cfg,digest:info.digest}));
   };
   return <section className="primary-panel channel-panel pr-assistant">
-    <div className="section-heading"><h2><Clapperboard size={19}/>{t("Premiere 字幕助手","Premiere captions","Premiere 字幕アシスト")}</h2></div>
+    <div className="section-heading"><h2><Clapperboard size={19}/>{t("ASS 字幕导入 PR 工具","Import ASS into PR","ASS 字幕を PR に読み込む")}</h2></div>
+    <details open className="studio-review"><summary>{t("新手教程与使用说明","Getting started","初めての方へ")}</summary>
+      <ol>
+        <li>{t("选择 ASS 或 SRT。只想在 PR 改字，选择 SRT；要保留样式，选择 MOV + XML。","Choose ASS or SRT. Use SRT for editable text or MOV + XML to keep styling.","ASS / SRT を選び、文字編集なら SRT、装飾の保持なら MOV + XML を選択。")}</li>
+        <li>{t("匹配原视频或 PR 序列的尺寸与帧率，先试渲染最短句，检查字体和时长。","Match sequence size and fps. Preview the shortest cue to check fonts and timing.","サイズと fps を合わせ、最短字幕でフォントと表示時間を確認。")}</li>
+        <li>{t("选择输出目录并导出。在 PR 中导入 SRT 或 XML，放到视频上方。不要移动 MOV 文件；修改样式需重新导出。","Export, import the SRT or XML into PR and place above the video. Keep MOV files in place. Re-export after style changes.","出力後 SRT または XML を PR に読み込み映像の上へ配置。MOV は移動せず、装飾変更時は再出力します。")}</li>
+      </ol></details>
     <div className="pr-lane"><b>01</b><div>
       <strong>{t("字幕来源","Subtitle source","字幕ファイル")}</strong>
       <div className="pr-actions">{button(t("选择 ASS / SRT","Choose ASS / SRT","ASS / SRT を選択"),async()=>{

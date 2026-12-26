@@ -779,6 +779,7 @@ export interface DesktopApi {
   sideFrame(recording: string, seconds: number): Promise<{image:string}>;
   prepareSideTrack(options: Record<string, string | number>): Promise<SideResult>;
   taskPreflight(rows: Partial<TaskRequest>[]): Promise<Preflight>;
+  toolComponents(key?:string): Promise<import("../components/ToolShelf").Components>;
   videoStudio(action: string, data?: object): Promise<import("./studio").StudioResult>;
   flowOcrStatus(backend: string, discover?: boolean): Promise<FlowOcrStatus>;
   selectFlowOcrEnvironment(backend: string): Promise<FlowOcrOperation | null>;

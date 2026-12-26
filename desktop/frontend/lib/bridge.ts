@@ -901,6 +901,7 @@ function previewApi(): DesktopApi {
     async inspectLinkMedia() { return { title: "", formats: [], tracks: [] }; },
     async saveLinkSubtitle() { return { path: null }; },
     async coreTool() { return {}; },
+    async toolComponents() {return {catalog:{},installed:[]}},
     async videoStudio(action,data) {
       if(action==="premiere"||action.startsWith("pr_")) return {error:"desktop"};
       if(action==="source_stamps")return {stamps:(data as {inputs:string[]}).inputs};
@@ -1155,6 +1156,7 @@ function nativeApi(): DesktopApi {
     inspectLinkMedia: (url, captions = false) => call("inspect_link_media", url, captions),
     saveLinkSubtitle: (url, track, extension, title) => call("save_link_subtitle", url, track.language, track.automatic, extension, title ?? null),
     coreTool: (action, item = "") => call("core_tool", action, item),
+    toolComponents: (key="") => call("tool_components",key),
     videoStudio: (action, data = {}) => call("video_studio", action, data),
     flowOcrStatus: (backend, discover = false) => call("flowocr_status", backend, discover),
     selectFlowOcrEnvironment: (backend) => call("select_flowocr_environment", backend),

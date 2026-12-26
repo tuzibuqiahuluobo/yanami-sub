@@ -3,7 +3,7 @@
 <h1 align="center">Yanami Sub</h1>
 
 <p align="center">
-  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.5"><img src="https://img.shields.io/badge/Release-v0.3.5-1683d8?style=flat-square" alt="Release v0.3.5"></a>
+  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.6"><img src="https://img.shields.io/badge/Release-v0.3.6-1683d8?style=flat-square" alt="Release v0.3.6"></a>
   <img src="https://img.shields.io/badge/UI-中文%20%7C%20English%20%7C%20日本語-8067df?style=flat-square" alt="简体中文 · English · 日本語">
   <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/stargazers"><img src="https://img.shields.io/github/stars/tuzibuqiahuluobo/yanami-sub?style=flat-square&amp;label=Stars&amp;color=f5a008" alt="GitHub Stars"></a>
   <img src="https://img.shields.io/badge/Python-3.12-24bd90?style=flat-square" alt="Python 3.12">
@@ -32,19 +32,17 @@ Yanami Sub is a Windows desktop app built on [FineSub](https://github.com/caca23
 
 </details>
 
-**[预览版 0.3.6 RC1.11](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.6-rc.1.post11)** · [升级注意事项](docs/release-notes-v0.3.6-rc.1.post11.md)
+**0.3.6 正式版 · 工具按需下载**。首次进入「工具」，按提示在「资源」下载工具说明。返回后点「＋ 工具名」，按需安装字幕下载（含频道与订阅）、FlowOCR 或视频压制。B 站投稿助手与 ASS 字幕导入 PR 工具暂不开放。
 
-RC1.11 · **只使用 Premiere Pro，无需 AE**。工具 → Premiere Pro，选 ASS/SRT。要改文字就导入 SRT；要保留样式就选分段透明 MOV + XML，先试渲染最短句。Live 为直播描边，Duo 分层显示已有双语，Cast 按 ASS 说话人配色。带样式的视频层不能在 PR 里直接改字。手动导入无需 MCP。
+升级后请在资源页检查 Python 环境。PyTorch 更新可能需要约 2 GB 下载。无可用 GPU 时请手动选择 CPU。联网搜索可能向多家服务商发送搜索词，可在纠错翻译中关闭检索。
 
-基础包限制在 100 MB 以下（不含运行环境、模型和可选组件）。使用 B 站投稿时，在投稿设置里点击「安装 / 复用 biliup」并选择有足够空间的目录。
-
-基于 FineSub 0.9.0。新建任务或批处理 → 语音识别，在说话人分离下方调整彩色 ASS、语气词和容错。原 SRT 仍保留；压制时可优先用 ASS。错语种备用转写仅适用于指定语言的 MOSS Pro / Qwen ASR，可能额外收费。容错任务请先人工复核，不自动上传。
+基于 FineSub 0.10.0。新建任务或批处理 → 语音识别，在说话人分离下方调整彩色 ASS、语气词和容错。原 SRT 仍保留；压制时可优先用 ASS。错语种备用转写仅适用于指定语言的 MOSS Pro / Qwen ASR，可能额外收费。容错任务请先人工复核，不自动上传。
 
 ## 快速上手
 
 基于 [FineSub](https://github.com/caca2331/finesub) 的字幕工作台。先用本地 Whisper 生成原文字幕；需要翻译时，再配置本地 Agent 或 API。
 
-**[下载 0.3.5 正式版 · Windows x64](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/download/v0.3.5/Yanami-Sub-0.3.5-Setup.exe)** · [更新说明](docs/release-notes-v0.3.5.md)
+**[下载 0.3.6 正式版 · Windows x64](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/download/v0.3.6/Yanami-Sub-0.3.6-Setup.exe)** · [更新说明](docs/release-notes-v0.3.6.md)
 
 > 从 0.3.4 升级？请在「资源」重建 Python 环境。CUDA 13 需要 NVIDIA 580 或更高版本驱动，不兼容时可选择 CPU。
 
@@ -94,11 +92,3 @@ RC1.11 · **只使用 Premiere Pro，无需 AE**。工具 → Premiere Pro，选
 ## 许可证
 
 [GNU GPL v3 or later](LICENSE)。随包 FineSub prompt 模板按 [CC BY-SA 4.0](https://github.com/caca2331/finesub/blob/v0.7.0/src/finesub/llm/prompt_templates/LICENSE.md) 授权。再分发请保留来源、作者与对应许可。
-
-## 预览版 · 视频压制与 B 站投稿助手
-
-在「工具 → B 站投稿助手」用 [biliup](https://github.com/biliup/biliup)（独立程序，MIT）扫码登录。新建任务或批处理选择本地视频或保留下载视频的链接，输出翻译成品后，可勾选「翻译后自动压制并上传至 B 站」。默认关闭，**每条视频必须本人最终确认投稿**。
-
-RC1.6「上传管理中心」可查看速度、剩余时间、暂停或取消上传，按已确认分片续传或重试合并。可修改已上传视频的投稿资料，核对 BV 号并追踪审核。会话过期需重传，未开始的压制任务仍需保持软件运行。无需登录也能试压、调整双轨字幕及音量、导出本地投稿包。
-
-[操作指南与已知限制](docs/issue-11-phase2.md) · [查看方案与讨论 · Issue #11](https://github.com/tuzibuqiahuluobo/yanami-sub/issues/11)

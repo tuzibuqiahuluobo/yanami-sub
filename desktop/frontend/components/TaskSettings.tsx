@@ -329,6 +329,7 @@ export function TaskSettings({
           </div>
           <div className="field">
             <span>{t.newTask.settings.gpuTier}</span>
+            <small className="field-help">{language==="zh"?"没有可用显卡时，请手动选择 CPU。":language==="ja"?"GPU がない場合は CPU を選択してください。":"Select CPU explicitly if no GPU is available."}</small>
             <CustomSelect
               value={request.gpu_tier}
               disabled={disabled}
@@ -818,6 +819,7 @@ export function TaskSettings({
               })}
               <div className="field">
                 <span>{t.newTask.settings.retrieval}</span>
+                {request.llm_retrieval==="local" && <small className="field-help">{language==="zh"?"本地发起联网搜索，搜索词可能发送至 Exa、Parallel、Nimble、Tavily。搜索失败默认暂停。":language==="ja"?"検索語が Exa、Parallel、Nimble、Tavily に送信される場合があります。通信失敗時は原則停止します。":"Search queries may go to Exa, Parallel, Nimble or Tavily. Search failures stop processing by default."}</small>}
                 <CustomSelect
                   value={request.llm_retrieval}
                   disabled={disabled || !translationSelected}

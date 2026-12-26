@@ -164,19 +164,21 @@ class DesktopBridge:
     ) -> None:
         self.jobs = jobs
         self._agent_install_lock = threading.Lock()
-        from desktop.backend.worker.flowocr_tool import FlowOcrTool
-
-        self.flowocr = FlowOcrTool(resources)
-        from desktop.backend.launcher.video_studio import VideoStudio
-
-        self.studio = VideoStudio(resources)
+        from desktop.backend.launcher.tool_store import ToolStore
+        self._tools = ToolStore(settings.user_data, resources, self._media_tool)
+        self._packaged = bool(getattr(sys, "frozen", False))
+        if not self._packaged:
+            from desktop.backend.worker.flowocr_tool import FlowOcrTool
+            from desktop.backend.launcher.video_studio import VideoStudio
+            from desktop.backend.common.channels import CaptionSubscriptions
+            self.flowocr = FlowOcrTool(resources)
+            self.studio = VideoStudio(resources)
+            self._subscriptions = CaptionSubscriptions(settings.user_data, self._media_tool)
         self.studio_cover_selector: Callable[[], str | None] | None = None
         self.batches = batches
         self.resources = resources
         self.resource_installs = resource_installs
         self.settings = settings
-        from desktop.backend.common.channels import CaptionSubscriptions
-        self._subscriptions = CaptionSubscriptions(settings.user_data, self._media_tool)
         self.preferences = preferences or PreferencesStore(settings.user_data)
         self.updates = updates
         self.update_installs = update_installs
@@ -214,6 +216,18 @@ class DesktopBridge:
         saved_route = self._stored_download_route()
         if saved_route is not None:
             self._apply_download_route(saved_route)
+
+    def tool_components(self, key: str = "") -> dict[str, Any]:
+        return self._guard(lambda: self._tools.install(key) if key else self._tools.status())
+
+    def _tool(self, key):
+        if self._packaged:
+            return self._tools.get(key)
+        return getattr(self, {"encode": "studio", "captions": "_subscriptions", "flowocr": "flowocr"}[key])
+
+    def _encoding(self):
+        studio = self._tools.instances.get("encode") if self._packaged else self.studio
+        return studio is not None and studio.snapshot()["status"] == "running"
 
     def get_bootstrap_state(self) -> dict[str, Any]:
         return self._guard(
@@ -375,13 +389,13 @@ class DesktopBridge:
             if action in ("batch", "download", "export"):
                 folder = self.directory_selector() if self.directory_selector else None
                 if not folder:
-                    return self._subscriptions.run("list")
+                    return self._tool("captions").run("list")
             if action == "import":
                 selected = self.batch_manifest_selector() if self.batch_manifest_selector else None
                 if not selected:
-                    return self._subscriptions.run("list")
+                    return self._tool("captions").run("list")
                 folder = selected
-            return self._subscriptions.run(action, payload, folder, start=True)
+            return self._tool("captions").run(action, payload, folder, start=True)
         return self._guard(execute)
 
     def inspect_link_media(self, url: str, captions: bool = False) -> dict[str, Any]:
@@ -409,6 +423,8 @@ class DesktopBridge:
         return self._guard(save)
 
     def _media_tool(self, payload: dict) -> dict:
+        if self._packaged and (payload.get("action") != "inspect" or payload.get("captions")):
+            self._tool("captions")
         from desktop.backend.jobs.tool_worker import invoke_worker
 
         try:
@@ -428,10 +444,13 @@ class DesktopBridge:
         return self._guard(run)
 
     def video_studio(self, action: str, data: dict[str, Any]) -> dict[str, Any]:
-        from desktop.backend.launcher.video_studio import VIDEO, find_sources, local
-
         def handle():
-            studio = self.studio
+            if self._packaged and action not in {"inspect", "source_stamps", "match", "capabilities", "folder",
+                                                 "open", "cancel", "status", "encode", "preview"}:
+                raise ValueError("Unavailable in this release")
+            studio = self._tool("encode")
+            module = sys.modules[type(studio).__module__]
+            VIDEO, find_sources, local = module.VIDEO, module.find_sources, module.local
             if action == "bili_install":
                 from desktop.backend.launcher.biliup import executable
                 try:
@@ -542,31 +561,31 @@ class DesktopBridge:
         return self._guard(handle)
 
     def flowocr_status(self, backend: str = "cpu", discover: bool = False) -> dict[str, Any]:
-        return self._guard(lambda: self.flowocr.status(backend, discover=discover is True))
+        return self._guard(lambda: self._tool("flowocr").status(backend, discover=discover is True))
 
     def select_flowocr_environment(self, backend: str) -> dict[str, Any]:
         def choose():
             if self.directory_selector is None:
                 raise ValueError("无法打开目录选择器 / Folder picker unavailable")
             directory = self.directory_selector()
-            return self.flowocr.use_environment(backend, directory) if directory else None
+            return self._tool("flowocr").use_environment(backend, directory) if directory else None
 
         return self._guard(choose)
 
     def install_flowocr(self, backend: str, confirmed: bool = False) -> dict[str, Any]:
         if confirmed is not True:
             return _failure(BridgeError(code="invalid_request", message="请先确认安装独立环境 / Confirm installation first."))
-        return self._guard(lambda: self.flowocr.install(backend))
+        return self._guard(lambda: self._tool("flowocr").install(backend))
 
     def run_flowocr(self, backend: str, action: str, subcommand: str, values: dict, trusted: bool = False) -> dict[str, Any]:
-        return self._guard(lambda: self.flowocr.run(backend, action, subcommand, values, trusted))
+        return self._guard(lambda: self._tool("flowocr").run(backend, action, subcommand, values, trusted))
 
     def cancel_flowocr(self) -> dict[str, Any]:
-        return self._guard(self.flowocr.cancel)
+        return self._guard(lambda: self._tool("flowocr").cancel())
 
     def open_flowocr_result(self, identifier: str, relative: str = "") -> dict[str, Any]:
         def open_result():
-            output = self.flowocr.output(identifier, relative)
+            output = self._tool("flowocr").output(identifier, relative)
             if output.is_file() and output.suffix.lower() in {".srt", ".ass", ".mp4"} and os.name == "nt":
                 os.startfile(str(output))
             else:
@@ -675,7 +694,7 @@ class DesktopBridge:
         return self._guard(open_location)
 
     def start_task(self, payload: dict[str, Any]) -> dict[str, Any]:
-        if self.studio.snapshot()["status"] == "running":
+        if self._encoding():
             return _failure(BridgeError(code="invalid_request", message="请先等待视频导出结束。"))
         try:
             request = TaskRequest.model_validate(payload)
@@ -715,7 +734,7 @@ class DesktopBridge:
             return self._internal_error("start_task")
 
     def start_batch(self, payload: dict[str, Any]) -> dict[str, Any]:
-        if self.studio.snapshot()["status"] == "running":
+        if self._encoding():
             return _failure(BridgeError(code="invalid_request", message="请先等待视频导出结束。"))
         if self.batches is None:
             return _failure(
@@ -800,7 +819,7 @@ class DesktopBridge:
             return self._internal_error("cancel_batch")
 
     def resume_batch(self, batch_id: str) -> dict[str, Any]:
-        if self.studio.snapshot()["status"] == "running":
+        if self._encoding():
             return _failure(BridgeError(code="invalid_request", message="请先等待视频导出结束。"))
         if self.batches is None:
             return _failure(
@@ -882,7 +901,7 @@ class DesktopBridge:
             return self._internal_error("cancel_task")
 
     def retry_task(self, task_id: str) -> dict[str, Any]:
-        if self.studio.snapshot()["status"] == "running":
+        if self._encoding():
             return _failure(BridgeError(code="invalid_request", message="请先等待视频导出结束。"))
         try:
             validation = self._validate_saved_task(task_id)
@@ -905,7 +924,7 @@ class DesktopBridge:
             return self._internal_error("retry_task")
 
     def resume_task(self, task_id: str) -> dict[str, Any]:
-        if self.studio.snapshot()["status"] == "running":
+        if self._encoding():
             return _failure(BridgeError(code="invalid_request", message="请先等待视频导出结束。"))
         try:
             validation = self._validate_saved_task(task_id)

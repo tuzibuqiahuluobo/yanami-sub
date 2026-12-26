@@ -8,6 +8,7 @@ import { CaptionFilter } from "./ChannelControls";
 import { DownloadOptions, SubscriptionPanel, useCaptions } from "./CaptionSubscriptions";
 import { CaptionResults, VideoCaptions } from "./VideoCaptions";
 import { useLanguage } from "./LanguageProvider";
+import {ToolShelf,previewTools,useTools} from "./ToolShelf";
 import { PremiereTool } from "./PremiereTool";
 import { FlowOcrTool } from "./FlowOcrTool";
 import { useStudio, VideoStudio } from "./VideoStudio";
@@ -37,6 +38,7 @@ export function SubtitleTools({ onOpenResources, initialOcrVideo = "" }: { onOpe
   const { language } = useLanguage();
   const zh = language === "zh";
   const studio = useStudio();
+  const store=useTools();
   const [fallback,localView]=useState("captions");
   const view=studio?.view ?? fallback;
   const setView=studio?.show ?? localView;
@@ -48,22 +50,26 @@ export function SubtitleTools({ onOpenResources, initialOcrVideo = "" }: { onOpe
   const presets = [["@Genshin_JP", language === "ja" ? "原神" : zh ? "原神" : "Genshin Impact"], ["@Houkaistarrail_jp", language === "ja" ? "崩壊：スターレイル" : zh ? "星铁" : "Star Rail"], ["@ZZZ_JP", language === "ja" ? "ゼンレスゾーンゼロ" : zh ? "绝区零" : "Zenless Zone Zero"]];
   const browse = (account: string) => { setView("captions"); setUrl(account); setSource(account); };
   const channel = source && (!source.includes("/") || /^@|(?:^|\.)youtube\.com\/(?:@|channel\/|c\/|user\/)/i.test(source.replace(/^https?:\/\//i, "")));
+  const component=["games","subscriptions"].includes(view)?"captions":view;
+  const shelf=store && (!store.ready || (!store.installed.includes(component)&&!(previewTools&&["package","premiere"].includes(view))));
   return <div className="page page-subtitle-tools">
     <header className="page-header"><div>
       <h1>{language === "ja" ? "ツール" : zh ? "工具" : "Tools"}</h1>
-      <p>{language === "ja" ? "字幕の取得・認識、動画の圧縮、投稿用ファイルの作成。" : zh ? "下载或识别字幕，压制视频，整理投稿文件。" : "Download or recognize subtitles, encode videos and prepare submissions."}</p>
+      <p>{language==="ja"?"必要な機能だけを選んで導入します。":zh?"选择下方工具查看说明，按需安装。":"Select a tool for instructions and installation."}</p>
     </div></header>
+    {shelf?<ToolShelf key={component} initial={component==="shelf"?"captions":component} open={setView} resources={onOpenResources}/>:<>
     <div className="tool-switch">
-      {[["captions", language === "ja" ? "字幕のダウンロード" : zh ? "字幕下载" : "Caption download"], ["games", language === "ja" ? "HoYoverse 公式" : zh ? "米家三姐妹" : "HoYoverse JP"], ["subscriptions", (language === "ja" ? "登録チャンネル" : zh ? "我的订阅" : "Subscriptions") + (model?.unread.length ? " · " + model.unread.length : "")], ["flowocr", "FlowOCR"], ["premiere", "Premiere Pro"]].map(([id, name]) =>
+      <button className="button button-secondary" type="button" onClick={()=>setView("shelf")}>＋ {zh?"管理工具":language==="ja"?"ツール管理":"Manage tools"}</button>
+      {[["captions", language === "ja" ? "字幕のダウンロード" : zh ? "字幕下载" : "Caption download"], ["games", language === "ja" ? "HoYoverse 公式" : zh ? "米家三姐妹" : "HoYoverse JP"], ["subscriptions", (language === "ja" ? "登録チャンネル" : zh ? "我的订阅" : "Subscriptions") + (model?.unread.length ? " · " + model.unread.length : "")], ["flowocr", "FlowOCR"], ["premiere", zh?"ASS 字幕导入 PR 工具":language==="ja"?"ASS 字幕を PR に読み込む":"Import ASS into PR"]].filter(([id])=>id==="premiere"?previewTools:!store||store.installed.includes(id==="flowocr"?id:"captions")).map(([id, name]) =>
         <button key={id} type="button" className={"button button-" + (view === id ? "primary" : "secondary")} aria-pressed={view === id}
           onClick={() => { setView(id); setSource(id === "games" ? presets[0][0] : ""); }}>{name}</button>)}
-      {["encode","package"].map((id,i)=><button type="button" key={id} aria-pressed={view===id}
+      {["encode","package"].filter(id=>id==="package"?previewTools:!store||store.installed.includes(id)).map((id,i)=><button type="button" key={id} aria-pressed={view===id}
         className={"button button-"+(view===id?"primary":"secondary")} onClick={()=>setView(id)}>
         {(language==="ja"?["動画圧縮","Bilibili 投稿支援"]:zh?["视频压制","B 站投稿助手"]:["Encode video","Bilibili assistant"])[i]}</button>)}
       {["captions","games","subscriptions"].includes(view) && <CaptionFilter automatic={!!model?.settings.automatic} change={on => model?.preference("automatic", on)} />}
     </div>
     {view==="encode"||view==="package" ? <VideoStudio mode={view}/> :
-    view === "premiere" ? <PremiereTool/> :
+    previewTools && view === "premiere" ? <PremiereTool/> :
     view === "flowocr" ? <FlowOcrTool initialVideo={initialOcrVideo} onOpenResources={onOpenResources} /> :
     <section className="primary-panel channel-panel">
       {view === "subscriptions" ? <SubscriptionPanel browse={browse} show={show} /> : <>
@@ -82,6 +88,7 @@ export function SubtitleTools({ onOpenResources, initialOcrVideo = "" }: { onOpe
       {model?.status && <p className="field-help" role="status">{model.status}</p>}
       {video && <VideoCaptions video={video} close={() => show(undefined)} />}
     </section>}
+  </>}
   </div>;
 }
 

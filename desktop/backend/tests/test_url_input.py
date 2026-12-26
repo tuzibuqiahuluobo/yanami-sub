@@ -83,7 +83,8 @@ def test_single_url_uses_local_media_rules(url_case, media, keep, explicit, expe
 
 
 @pytest.mark.parametrize("media", ["text", "video"])
-def test_batch_url_uses_same_local_media_rules(url_case, media):
+def test_batch_url_uses_same_local_media_rules(url_case, media, monkeypatch):
+    monkeypatch.setattr("finesub.pipeline._refuse_local_asr_that_cannot_run", lambda *a: None)
     from finesub.pipeline import build_item
 
     output, mp4, _audio, downloads, requests = url_case

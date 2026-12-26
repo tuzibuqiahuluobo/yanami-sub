@@ -35,6 +35,7 @@ import type {
   StorageState,
 } from "@/lib/types";
 import { CustomSelect } from "./CustomSelect";
+import {CatalogResource} from "./ToolShelf";
 import { useLanguage } from "./LanguageProvider";
 import { useToast } from "./ToastProvider";
 
@@ -417,6 +418,7 @@ export function ResourceManager({
           </button>
         </div>
       </header>
+      <CatalogResource/>
 
       {/* 显示总磁盘空间需求 */}
       {missingResources.length > 0 && (

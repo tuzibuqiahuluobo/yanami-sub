@@ -95,6 +95,7 @@ function Copy-TrackedTree {
     $Prefix = $RelativeRoot.Replace('\', '/').TrimEnd('/') + '/'
     foreach ($Relative in $Tracked) {
         $Normalized = $Relative.Replace('\', '/')
+        if ($Normalized -match '^desktop/backend/(launcher/(biliup|transfer|video_studio|premiere|premiere_mcp|pr_styles)|worker/flowocr_tool|common/channels)\.py$') { continue }
         if (-not $Normalized.StartsWith($Prefix)) { continue }
         $Tail = $Normalized.Substring($Prefix.Length)
         if ($Tail -match '(^|/)(tests|__pycache__)(/|$)' -or $Tail -match '[.](pyc|pyo)$') { continue }

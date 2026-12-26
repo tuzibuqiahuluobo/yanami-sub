@@ -1,0 +1,62 @@
+{
+  "captions": {
+    "zh": [
+      "字幕下载",
+      "下载 YouTube 已有字幕，浏览米家三姐妹或订阅频道。",
+      "Python 运行环境、yt-dlp 和网络连接。",
+      "粘贴视频或频道地址 → 识别 → 选择语言与格式 → 保存。默认仅显示人工字幕。"
+    ],
+    "en": [
+      "Caption download",
+      "Download existing YouTube captions, browse HoYoverse or subscribe to channels.",
+      "Python runtime, yt-dlp and internet access.",
+      "Paste a video or channel URL, scan, select a language and format, then save. Manual captions only by default."
+    ],
+    "ja": [
+      "字幕ダウンロード",
+      "YouTube の既存字幕を取得。公式動画の閲覧やチャンネル登録もできます。",
+      "Python 環境、yt-dlp、ネット接続。",
+      "動画またはチャンネル URL を貼り付けて検索。言語と形式を選び保存します。初期設定は手動字幕のみ。"
+    ]
+  },
+  "flowocr": {
+    "zh": [
+      "FlowOCR",
+      "从视频画面提取硬字幕，不需要语音识别。",
+      "本地视频、FFmpeg、FlowOCR CPU 或 NVIDIA 环境及识别模型（另行安装）。",
+      "选择运行环境并检测复用 → 选择视频和字幕区域 → 开始识别 → 打开结果目录。"
+    ],
+    "en": [
+      "FlowOCR",
+      "Read subtitles burned into video frames.",
+      "Local video, FFmpeg, separate CPU or NVIDIA environment and OCR models.",
+      "Check for a reusable runtime, select a video and subtitle area, run OCR and open the results folder."
+    ],
+    "ja": [
+      "FlowOCR",
+      "映像に焼き込まれた字幕を読み取ります。",
+      "ローカル動画、FFmpeg、別途 CPU または NVIDIA 環境と OCR モデル。",
+      "環境を確認し、動画と字幕領域を選択。認識後に結果フォルダーを開きます。"
+    ]
+  },
+  "encode": {
+    "zh": [
+      "视频压制",
+      "压缩视频，或将 ASS / SRT 字幕烧录进画面。",
+      "本地视频、FFmpeg、足够的输出空间。硬件编码可选。",
+      "拖入视频 → 选择字幕和编码档位 → 预览片段 → 确认后压制。"
+    ],
+    "en": [
+      "Encode video",
+      "Compress video or burn in ASS / SRT subtitles.",
+      "Local video, FFmpeg and free disk space. Hardware encoding is optional.",
+      "Drop videos, choose subtitles and a preset, preview a clip, then encode."
+    ],
+    "ja": [
+      "動画圧縮",
+      "動画を圧縮し、ASS / SRT 字幕を焼き込みます。",
+      "ローカル動画、FFmpeg、空き容量。ハードウェアエンコードは任意です。",
+      "動画を追加し字幕とプリセットを選択。プレビューを確認して圧縮します。"
+    ]
+  }
+}

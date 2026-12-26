@@ -213,9 +213,10 @@ def package_snapshot(folder: Path):
 
 class VideoStudio:
     def __init__(self, resources):
-        from .biliup import Biliup
-
-        self.creator = Biliup(self)
+        self.creator = None
+        if not getattr(__import__("sys"), "frozen", False):
+            from .biliup import Biliup
+            self.creator = Biliup(self)
         self.resources = resources
         self.lock = threading.Lock()
         self.stop = threading.Event()

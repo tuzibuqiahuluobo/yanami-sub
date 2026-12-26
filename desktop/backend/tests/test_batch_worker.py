@@ -36,6 +36,7 @@ def test_raw_fallback_is_still_marked_after_loading_published_outputs(tmp_path):
 
 def test_batch_download_only_overrides_the_selected_row(monkeypatch, tmp_path):
     # No torch in the launcher test environment; only exercise URL handoff.
+    monkeypatch.setattr("finesub.pipeline._refuse_local_asr_that_cannot_run", lambda *a: None)
     monkeypatch.setattr("finesub.speech.recognition.asr_backend.resolve_backend", lambda *a, **kw: "ct2")
     from finesub.pipeline import build_item, OutputClaims
     from desktop.backend.worker import media_tools

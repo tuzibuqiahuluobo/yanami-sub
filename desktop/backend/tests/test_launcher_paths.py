@@ -241,7 +241,8 @@ def test_frontend_native_calls_are_published_by_launcher(tmp_path):
     frontend = Path(__file__).resolve().parents[2] / "frontend/lib/bridge.ts"
     native = frontend.read_text(encoding="utf-8").split("function nativeApi()", 1)[1]
     calls = set(re.findall(r"""\bcall(?:<[^;()]*?>)?\(\s*["'](\w+)["']""", native))
-    assert {"channel_videos", "caption_subscriptions", "task_preflight"} <= calls
+    assert {"channel_videos", "tool_components",
+        "caption_subscriptions", "task_preflight"} <= calls
     assert not calls.difference(PUBLIC_BRIDGE_METHODS)
 
     methods = {}
@@ -285,6 +286,7 @@ def test_bridge_exposes_only_the_public_desktop_api(tmp_path: Path) -> None:
         "prepare_side_track",
         "task_preflight",
         "channel_videos",
+        "tool_components",
         "caption_subscriptions",
         "inspect_link_media",
         "save_link_subtitle",

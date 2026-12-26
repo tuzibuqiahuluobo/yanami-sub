@@ -26,7 +26,7 @@ def describe(parser: argparse.ArgumentParser) -> tuple[list, list]:
                 "flag" if action.nargs == 0 else "lines" if isinstance(action, argparse._AppendAction)
                 or action.nargs in ("*", "+") or isinstance(action.nargs, int) else "value")
         fields.append({"key": options[0] if options else action.dest, "options": options,
-                       "required": action.required, "kind": kind, "arity": action.nargs,
+                       "required": action.required and (bool(action.option_strings) or action.nargs not in ("*", "?")), "kind": kind, "arity": action.nargs,
                        "choices": [str(item) for item in action.choices] if action.choices is not None else [],
                        "default": str(action.default) if action.default not in (None, "", [], argparse.SUPPRESS) else "",
                        "help": hint, "type": getattr(action.type, "__name__", "str"),

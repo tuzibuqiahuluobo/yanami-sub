@@ -64,6 +64,7 @@ PUBLIC_BRIDGE_METHODS = (
     "prepare_side_track",
     "task_preflight",
     "channel_videos",
+    "tool_components",
     "caption_subscriptions",
     "inspect_link_media",
     "save_link_subtitle",
@@ -1059,9 +1060,15 @@ def create_application(
         # pause and wait before the launcher disappears, or Windows leaves the
         # child downloading/model-loading with no interface able to stop it.
         resources.install_manager.shutdown()
-        bridge.flowocr.cancel()
-        bridge.studio.cancel()
-        bridge.studio.creator.shutdown()
+        if bridge._packaged:
+            for key in ("flowocr", "encode"):
+                tool = bridge._tools.instances.get(key)
+                if tool is not None:
+                    tool.cancel()
+        else:
+            bridge.flowocr.cancel()
+            bridge.studio.cancel()
+            bridge.studio.creator.shutdown()
         # Quitting means quitting. The worker is its own process group, so
         # without this it outlived the window: still holding the GPU, still
         # writing into the tasks tree, still committing to the knowledge git,

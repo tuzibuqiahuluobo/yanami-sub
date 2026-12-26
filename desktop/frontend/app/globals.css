@@ -33,3 +33,12 @@
 @import "./styles/studio.css";
 @import "./styles/channels.css";
 @import "./styles/fallbacks.css";
+
+.tool-catalog {display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.tool-catalog>div {flex:1 1 260px}
+.tool-shelf {display:grid;gap:14px;justify-items:start}
+.tool-shelf .tool-switch {display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px}
+.tool-shelf dl {display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 24px;line-height:1.7;margin:4px 0 10px}
+.tool-shelf dt {font-weight:650}
+.tool-shelf dd {margin:0;overflow-wrap:anywhere;opacity:.85}
+@media(max-width:600px){.tool-shelf dl{grid-template-columns:1fr;gap:8px}}

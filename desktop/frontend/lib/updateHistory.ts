@@ -27,6 +27,11 @@ export function localizedNotes(version: string | undefined, language: Language) 
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version:"0.3.6",
+    title:{zh:"FineSub 0.10.0 与按需工具",en:"FineSub 0.10.0 and optional tools",ja:"FineSub 0.10.0 と選択式ツール"},
+    notes:{zh:["请在资源页更新 Python 环境。无可用 GPU 时需手动选择 CPU。","先下载工具相关资源，再单独安装字幕下载、FlowOCR 或视频压制。"],en:["Update the Python runtime under Resources. Select CPU explicitly without a supported GPU.","Get the catalog in Resources, then install captions, FlowOCR or encoding in Tools."],ja:["リソースから Python 環境を更新。GPU がない場合は CPU を選択してください。","一覧を取得後、字幕、FlowOCR、動画圧縮を個別に導入できます。"]},
+  },
+  {
     version: "0.3.6-rc.1.post11",
     title: {zh:"轻量安装与 PR 字幕样式",en:"Smaller install and Premiere styles",ja:"軽量化と Premiere 字幕スタイル"},
     notes: {zh:["新增免 AE 的三套字幕样式、最短句预览与分段续渲。biliup 按需安装。"],en:["Three no-AE subtitle styles, shortest cue preview and resumable rendering. Install biliup on demand."],ja:["AE 不要の3種の字幕、最短字幕プレビューと分割再開。biliup は任意導入。"]},

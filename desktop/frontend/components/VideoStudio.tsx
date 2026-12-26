@@ -16,6 +16,7 @@ import {
   UploadCloud,
   ShieldCheck,
 } from "lucide-react";
+import {previewTools,useTools} from "./ToolShelf";
 import { desktopApi } from "@/lib/bridge";
 import type { BatchSnapshot, JobSnapshot } from "@/lib/types";
 import type { AutoPlan, PostRecord } from "@/lib/studio";
@@ -60,8 +61,10 @@ function useQueue(navigate: () => void) {
   const [pending, send] = useState("");
   const [rows, set] = useState<Row[]>([]);
   const [selected, select] = useState("");
-  const [view, show] = useState<string>("captions");
-  const [error, warn] = useState("");
+  const [view, show] = useState<string>("shelf");
+  const [issue,report]=useState({view:"",message:""});
+  const warn=useCallback((message:string)=>report({view,message:message==="cancelled"?"":message}),[view]);
+  const error=issue.view===view?issue.message:"";
   const [busy, lock] = useState(false);
   const active = useRef(false);
   const stop = useRef(false);
@@ -472,6 +475,7 @@ export function StudioProvider({
         checking = false;
       }
     }
+    if(!previewTools)return;
     const timer = window.setInterval(tick, 60000);
     return () => {
       alive = false;
@@ -486,7 +490,8 @@ export function useStudio() {
 export function StudioLinks({ sources }: { sources: Source[] }) {
   const q = useStudio(),
     t = useCopy();
-  if (!q || !sources.length) return null;
+  const tools=useTools();
+  if (!q || !sources.length || !tools?.installed.includes("encode")) return null;
   return (
     <div className="studio-actions">
       <SakugaButton
@@ -498,7 +503,7 @@ export function StudioLinks({ sources }: { sources: Source[] }) {
         <Film size={14} />
         {t("视频压制", "Encode video", "動画圧縮")}
       </SakugaButton>
-      <SakugaButton
+      {previewTools&&<SakugaButton
         compact
         variant="secondary"
         disabled={q.busy}
@@ -506,7 +511,7 @@ export function StudioLinks({ sources }: { sources: Source[] }) {
       >
         <PackageOpen size={14} />
         {t("B 站投稿助手", "Bilibili assistant", "Bilibili 投稿支援")}
-      </SakugaButton>
+      </SakugaButton>}
     </div>
   );
 }
@@ -1076,6 +1081,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
           )}
         />
       </div>
+      {pack&&<p className="field-help">{t("① 安装或复用 biliup 并扫码登录 → ② 添加视频、核对标题与分区 → ③ 生成并检查投稿包 → ④ 上传后由你确认发布。","Sign in with biliup → Add videos and check details → Review the package → Upload and confirm publication yourself.","biliup でログイン → 動画と投稿情報を確認 → パッケージを確認 → アップロード後、本人が公開を確定。")}</p>}
       <div className="studio-drop">
         <UploadCloud size={23} />
         <span>
@@ -1814,7 +1820,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                 () =>
                   void go(() => api("open", { id: r.result.id, play: true })),
               )}
-              {r.action === "encode" &&
+              {previewTools && r.action === "encode" &&
                 secondary(titles[1], () => q.show("package"), busy)}
             </div>
           )}
@@ -1876,7 +1882,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                       busy || !r.result.valid,
                     )}
                 </div>
-                {q.error && <small role="alert">{problem(q.error)}</small>}
+
                 {r.result.reviewed &&
                   !["submitted", "uncertain"].includes(
                     r.result.posting || "",
