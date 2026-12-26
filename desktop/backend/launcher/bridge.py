@@ -435,6 +435,30 @@ class DesktopBridge:
             if action in ("bili_status", "bili_login", "bili_logout", "bili_upload", "bili_publish", "bili_cancel",
                           "bili_edit", "bili_stop", "bili_restart", "bili_bind", "bili_pause", "bili_stage", "bili_history", "bili_restore", "bili_audit", "bili_forget"):
                 return studio.creator.request(action, data)
+            if action.startswith("pr_"):
+                from desktop.backend.launcher import premiere, premiere_mcp
+                try:
+                    if action == "pr_plan":
+                        return premiere.plan(studio, data)[0]
+                    if action == "pr_video":
+                        return premiere.media_info(studio, data["video"])
+                    if action not in {"pr_sequence", "pr_send"} or not studio.premiere_lock.acquire(False):
+                        return {"error":"busy"}
+                    try:
+                        with premiere_mcp.connect() as call:
+                            if action == "pr_sequence":
+                                return premiere_mcp.sequence(call)
+                            record = studio.premiere_exports.get(data.get("id"))
+                            if not record or data.get("confirmed") is not True:
+                                return {"error":"invalid"}
+                            folder, fingerprint = record
+                            if premiere.snapshot(folder) != fingerprint:
+                                return {"error":"changed"}
+                            return {"sent":premiere_mcp.transfer(call, folder, data)}
+                    finally:
+                        studio.premiere_lock.release()
+                except (ValueError, OSError, KeyError, TypeError, IndexError, ZeroDivisionError, subprocess.SubprocessError) as exc:
+                    return {"error":str(exc) if isinstance(exc,ValueError) else "invalid"}
             if action == "publishing_access":
                 return studio.publishing_access()
             if action == "load_draft":
@@ -486,7 +510,7 @@ class DesktopBridge:
                 return studio.snapshot()
             if action == "status":
                 return studio.snapshot()
-            if action in ("encode", "preview", "package", "prepare"):
+            if action in ("encode", "preview", "package", "prepare", "premiere"):
                 if (getattr(self.jobs.snapshot(), "state", "") == "running"
                         or (self.batches and self.batches.is_running() and not (
                             action == "prepare" and data.get("encoder") == "libx264" and data.get("burn") is True

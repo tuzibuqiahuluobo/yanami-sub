@@ -902,6 +902,7 @@ function previewApi(): DesktopApi {
     async saveLinkSubtitle() { return { path: null }; },
     async coreTool() { return {}; },
     async videoStudio(action,data) {
+      if(action==="premiere"||action.startsWith("pr_")) return {error:"desktop"};
       if(action==="source_stamps")return {stamps:(data as {inputs:string[]}).inputs};
       if(action==="bili_status")return {login:"out"};
       if(action==="bili_history")return {posts:[]};

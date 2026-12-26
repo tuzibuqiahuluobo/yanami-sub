@@ -1095,7 +1095,7 @@ def create_application(
     def select_subtitle_file() -> str | None:
         result = window.create_file_dialog(
             webview.FileDialog.OPEN,
-            file_types=(_file_label("字幕与文本") + " (*.srt;*.txt;*.md;*.json;*.xml;*.ass;*.ssa;*.vtt)", _file_label("所有文件") + " (*.*)"),
+            file_types=(_file_label("字幕与文本") + " (*.srt;*.txt;*.md;*.json;*.xml;*.ass;*.ssa;*.vtt;*.mogrt)", _file_label("所有文件") + " (*.*)"),
         )
         return str(result[0]) if result else None
 

@@ -222,6 +222,8 @@ class VideoStudio:
         self.state = {"status": "idle"}
         self.process = None
         self.outputs = {}
+        self.premiere_exports = {}
+        self.premiere_lock = threading.Lock()
         self.reviews = {}
 
     @staticmethod
@@ -362,10 +364,10 @@ class VideoStudio:
                 self.process.kill()
 
     def start(self, action, payload):
-        if action not in ("encode", "preview", "package", "prepare"):
+        if action not in ("encode", "preview", "package", "prepare", "premiere"):
             raise ValueError("invalid")
         try:
-            spec = Export.model_validate(payload)
+            spec = payload if action == "premiere" else Export.model_validate(payload)
             if action == "prepare" and spec.burn:
                 sub = local(spec.subtitle, {".srt", ".ass"})
                 if (
@@ -380,7 +382,7 @@ class VideoStudio:
             if self.state["status"] == "running":
                 raise ValueError("busy")
             self.stop.clear()
-            self.state = {"status": "running", "progress": 0, "id": uuid4().hex}
+            self.state = {"status": "running", "progress": 0, "id": uuid4().hex, "action": action}
             threading.Thread(
                 target=self._execute, args=(action, spec), daemon=True
             ).start()
@@ -389,7 +391,10 @@ class VideoStudio:
     def _execute(self, action, spec):
         review = None
         try:
-            if action == "prepare":
+            if action == "premiere":
+                from .premiere import export, snapshot
+                path = export(self, spec)
+            elif action == "prepare":
                 # Keep the intermediate encode private. Only publish the completed folder.
                 source = local(spec.video, VIDEO)
                 folder = local(spec.directory) if spec.directory else source.parent
@@ -416,6 +421,9 @@ class VideoStudio:
             else:
                 path = self.export(action, spec)
             result = dict(status="done", progress=100, path=str(path))
+            if action == "premiere":
+                fingerprint = snapshot(path)
+                result.update(hasSrt=(path/"captions.srt").is_file(),hasXml=(path/"overlay.xml").is_file())
             if action in ("prepare", "package"):
                 files = package_snapshot(path)
                 name = next(k for k in files if k.startswith("video."))
@@ -443,6 +451,8 @@ class VideoStudio:
         with self.lock:
             if result["status"] == "done":
                 self.outputs[self.state["id"]] = path
+                if action == "premiere":
+                    self.premiere_exports[self.state["id"]] = (path, fingerprint)
                 if review:
                     self.reviews[self.state["id"]] = review
             elif self.stop.is_set():

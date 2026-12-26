@@ -27,6 +27,11 @@ export function localizedNotes(version: string | undefined, language: Language) 
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.6-rc.1.post9",
+    title: {zh:"Premiere 字幕助手",en:"Premiere captions",ja:"Premiere 字幕アシスト"},
+    notes: {zh:["工具页可导出可编辑 SRT、分组字幕或透明 MOV，支持分段 XML 和实验性本地 PR 联动。"],en:["Export editable SRT, grouped subtitles, transparent MOV and sparse XML. Optional local Premiere bridge."],ja:["編集用 SRT、話者別字幕、透過 MOV、分割 XML と実験的な Premiere 連携を追加しました。"]},
+  },
+  {
     version: "0.3.6-rc.1.post8",
     title: {zh:"分轨配色与字幕复核",en:"Track colours and subtitle review",ja:"話者の配色と字幕の確認"},
     notes: {
