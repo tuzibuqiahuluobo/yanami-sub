@@ -1,6 +1,7 @@
 from fractions import Fraction
 from types import SimpleNamespace
 import xml.etree.ElementTree as ET
+import zipfile
 import pytest
 
 from desktop.backend.launcher import premiere as pr, premiere_mcp as mcp
@@ -59,7 +60,45 @@ def test_handoff(tmp_path):
     assert mcp.transfer(call,tmp_path,data) == 1
     assert calls[-1] == "create_caption_track"
     template = tmp_path/"test.mogrt"
-    template.write_bytes(b"template")
+    with zipfile.ZipFile(template,"w") as z:
+        z.writestr("definition.json","{}")
     with pytest.raises(ValueError, match="track"):
         mcp.transfer(call,tmp_path,dict(data,kind="mogrt",template=str(template)))
     assert "add_text_overlay" not in calls
+
+def test_panel_directory(tmp_path, monkeypatch):
+    import json
+    monkeypatch.setattr(mcp.Path, "home", lambda: tmp_path)
+    monkeypatch.delenv("PREMIERE_TEMP_DIR", raising=False)
+    config = tmp_path/".premiere-mcp-bridge"/"config.json"
+    config.parent.mkdir()
+    config.write_text(json.dumps({"tempDirectory": str(tmp_path)}))
+    assert mcp.bridge_directory() == tmp_path
+    monkeypatch.setenv("PREMIERE_TEMP_DIR", str(config.parent))
+    assert mcp.bridge_directory() == config.parent
+
+
+def test_template_duration(tmp_path):
+    clips = []
+    def call(tool, **kw):
+        if tool == "add_text_overlay":
+            clips.append(dict(id="clip", startTime=kw["startTime"], endTime=5.32))
+            return dict(clipId="clip", textInjectionStatus="complete",
+                        textInjectionResults=[dict(textIndex=0, ok=True, readbackText=kw["text"])])
+        if tool == "trim_clip":
+            assert kw["clipId"] == "clip"
+            clips[0]["endTime"] = clips[0]["startTime"] + kw["duration"]
+        return dict(id="id", name="test", settings=dict(width=640,height=360,timebase=10160640000),
+                    videoTracks=[dict(index=0,clipCount=len(clips),clips=clips)])
+    template = tmp_path/"test.mogrt"
+    data = dict(sequence="id",expected=mcp.sequence(call),kind="mogrt",template=str(template))
+    (tmp_path/"captions.srt").write_text(pr.srt([(400,1800,"","test")]))
+    with zipfile.ZipFile(template,"w") as z:
+        z.writestr("project.prgraphic","")
+    with pytest.raises(ValueError, match="template"):
+        mcp.transfer(call,tmp_path,data)
+    assert not clips
+    with zipfile.ZipFile(template,"w") as z:
+        z.writestr("definition.json","{}")
+    assert mcp.transfer(call,tmp_path,data) == 1
+    assert clips[0]["endTime"] == pytest.approx(1.8)

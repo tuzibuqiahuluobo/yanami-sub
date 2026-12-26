@@ -27,6 +27,11 @@ export function localizedNotes(version: string | undefined, language: Language) 
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.6-rc.1.post10",
+    title: {zh:"PR 联动修复",en:"Premiere handoff fixes",ja:"Premiere 連携の修正"},
+    notes: {zh:["读取自定义面板目录，校正模板字幕时长并回读文字。请使用 AE 可编辑文字模板。"],en:["Detect custom bridge paths, verify text and correct template duration. Use editable AE templates."],ja:["パネルの指定先を検出し、文字確認と長さ補正を追加。編集可能な AE テンプレートを使用してください。"]},
+  },
+  {
     version: "0.3.6-rc.1.post9",
     title: {zh:"Premiere 字幕助手",en:"Premiere captions",ja:"Premiere 字幕アシスト"},
     notes: {zh:["工具页可导出可编辑 SRT、分组字幕或透明 MOV，支持分段 XML 和实验性本地 PR 联动。"],en:["Export editable SRT, grouped subtitles, transparent MOV and sparse XML. Optional local Premiere bridge."],ja:["編集用 SRT、話者別字幕、透過 MOV、分割 XML と実験的な Premiere 連携を追加しました。"]},

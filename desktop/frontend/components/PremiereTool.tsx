@@ -42,6 +42,9 @@ export function PremiereTool(){
     mcp:t("请启动 PR、打开 MCP Bridge 面板并激活序列。连接异常时先核对工程，避免重复导入。","Open Premiere, MCP Bridge and an active sequence. Check the project before retrying.","Premiere、MCP Bridge とシーケンスを開いてください。再試行前にプロジェクトを確認してください。"),
     sequence:t("序列已改变，请重新读取。","Sequence changed. Read again.","シーケンスを再取得してください。"),
     track:t("请先在最上方新建空视频轨。","Create an empty top video track.","最上部に空のビデオトラックを作成してください。"),
+    template:t("此模板不能安全替换文字。请选用 AE 制作、开放文字字段的 MOGRT，或发送 SRT。","Choose an After Effects MOGRT with editable text or send SRT. This template cannot be safely edited.","このテンプレートでは安全に置換できません。文字を編集できる AE 製 MOGRT か SRT を使ってください。"),
+    short:t("有字幕短于一帧，请先调整时间码。","A cue collapses to zero frames. Adjust its timing.","1フレーム未満の字幕があります。時間を調整してください。"),
+    unverified:t("无法核实文字，已停止。请检查已导入的图形，勿重复发送。","Text verification failed. Check existing graphics before retrying.","文字を確認できないため停止しました。再送前に配置済みのグラフィックを確認してください。"),
     overlap:t("模板模式仅支持不重叠且不超过 100 条的字幕。","Templates require 100 or fewer non-overlapping cues.","テンプレートは重複のない100件以内に対応します。"),
     pr_action:t("PR 未确认完成，请先核对已导入的素材与时长。","Premiere did not confirm completion. Check imported items and durations.","完了を確認できません。素材と長さを確認してください。"),
     encode:t("渲染失败，请检查 FFmpeg 的 libass 与 ProRes 支持。","Check FFmpeg libass and ProRes support.","FFmpeg の libass と ProRes 対応を確認してください。"),
@@ -150,13 +153,14 @@ export function PremiereTool(){
           },!job.hasSrt)}
           {template&&button("MOGRT · "+leaf(template)?.slice(0,24),async()=>prompt("mogrt"),!job.hasSrt)}
         </div>}
-        <small>{t("PR 联动（实验）：需要本机 Node.js、adobe-premiere-pro-mcp 和 CEP 面板。XML 创建独立序列。模板取自身样式，需空顶轨、最多 100 条无重叠字幕。","Experimental: requires local Node.js, adobe-premiere-pro-mcp and CEP. XML creates a separate sequence. Templates use their own style and need an empty top track, up to 100 non-overlapping cues.","実験機能：Node.js、adobe-premiere-pro-mcp、CEP が必要です。XML は別シーケンスを作成。テンプレート固有のスタイルを使用、空の最上段に重複なし100件まで。")}</small>
+        <small>{t("PR 联动（实验）：需要本机 Node.js、adobe-premiere-pro-mcp 和 CEP 面板。XML 创建独立序列。请选 AE 制作的可编辑文字模板，需空顶轨、最多 100 条无重叠字幕。","Experimental: requires local Node.js, adobe-premiere-pro-mcp and CEP. XML creates a separate sequence. Use editable After Effects templates and need an empty top track, up to 100 non-overlapping cues.","実験機能：Node.js、adobe-premiere-pro-mcp、CEP が必要です。XML は別シーケンスを作成。文字編集可能な AE 製テンプレートを使用、空の最上段に重複なし100件まで。")}</small>
       </>}
-      {sent>0&&<strong role="status">{t("PR 已确认","Confirmed by PR","PR が確認しました")} · {sent}</strong>}
+      {sent>0&&<strong role="status">{t("PR 已确认写入，请检查画面","Written to PR. Check playback","PR に書き込みました。再生して確認してください")} · {sent}</strong>}
       {problem&&<p role="alert" className="field-error">{labels[problem]||t("请检查文件、设置与本机连接。","Check files, settings and connection.","ファイルと設定、接続を確認してください。")} · {problem}</p>}
     </div></div>
+    {waiting&&job?.status==="done"&&<small role="status">{t("正在与 PR 通信，请勿切换序列或编辑目标轨道。","Waiting for Premiere. Do not switch sequences or edit the target track.","Premiere と通信中です。シーケンスの切替やトラック編集はお控えください。")}</small>}
     <ConfirmDialog open={!!kind} config={{id:"premiere-transfer",allowRemember:false,title:t("确认修改 PR 工程？","Modify the Premiere project?","PR プロジェクトを変更しますか？"),
-      message:[seq?.name,kind,kind==="mogrt"?template:job?.path,t("从序列起点对齐。请先保存工程，失败时可能已部分导入。","Aligned from sequence start. Save first; failure may leave partial imports.","先頭から配置します。事前に保存してください。失敗時に一部が残る場合があります。")].join(" · ")}}
+      message:[seq?.name,kind,kind==="mogrt"?template+" · "+t("仅替换 AE 模板的首个文字字段。短句请用无入场动画的模板；其他字段可能保留原文。","Only the first AE text field changes. Avoid intros for short cues. Other fields may retain default text.","AE テンプレートの最初の文字だけ置換します。短い字幕には登場演出のないものを選び、他の初期値も確認してください。"):job?.path,t("从序列起点对齐。请先保存工程，失败时可能已部分导入。","Aligned from sequence start. Save first; failure may leave partial imports.","先頭から配置します。事前に保存してください。失敗時に一部が残る場合があります。")].join(" · ")}}
       onCancel={()=>prompt("")} onConfirm={()=>void perform(send)}/>
   </section>;
 }

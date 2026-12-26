@@ -23,9 +23,9 @@
 
 <p align="center"><a href="README.md">简体中文</a> · <strong>English</strong></p>
 
-**[Preview 0.3.6 RC1.9](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.6-rc.1.post9)** · [Upgrade notes](docs/release-notes-v0.3.6-rc.1.post9.md)
+**[Preview 0.3.6 RC1.10](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.6-rc.1.post10)** · [Upgrade notes](docs/release-notes-v0.3.6-rc.1.post10.md)
 
-RC1.9 adds **Tools → Premiere Pro**. Choose ASS/SRT, check space and export editable SRT or transparent MOV. Sparse XML skips long gaps. Optional local MCP integration requires confirmation before editing.
+RC1.10 improves **Tools → Premiere Pro**. Export editable SRT, alpha MOV or sparse XML. Local MCP handoff tested with Premiere 24.0. Use an editable After Effects MOGRT without long intros. Only the first text field is replaced.
 
 FineSub 0.9.0: in New Task or Batch → Speech recognition, look below speaker diarization for colour ASS, filler handling and partial results. Keep the SRT and optionally prefer ASS for burn-in. Wrong-language fallback needs an explicit language with MOSS Pro or Qwen ASR and may incur fees. Review partial results manually; automatic upload is disabled for tolerant jobs.
 
