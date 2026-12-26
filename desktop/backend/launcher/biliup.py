@@ -13,25 +13,84 @@ import sys
 import tempfile
 import threading
 import uuid
+import shutil
+import zipfile
+import httpx
 
 from finesub_bootstrap import secrets
 
 EXE_HASH = "854f0c491c3d12bbbb6d9a5c18209364dc8148e7889d6ad6d8763314aefffc43"
 
 
+ARCHIVE = "biliupR-v1.5.1-x86_64-windows"
+ZIP_HASH = "e6dd348029d8144aea2f4bc72133f9496a9c3feda31cd269822efd0157256ed0"
+
+
+def verified(path):
+    if not path.is_file() or path.is_symlink():
+        return False
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest() == EXE_HASH
+
+
 def executable():
-    path = (
-        Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
-        / "biliup"
-        / "biliup.exe"
-    )
-    if (
-        not path.is_file()
-        or path.is_symlink()
-        or hashlib.sha256(path.read_bytes()).hexdigest() != EXE_HASH
-    ):
-        raise ValueError("component")
-    return path
+    pointer = vault().with_name("component-path.txt")
+    folders = [Path(getattr(sys,"_MEIPASS",Path(sys.executable).parent)) / "biliup", vault().parent / ARCHIVE]
+    if pointer.is_file() and not pointer.is_symlink():
+        raw = pointer.read_text(encoding="utf-8")
+        if Path(raw).is_absolute() and not raw.startswith(("\\\\","//")):
+            folders.append(Path(raw) / ARCHIVE)
+    for folder in folders:
+        if verified(folder / "biliup.exe"):
+            return folder / "biliup.exe"
+    raise ValueError("component")
+
+
+def install_component(cancel, directory):
+    try:
+        executable()
+        return
+    except ValueError:
+        pass
+    if not directory:
+        raise ValueError("cancelled")
+    from .video_studio import local
+    root = local(directory)
+    target = root / ARCHIVE
+    pointer = vault().with_name("component-path.txt")
+    if verified(target/"biliup.exe"):
+        pointer.write_text(str(root), encoding="utf-8")
+        return
+    if shutil.disk_usage(root).free < 200*1024**2:
+        raise ValueError("space")
+    with tempfile.TemporaryDirectory(dir=root) as temp:
+        archive = Path(temp) / "biliup.zip"
+        url = "https://github.com/biliup/biliup/releases/download/v1.5.1/" + ARCHIVE + ".zip"
+        digest = hashlib.sha256()
+        with httpx.stream("GET", url, follow_redirects=True, timeout=35) as response, archive.open("wb") as out:
+            response.raise_for_status()
+            for part in response.iter_bytes(256*1024):
+                if cancel.is_set():
+                    raise ValueError("cancelled")
+                if out.tell()+len(part) > 128*1024**2:
+                    raise ValueError("component")
+                digest.update(part)
+                out.write(part)
+        if digest.hexdigest() != ZIP_HASH:
+            raise ValueError("component")
+        files = ["THIRD-PARTY-NOTICES.txt", "biliup.exe"]
+        with zipfile.ZipFile(archive) as z:
+            for name in files:
+                with z.open(ARCHIVE + "/" + name) as src, (Path(temp)/name).open("wb") as dst:
+                    shutil.copyfileobj(src, dst)
+        if not verified(Path(temp)/"biliup.exe"):
+            raise ValueError("component")
+        target.mkdir(exist_ok=True)
+        if target.is_symlink() or target.is_junction():
+            raise ValueError("component")
+        for name in files:
+            (Path(temp)/name).replace(target/name)
+        pointer.write_text(str(root), encoding="utf-8")
 
 
 def vault():
@@ -339,7 +398,7 @@ class Biliup:
         if action in ("bili_pause", "bili_stop"):
             return self._history(action, data)
         if action == "bili_cancel":
-            if self.action in ("bili_login", "bili_upload", "bili_restart"):
+            if self.action in ("bili_login", "bili_install", "bili_upload", "bili_restart"):
                 self.shutdown()
             return {}
         if not self.lock.acquire(blocking=False):
@@ -347,6 +406,9 @@ class Biliup:
         try:
             self.cancelled.clear()
             self.action = action
+            if action == "bili_install":
+                install_component(self.cancelled, data.get("directory"))
+                return {"ready": True}
             return self._request(action, data)
         except Exception as exc:
             message = str(exc)
@@ -358,6 +420,7 @@ class Biliup:
                 "duplicate",
                 "postmeta",
                 "component",
+                "space",
                 "vault",
                 "offline",
                 "unknown",
@@ -367,6 +430,7 @@ class Biliup:
                 "invalid",
             ):
                 message = {
+                    "bili_install": "component",
                     "bili_login": "scan",
                     "bili_status": "unknown",
                     "bili_upload": "transfer",

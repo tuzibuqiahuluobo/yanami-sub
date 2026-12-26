@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -274,7 +275,7 @@ class GitHubUpdateService:
         installed_updater = self.paths.root / "updater"
         if not (installed_updater / UPDATER_EXECUTABLE_NAME).is_file():
             raise FileNotFoundError("Installed updater runtime is missing")
-        shutil.copytree(installed_updater, runner)
+        stage_runner(installed_updater, runner)
         runner_executable = runner / UPDATER_EXECUTABLE_NAME
         request = FullUpdateRequest(
             source=str(source),
@@ -485,3 +486,22 @@ def _launch_process(command: list[str]) -> subprocess.Popen[bytes]:
         cwd=str(Path(command[0]).parent),
         close_fds=True,
     )
+
+
+def stage_runner(installed: Path, runner: Path) -> None:
+    shutil.copytree(installed, runner)
+    shared = installed / "shared.json"
+    if not shared.is_file():
+        return  # Older standalone updater.
+    root = installed.parent.resolve()
+    for name, expected in json.loads(shared.read_text(encoding="utf-8-sig")).items():
+        src, dst = root / name, runner / name
+        if (not name.startswith("_internal/") or "\\" in name or ":" in name
+                or ".." in Path(name).parts or dst.is_symlink()
+                or not src.resolve().is_relative_to(root / "_internal")
+                or not dst.resolve().is_relative_to(runner.resolve() / "_internal")):
+            raise ValueError("Invalid shared updater path")
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
+        if hashlib.sha256(dst.read_bytes()).hexdigest() != expected.lower():
+            raise ValueError("Shared updater file changed: " + name)

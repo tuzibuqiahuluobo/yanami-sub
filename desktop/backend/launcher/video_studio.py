@@ -223,6 +223,7 @@ class VideoStudio:
         self.process = None
         self.outputs = {}
         self.premiere_exports = {}
+        self.pr_state = {}
         self.premiere_lock = threading.Lock()
         self.reviews = {}
 

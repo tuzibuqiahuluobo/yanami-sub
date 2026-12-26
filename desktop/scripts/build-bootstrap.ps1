@@ -317,23 +317,26 @@ Move-Item `
     -LiteralPath (Join-Path $DistDirectory "Yanami Sub") `
     -Destination $LauncherDist
 
-Move-Item `
-    -LiteralPath (Join-Path $DistDirectory "Yanami Sub Updater") `
-    -Destination (Join-Path $LauncherDist "updater")
-
-# Pin both the upstream archive and the executable used by the launcher.
-$BiliArchive = Join-Path $StageDirectory "biliup.zip"
-Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/biliup/biliup/releases/download/v1.5.1/biliupR-v1.5.1-x86_64-windows.zip" -OutFile $BiliArchive
-if ((Get-FileHash $BiliArchive).Hash -ne "E6DD348029D8144AEA2F4BC72133F9496A9C3FEDA31CD269822EFD0157256ED0") {
-    throw "Unexpected biliup archive"
+# Share identical native dependencies on disk. The updater runs from a private
+# copy materialized before the main application exits, never from the live DLLs.
+$UpdaterSource = Join-Path $DistDirectory "Yanami Sub Updater"
+$UpdaterTarget = Join-Path $LauncherDist "updater"
+$Shared = @{}
+foreach ($File in Get-ChildItem -LiteralPath $UpdaterSource -Recurse -File) {
+    $Rel = $File.FullName.Substring($UpdaterSource.Length + 1)
+    $Other = Join-Path $LauncherDist $Rel
+    if ($Rel.StartsWith("_internal\") -and (Test-Path -LiteralPath $Other -PathType Leaf)) {
+        $Hash = (Get-FileHash -LiteralPath $File.FullName).Hash
+        if ($Hash -eq (Get-FileHash -LiteralPath $Other).Hash) {
+            $Shared[$Rel.Replace("\","/")] = $Hash
+            continue
+        }
+    }
+    $Dest = Join-Path $UpdaterTarget $Rel
+    New-Item -ItemType Directory -Path (Split-Path $Dest) -Force | Out-Null
+    Copy-Item -LiteralPath $File.FullName -Destination $Dest
 }
-$BiliTarget = Join-Path $LauncherDist "_internal\biliup"
-New-Item -ItemType Directory -Path $BiliTarget -Force | Out-Null
-Expand-Archive -LiteralPath $BiliArchive -DestinationPath (Join-Path $StageDirectory "biliup")
-foreach ($Name in @("biliup.exe", "THIRD-PARTY-NOTICES.txt")) {
-    Copy-Item -LiteralPath (Join-Path $StageDirectory "biliup\biliupR-v1.5.1-x86_64-windows\$Name") -Destination $BiliTarget
-}
-Copy-Item -LiteralPath (Join-Path $RepoRoot "desktop\resources\biliup-LICENSE.txt") -Destination $BiliTarget
+$Shared | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $UpdaterTarget "shared.json") -Encoding UTF8
 
 & (Join-Path $PSScriptRoot "package-bootstrap.ps1") `
     -RepoRoot $RepoRoot `
@@ -342,6 +345,10 @@ Copy-Item -LiteralPath (Join-Path $RepoRoot "desktop\resources\biliup-LICENSE.tx
     -Version $Version `
     -LauncherConfigPath $LauncherConfigPath `
     -TrustedKeysPath $TrustedKeysPath
+
+if ((Get-ChildItem -LiteralPath $LauncherDist -File -Recurse | Measure-Object Length -Sum).Sum -ge 100000000) {
+    throw "Base installation exceeds the 100 MB limit."
+}
 
 foreach (
     $BuildChild in @(

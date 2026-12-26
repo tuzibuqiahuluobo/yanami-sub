@@ -676,9 +676,9 @@ export function VideoStudio({ mode }: { mode: Mode }) {
       "重複送信しないでください。",
     ),
     component: t(
-      "biliup 缺失或校验失败，请重装完整包。",
-      "Missing or modified biliup. Reinstall the full package.",
-      "biliup を検証できません。完全版を再インストールしてください。",
+      "请在投稿设置安装或修复 biliup，检查 GitHub 连接。",
+      "Install or repair biliup in Posting. Check your GitHub connection.",
+      "投稿設定から biliup をインストールし、GitHub 接続を確認してください。",
     ),
     vault: t(
       "无法访问加密登录信息，请清除后重新扫码。",
@@ -886,6 +886,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
       }
     });
   }
+  const [installed, markInstalled] = useState(false);
   const loginLabel =
     login === "in"
       ? t("已登录", "Signed in", "ログイン済み")
@@ -935,7 +936,8 @@ export function VideoStudio({ mode }: { mode: Mode }) {
             ticket: r?.result.ticket,
             confirm: action === "bili_upload" || action === "bili_publish",
           });
-          if (action === "bili_login" || action === "bili_logout")
+          if (action === "bili_install") markInstalled(true);
+          else if (action === "bili_login" || action === "bili_logout")
             setBili(answer);
           else
             q.set((list) =>
@@ -967,6 +969,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
         )
       : pending === "bili_publish"
         ? t("正在提交审核…", "Submitting for review…", "投稿中…")
+        : pending === "bili_install" ? t("校验并安装 biliup…","Verifying and installing biliup…","biliup を検証・インストール中…")
         : pending === "bili_login"
           ? t(
               "请在新窗口用哔哩哔哩客户端扫码…",
@@ -1123,6 +1126,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
             )}
           </small>
           <div className="studio-actions">
+            {secondary(installed?t("biliup 已就绪","biliup ready","biliup 準備完了"):t("安装 / 复用 biliup（自选目录）","Install / reuse biliup (choose folder)","biliup 導入・再利用（保存先を選択）"),()=>operate("bili_install"),busy||checking||installed)}
             {secondary(
               t("扫码登录", "QR sign-in", "QR ログイン"),
               () => operate("bili_login"),
@@ -1149,7 +1153,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
           {pending && (
             <div role="status">
               {waiting}{" "}
-              {["bili_upload", "bili_login"].includes(pending) &&
+              {["bili_upload", "bili_install", "bili_login"].includes(pending) &&
                 secondary(t("取消", "Cancel", "キャンセル"), () =>
                   q.autoActive ? q.cancel() : void go(() => api("bili_cancel")),
                 )}

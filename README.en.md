@@ -23,9 +23,11 @@
 
 <p align="center"><a href="README.md">简体中文</a> · <strong>English</strong></p>
 
-**[Preview 0.3.6 RC1.10](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.6-rc.1.post10)** · [Upgrade notes](docs/release-notes-v0.3.6-rc.1.post10.md)
+**[Preview 0.3.6 RC1.11](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.6-rc.1.post11)** · [Upgrade notes](docs/release-notes-v0.3.6-rc.1.post11.md)
 
-RC1.10 improves **Tools → Premiere Pro**. Export editable SRT, alpha MOV or sparse XML. Local MCP handoff tested with Premiere 24.0. Use an editable After Effects MOGRT without long intros. Only the first text field is replaced.
+RC1.11 · **Premiere Pro without After Effects**. Tools → Premiere Pro → choose ASS/SRT. Import SRT for editable captions or preview the shortest cue and export sparse transparent MOV + XML for styling. Live adds outlines, Duo separates existing bilingual lines, Cast colors ASS speakers. Rendered text cannot be edited directly. Manual import does not require MCP.
+
+The base package stays below 100 MB excluding runtime, models and optional components. For Bilibili, use Install / reuse biliup in Posting and choose a folder with enough space.
 
 FineSub 0.9.0: in New Task or Batch → Speech recognition, look below speaker diarization for colour ASS, filler handling and partial results. Keep the SRT and optionally prefer ASS for burn-in. Wrong-language fallback needs an explicit language with MOSS Pro or Qwen ASR and may incur fees. Review partial results manually; automatic upload is disabled for tolerant jobs.
 

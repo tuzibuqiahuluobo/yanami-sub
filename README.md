@@ -32,9 +32,11 @@ Yanami Sub is a Windows desktop app built on [FineSub](https://github.com/caca23
 
 </details>
 
-**[预览版 0.3.6 RC1.10](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.6-rc.1.post10)** · [升级注意事项](docs/release-notes-v0.3.6-rc.1.post10.md)
+**[预览版 0.3.6 RC1.11](https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.6-rc.1.post11)** · [升级注意事项](docs/release-notes-v0.3.6-rc.1.post11.md)
 
-RC1.10 优化 **工具 → Premiere Pro**：导出可编辑 SRT 或透明 MOV，使用 XML 跳过长空档。可选本机 MCP 联动已在 PR 24.0 实测。模板请选 AE 制作、开放文字字段且无长入场动画的 MOGRT；仅替换首个文字字段。
+RC1.11 · **只使用 Premiere Pro，无需 AE**。工具 → Premiere Pro，选 ASS/SRT。要改文字就导入 SRT；要保留样式就选分段透明 MOV + XML，先试渲染最短句。Live 为直播描边，Duo 分层显示已有双语，Cast 按 ASS 说话人配色。带样式的视频层不能在 PR 里直接改字。手动导入无需 MCP。
+
+基础包限制在 100 MB 以下（不含运行环境、模型和可选组件）。使用 B 站投稿时，在投稿设置里点击「安装 / 复用 biliup」并选择有足够空间的目录。
 
 基于 FineSub 0.9.0。新建任务或批处理 → 语音识别，在说话人分离下方调整彩色 ASS、语气词和容错。原 SRT 仍保留；压制时可优先用 ASS。错语种备用转写仅适用于指定语言的 MOSS Pro / Qwen ASR，可能额外收费。容错任务请先人工复核，不自动上传。
 

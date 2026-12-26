@@ -113,6 +113,10 @@ def plan(studio, data):
         raise ValueError("settings")
     folder = local(data["directory"]) if data.get("directory") else source.parent
     spans_ = spans(rows,fps,mode=="sparse") if mode!="text" else []
+    if mode == "sparse":
+        step = round(fps*60)
+        spans_ = [(a, min(a+step, end)) for start,end in spans_
+                  for a in range(start, end, step)]
     if len(spans_)>2000 or mode=="sparse" and str(fps) not in RATES:
         raise ValueError("segments")
     if spans_:
@@ -122,6 +126,16 @@ def plan(studio, data):
     summary = dict(count=len(rows),speakers=len({r[2] for r in rows}),clips=len(spans_),seconds=float(seconds),
                    need=estimate,free=shutil.disk_usage(folder).free, end=max(r[1] for r in rows)/1000,
                    digest=hashlib.sha256(raw).hexdigest())
+    if mode == "sparse":
+        key = json.dumps(["v1",summary["digest"],source.suffix.lower(),data.get("style","source"),
+                          width,height,str(fps),spans_])
+        summary["cache"] = ".yanami-resume-" + hashlib.sha256(key.encode()).hexdigest()[:24]
+        cache = folder / summary["cache"]
+        if cache.is_dir() and cache.resolve() == cache:
+            saved = [i for i in range(len(spans_)) if (cache/f"{i}.sha256").is_file()
+                     and (cache/f"{i}.mov").is_file()]
+            summary["saved"] = len(saved)
+            summary["need"] -= int(sum(spans_[i][1]-spans_[i][0] for i in saved)*width*height*0.16)
     return summary,source,folder,text,rows,spans_,fps,width,height
 
 
@@ -210,12 +224,35 @@ def export(studio, data):
                 safe=re.sub(r'[^\w .-]',"_",name)[:48].strip(". ")
                 (out/f"{i:03}-{safe}.srt").write_text(srt(items),encoding="utf-8-sig")
         sub="sub"+source.suffix.lower()
+        preset = data.get("style","source")
+        if preset != "source":
+            from .pr_styles import style_sheet
+            text = style_sheet(rows, preset, fps)
+            sub = "sub.ass"
+            (out / f"Yanami-{preset}.ass").write_text(text, encoding="utf-8-sig")
         (work/sub).write_text(text,encoding="utf-8")
+        cache = folder/info["cache"] if "cache" in info else None
+        if cache:
+            cache.mkdir(exist_ok=True)
+            if cache.resolve() != cache:
+                raise ValueError("changed")
         clips=[]
         for i,(a,b) in enumerate(groups):
             movie=out/f"overlay-{i+1:04}.mov"
             with studio.lock:
                 studio.state.update(part=i+1,parts=len(groups),progress=0)
+            if cache:
+                studio.check(folder)
+                part, mark = cache/f"{i}.mov", cache/f"{i}.sha256"
+                if part.exists() or mark.exists():
+                    if (part.resolve()!=part or mark.resolve()!=mark or not part.is_file()
+                            or not mark.is_file() or mark.stat().st_size!=64):
+                        raise ValueError("cache")
+                    with part.open("rb") as stream:
+                        if hashlib.file_digest(stream,"sha256").hexdigest()!=mark.read_text():
+                            raise ValueError("cache")
+                    clips.append((a,b,target/movie.name))
+                    continue
             # Shift PTS before libass evaluates animation tags, reset it for each output file.
             render="ass" if sub.endswith(".ass") else "subtitles"
             studio.run([studio.tools()[0],"-nostdin","-n","-loglevel","error","-progress","pipe:1",
@@ -223,9 +260,23 @@ def export(studio, data):
                         "-vf",f"setpts=PTS+{a},{render}={sub}:alpha=1,setpts=PTS-STARTPTS,unpremultiply=inplace=1,format=yuva444p10le",
                         "-r",str(fps),"-fps_mode","cfr","-frames:v",str(b-a),"-an","-c:v","prores_ks","-profile:v","4","-alpha_bits","16",str(movie)],
                        work,float((b-a)/fps))
+            if cache:
+                with movie.open("rb") as stream:
+                    digest = hashlib.file_digest(stream,"sha256").hexdigest()
+                movie.rename(part)
+                with mark.open("x",encoding="ascii") as stream:
+                    stream.write(digest)
             clips.append((a,b,target/movie.name))
         if clips and str(fps) in RATES:
             xml_sequence(out/"overlay.xml",clips,fps,w,h)
         studio.check(folder)
+        if cache:
+            for i,(_,_,path) in enumerate(clips):
+                (cache/f"{i}.mov").rename(out/path.name)
+                (cache/f"{i}.sha256").unlink()
+            try:
+                cache.rmdir()
+            except OSError:
+                pass
         out.rename(target)
     return target

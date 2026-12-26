@@ -27,6 +27,11 @@ export function localizedNotes(version: string | undefined, language: Language) 
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.6-rc.1.post11",
+    title: {zh:"轻量安装与 PR 字幕样式",en:"Smaller install and Premiere styles",ja:"軽量化と Premiere 字幕スタイル"},
+    notes: {zh:["新增免 AE 的三套字幕样式、最短句预览与分段续渲。biliup 按需安装。"],en:["Three no-AE subtitle styles, shortest cue preview and resumable rendering. Install biliup on demand."],ja:["AE 不要の3種の字幕、最短字幕プレビューと分割再開。biliup は任意導入。"]},
+  },
+  {
     version: "0.3.6-rc.1.post10",
     title: {zh:"PR 联动修复",en:"Premiere handoff fixes",ja:"Premiere 連携の修正"},
     notes: {zh:["读取自定义面板目录，校正模板字幕时长并回读文字。请使用 AE 可编辑文字模板。"],en:["Detect custom bridge paths, verify text and correct template duration. Use editable AE templates."],ja:["パネルの指定先を検出し、文字確認と長さ補正を追加。編集可能な AE テンプレートを使用してください。"]},

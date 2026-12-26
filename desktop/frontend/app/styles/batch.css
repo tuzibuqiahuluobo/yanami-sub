@@ -348,3 +348,10 @@
 .pr-actions .sakuga-action {overflow:clip;overflow-clip-margin:8px}
 .pr-size {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
 @media(max-width:560px){.pr-lane{gap:8px;grid-template-columns:minmax(0,1fr)}.pr-lane>b{justify-self:start}}
+.pr-proof {margin:0; min-width:0; background:#121927; color:#f3f6fb; border-radius:14px; overflow:hidden}
+.pr-proof img {display:block; width:100%; max-height:360px; object-fit:contain}
+.pr-proof figcaption {padding:10px 14px; border-top:1px solid #33415b;font-size:12px; font-variant-numeric:tabular-nums}
+.pr-extra {min-width:0;border-top:1px solid var(--border);padding-top:12px}
+.pr-extra>summary {cursor:pointer;font-weight:600}
+.pr-extra>*+* {margin-top:12px;min-width:0}
+.pr-extra small {display:block}

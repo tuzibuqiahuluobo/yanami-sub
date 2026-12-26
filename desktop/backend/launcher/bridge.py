@@ -432,12 +432,30 @@ class DesktopBridge:
 
         def handle():
             studio = self.studio
+            if action == "bili_install":
+                from desktop.backend.launcher.biliup import executable
+                try:
+                    executable()
+                    return {"ready": True}
+                except ValueError:
+                    directory = self.directory_selector() if self.directory_selector else None
+                    return studio.creator.request(action, {"directory":directory})
             if action in ("bili_status", "bili_login", "bili_logout", "bili_upload", "bili_publish", "bili_cancel",
                           "bili_edit", "bili_stop", "bili_restart", "bili_bind", "bili_pause", "bili_stage", "bili_history", "bili_restore", "bili_audit", "bili_forget"):
                 return studio.creator.request(action, data)
             if action.startswith("pr_"):
                 from desktop.backend.launcher import premiere, premiere_mcp
                 try:
+                    if action == "pr_preview":
+                        from desktop.backend.launcher.pr_styles import preview
+                        return preview(studio, data)
+                    if action in ("pr_progress", "pr_cancel"):
+                        state = studio.pr_state
+                        if not state.get("id") or state["id"] != data.get("id"):
+                            return {}
+                        if action == "pr_cancel":
+                            state["cancel"] = True
+                        return dict(state)
                     if action == "pr_plan":
                         return premiere.plan(studio, data)[0]
                     if action == "pr_video":
@@ -454,7 +472,9 @@ class DesktopBridge:
                             folder, fingerprint = record
                             if premiere.snapshot(folder) != fingerprint:
                                 return {"error":"changed"}
-                            return {"sent":premiere_mcp.transfer(call, folder, data)}
+                            studio.pr_state = {"id": data["id"]}
+                            result = premiere_mcp.transfer(call, folder, data, studio.pr_state)
+                            return result if isinstance(result, dict) else {"sent": result}
                     finally:
                         studio.premiere_lock.release()
                 except (ValueError, OSError, KeyError, TypeError, IndexError, ZeroDivisionError, subprocess.SubprocessError) as exc:
