@@ -27,6 +27,15 @@ export function localizedNotes(version: string | undefined, language: Language) 
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.7-rc.1",
+    title: {zh:"升级启动修复",en:"Startup fix after upgrades",ja:"更新後の起動不具合を修正"},
+    notes: {
+      zh: ["修复已有 yt-dlp 时升级后无法启动的问题。无需删除已有工具。", "修复首次安装资源时的路径错误。"],
+      en: ["Fixed startup with an existing yt-dlp installation. Keep your installed tools.", "Fixed destination paths for first-time resource installs."],
+      ja: ["yt-dlp が導入済みの場合に更新後に起動できない問題を修正。ツールの削除は不要です。", "リソースの初回インストール先を修正しました。"],
+    },
+  },
+  {
     version:"0.3.6",
     title:{zh:"FineSub 0.10.0 与按需工具",en:"FineSub 0.10.0 and optional tools",ja:"FineSub 0.10.0 と選択式ツール"},
     notes:{zh:["请在资源页更新 Python 环境。无可用 GPU 时需手动选择 CPU。","先下载工具相关资源，再单独安装字幕下载、FlowOCR 或视频压制。"],en:["Update the Python runtime under Resources. Select CPU explicitly without a supported GPU.","Get the catalog in Resources, then install captions, FlowOCR or encoding in Tools."],ja:["リソースから Python 環境を更新。GPU がない場合は CPU を選択してください。","一覧を取得後、字幕、FlowOCR、動画圧縮を個別に導入できます。"]},
