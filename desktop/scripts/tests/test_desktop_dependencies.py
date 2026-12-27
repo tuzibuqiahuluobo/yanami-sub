@@ -107,6 +107,7 @@ def test_the_desktop_release_uses_one_version_number() -> None:
     assert Version(frontend["version"]) == expected
     assert Version(launcher["appVersion"]) == expected
     assert Version(launcher["launcherVersion"]) == expected
+    assert launcher["channel"] == ("beta" if expected.is_prerelease else "stable")
     assert f'#define AppVersion "{expected_text}"' in installer
 
 

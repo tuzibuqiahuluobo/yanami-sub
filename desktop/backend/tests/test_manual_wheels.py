@@ -61,6 +61,38 @@ def _torch_locks(tmp_path: Path) -> tuple[Path, Path]:
     return official, mirror
 
 
+def test_addon_install_and_repair_stay_outside_existing_python(tmp_path, monkeypatch):
+    from finesub_bootstrap import runtime_health
+
+    uv = tmp_path / "uv.exe"
+    uv.touch()
+    runtime = DesktopRuntimeEnvironment(
+        paths=AppPaths.for_root(tmp_path), app_source=tmp_path,
+        runtime_lock=tmp_path / "main.toml", uv_executable=lambda: uv,
+    )
+    runtime.python_executable.parent.mkdir(parents=True)
+    runtime.python_executable.touch()
+    target, lock = tmp_path / "addon.staging", tmp_path / "addon.toml"
+    commands, checks = [], []
+    monkeypatch.setattr(runtime, "_uv_environment", lambda: {})
+    monkeypatch.setattr(runtime, "regional_lock", lambda canonical: None)
+    monkeypatch.setattr(runtime, "_run", lambda cmd, *a, **kw: commands.append(cmd))
+
+    def check(folder, canonical, **kwargs):
+        checks.append((folder, canonical))
+        return SimpleNamespace(mismatched=len(checks) == 1, packages_to_reinstall=lambda: ["addon"])
+
+    monkeypatch.setattr(runtime_health, "check_runtime", check)
+    runtime.install_into(target, lock)
+    assert checks == [(target, lock)] * 2
+    installs = [cmd for cmd in commands if cmd[1:3] == ["pip", "install"]]
+    assert len(installs) == 2
+    for cmd in installs:
+        assert cmd[cmd.index("--target") + 1] == str(target)
+        assert cmd[cmd.index("--requirement") + 1] == str(lock)
+    assert installs[-1][-2:] == ["--reinstall-package", "addon"]
+
+
 def test_core_staging_repair_preserves_package_reinstall_request(tmp_path: Path, monkeypatch) -> None:
     from finesub_bootstrap import environment as core_environment
 

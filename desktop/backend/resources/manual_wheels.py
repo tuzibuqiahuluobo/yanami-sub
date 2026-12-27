@@ -284,7 +284,17 @@ class DesktopRuntimeEnvironment(RuntimeEnvironment):
             return False
         return True
 
-    def _verify_staging(self, uv, staging_python, environment, *, verify_hashes, log, should_pause):
+    def _verify_staging(
+        self, uv, staging_python, environment, *, verify_hashes, log, should_pause,
+        lock: Path | None = None, target: Path | None = None,
+    ):
+        # FineSub 0.10 install_into verifies a separate add-on tree. Never
+        # repair it against the main environment's lock or site-packages.
+        if lock is not None or target is not None:
+            return super()._verify_staging(
+                uv, staging_python, environment, verify_hashes=verify_hashes,
+                log=log, should_pause=should_pause, lock=lock, target=target,
+            )
         site_packages = runtime_health.site_packages_of(staging_python)
         report = check_runtime(site_packages, self.runtime_lock, verify_hashes=verify_hashes)
         if report is None or not report.mismatched:
@@ -315,7 +325,14 @@ class DesktopRuntimeEnvironment(RuntimeEnvironment):
         log: Callable[[str], None] | None,
         should_pause: Callable[[], bool] | None,
         reinstall: Sequence[str] = (),
+        lock: Path | None = None,
+        target: Path | None = None,
     ) -> None:
+        if lock is not None or target is not None:
+            return super()._install_dependencies(
+                uv, staging_python, environment, log=log, should_pause=should_pause,
+                reinstall=reinstall, lock=lock, target=target,
+            )
         regional = self.regional_lock()
         cn_lock = self.runtime_lock.with_name(
             self.runtime_lock.name.replace(".toml", ".cn.toml")

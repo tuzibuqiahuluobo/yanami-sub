@@ -560,7 +560,12 @@ class DesktopResourceService:
             return (managed_hf, self.runtime.paths.models)
         if resource_id not in BOOTSTRAP_RESOURCES:
             raise KeyError(f"Unknown desktop resource: {resource_id}")
-        directory = self.bootstrap.active_path(resource_id)
+        # current.json can survive a partial removal. Show the actual install
+        # destination instead of recreating an empty obsolete version folder.
+        directory = (
+            self.bootstrap.active_path(resource_id)
+            if self.bootstrap.status(resource_id).usable else None
+        )
         if directory is None:
             # Before first install the resource panel still needs a destination.
             spec = self.bootstrap.resources[resource_id]

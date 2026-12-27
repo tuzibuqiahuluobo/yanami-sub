@@ -744,6 +744,7 @@ def test_upgrade_with_real_resource_manager(tmp_path: Path) -> None:
     old = root / "2025.01.01"
     (old / "yt_dlp").mkdir(parents=True)
     (root / "current.json").write_text(json.dumps({"current": old.name}))
+    assert service.locations("yt-dlp")[1] == root / service.bootstrap.resources["yt-dlp"].version
     assert service.worker_context({}).environment["PYTHONPATH_EXTRA"] == fallback
     (old / "yt_dlp" / "__init__.py").touch()
     assert service.locations("yt-dlp")[1] == old

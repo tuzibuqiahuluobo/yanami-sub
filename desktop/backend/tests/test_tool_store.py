@@ -31,6 +31,11 @@ def test_only_requested_verified_components_can_run(tmp_path, monkeypatch):
         store.install(key)
         assert store.get(key) is store.get(key)
     assert fetched == ["catalog", "captions", "encode", "flowocr"]
+    reopened = tool_store.ToolStore(tmp_path, None, None)
+    for key in tool_store.PINS:
+        reopened.install(key)
+    assert set(reopened.status()["installed"]) == {"captions", "encode", "flowocr"}
+    assert fetched == ["catalog", "captions", "encode", "flowocr"]
     assert store.get("encode").creator is None
     assert store.get("captions").run("list")["accounts"] == []
     store.path("encode").write_bytes(b"raise AssertionError()")

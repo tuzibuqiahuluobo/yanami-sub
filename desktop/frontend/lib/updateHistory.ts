@@ -27,6 +27,15 @@ export function localizedNotes(version: string | undefined, language: Language) 
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.6.post1",
+    title: {zh:"升级兼容性修复", en:"Upgrade compatibility", ja:"更新時の互換性を修正"},
+    notes: {
+      zh: ["修复已安装 yt-dlp 时升级后无法启动的问题，以及附加包安装与修复。", "已有模型和校验通过的工具可复用。旧版 Python 依赖有变化时，请在资源页更新环境。"],
+      en: ["Fixed startup with an existing yt-dlp installation and repaired add-on installation.", "Keep cached models and verified tools. Update Python in Resources if dependencies changed."],
+      ja: ["yt-dlp 導入済み環境の起動と追加パッケージのインストール・修復を修正しました。", "モデルと検証済みツールは再利用できます。依存関係が変わった場合はリソースから Python 環境を更新してください。"],
+    },
+  },
+  {
     version: "0.3.7-rc.1",
     title: {zh:"升级启动修复",en:"Startup fix after upgrades",ja:"更新後の起動不具合を修正"},
     notes: {
