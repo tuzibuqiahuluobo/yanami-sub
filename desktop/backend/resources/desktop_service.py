@@ -560,10 +560,13 @@ class DesktopResourceService:
             return (managed_hf, self.runtime.paths.models)
         if resource_id not in BOOTSTRAP_RESOURCES:
             raise KeyError(f"Unknown desktop resource: {resource_id}")
-        return (
-            self.bootstrap.cache_path(resource_id),
-            self.bootstrap.install_path(resource_id),
-        )
+        directory = self.bootstrap.active_path(resource_id)
+        if directory is None:
+            # Before first install the resource panel still needs a destination.
+            spec = self.bootstrap.resources[resource_id]
+            root = self.runtime.paths.runtime if spec.destination == "runtime" else self.runtime.paths.models
+            directory = root / spec.directory / spec.version
+        return self.bootstrap.cache_path(resource_id), directory
 
     def manual_download(
         self, resource_id: str, error: Exception
@@ -831,11 +834,8 @@ class DesktopResourceService:
         # yt-dlp is imported, not executed, so it joins PYTHONPATH rather than
         # PATH -- and only when it is actually installed, since a URL task is
         # what pulls it down.
-        yt_dlp = (
-            [self.bootstrap.install_path("yt-dlp")]
-            if self.bootstrap.active_version("yt-dlp") is not None
-            else []
-        )
+        package = self.bootstrap.active_file("yt-dlp", "__init__.py")
+        yt_dlp = [package.parent.parent] if package is not None else []
         socksio = self.runtime.app_source / "desktop" / "resources" / "wheels" / SOCKSIO_WHEEL
         return self.runtime.worker_context(
             ffmpeg_bin=self.tool_directory("ffmpeg", "ffmpeg.exe"),

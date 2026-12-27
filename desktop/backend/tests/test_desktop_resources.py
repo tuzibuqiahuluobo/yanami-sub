@@ -44,8 +44,8 @@ class FakeBootstrap:
         state = self.states[resource_id]
         return state.version if state.state == "ready" else None
 
-    def install_path(self, resource_id: str) -> Path:
-        return self.root / resource_id
+    def active_path(self, resource_id: str) -> Path | None:
+        return self.root / resource_id if self.active_version(resource_id) else None
 
     def cache_path(self, resource_id: str) -> Path:
         return self.root / "cache" / resource_id
@@ -725,6 +725,29 @@ def test_git_goes_on_path_and_yt_dlp_goes_on_pythonpath(tmp_path: Path) -> None:
             str(tmp_path / "app" / "desktop" / "resources" / "wheels" / SOCKSIO_WHEEL),
         )
     )
+
+
+def test_upgrade_with_real_resource_manager(tmp_path: Path) -> None:
+    import finesub_bootstrap
+    from desktop.backend.launcher.main import _load_resources
+
+    service = _service(tmp_path)
+    service.bootstrap = _load_resources(
+        service.runtime.paths, Path(finesub_bootstrap.__file__).resolve().parents[2]
+    )
+    for name in ("ffmpeg", "git", "yt-dlp", "tokcount"):
+        spec = service.bootstrap.resources[name]
+        assert service.locations(name)[1] == service.runtime.paths.runtime / spec.directory / spec.version
+
+    fallback = service.worker_context({}).environment["PYTHONPATH_EXTRA"]
+    root = service.locations("yt-dlp")[1].parent
+    old = root / "2025.01.01"
+    (old / "yt_dlp").mkdir(parents=True)
+    (root / "current.json").write_text(json.dumps({"current": old.name}))
+    assert service.worker_context({}).environment["PYTHONPATH_EXTRA"] == fallback
+    (old / "yt_dlp" / "__init__.py").touch()
+    assert service.locations("yt-dlp")[1] == old
+    assert service.worker_context({}).environment["PYTHONPATH_EXTRA"] == os.pathsep.join((str(old), fallback))
 
 
 def test_an_uninstalled_yt_dlp_still_adds_socksio_to_pythonpath(tmp_path: Path) -> None:
