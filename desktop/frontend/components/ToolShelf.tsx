@@ -1,6 +1,6 @@
 "use client";
 import {createContext, useContext, useEffect, useState} from "react";
-import {Check, Download, Plus} from "lucide-react";
+import {ArrowUpRight, Check, Download, Plus} from "lucide-react";
 import {desktopApi} from "@/lib/bridge";
 import {useLanguage} from "./LanguageProvider";
 import {SakugaButton} from "./SakugaControls";
@@ -69,6 +69,9 @@ export function ToolShelf({open,resources,initial}:{open:(id:string)=>void;resou
   const info=store.catalog[id]?.[language];
   const installed=store.installed.includes(id);
   return <section className="primary-panel tool-shelf">
+    <SakugaButton disabled={!installed} onClick={()=>open(id)}>
+      <ArrowUpRight size={15}/>{t("打开工具","Open tool","ツールを開く")}
+    </SakugaButton>
     <div className="tool-switch">{Object.entries(store.catalog).map(([key,entry])=>{
       const Icon=store.installed.includes(key)?Check:Plus;
       return <button type="button" className={"button button-"+(key===id?"primary":"secondary")} key={key}
@@ -77,8 +80,12 @@ export function ToolShelf({open,resources,initial}:{open:(id:string)=>void;resou
     {info&&<><h2>{info[0]}</h2><p>{info[1]}</p>
       <dl><dt>{t("所需配置","Requirements","必要な環境")}</dt><dd>{info[2]}</dd>
       <dt>{t("使用说明","How to use","使い方")}</dt><dd>{info[3]}</dd></dl>
-      <SakugaButton disabled={!!store.busy} busy={store.busy===id} onClick={done=>installed?open(id):void store.install(id,done)}>
-        {installed?t("打开工具","Open tool","開く"):t("下载并安装","Download and install","ダウンロードして導入")}</SakugaButton></>}
+      {installed ? <button type="button" className="button button-secondary" disabled>
+        <Check size={15}/>{t("已下载","Downloaded","ダウンロード済み")}
+      </button> : <SakugaButton key={id} disabled={!!store.busy} busy={store.busy===id}
+        onClick={done=>void store.install(id,done)}>
+        <Download size={15}/>{store.busy===id?t("下载中…","Downloading…","ダウンロード中…"):t("下载工具","Download tool","ツールをダウンロード")}
+      </SakugaButton>}</>}
     {store.error&&<Failure/>}
   </section>
 }

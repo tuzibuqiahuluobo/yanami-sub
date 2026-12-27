@@ -7,6 +7,7 @@ from dataclasses import dataclass
 import hashlib
 import os
 from pathlib import Path
+import re
 import shutil
 import string
 import threading
@@ -15,6 +16,7 @@ from urllib.parse import unquote, urlparse
 
 from finesub_bootstrap.asset_resolve import resolve_asset
 from finesub_bootstrap.downloader import DownloadPaused
+from finesub_bootstrap.models import DownloadAsset
 
 
 SEARCH_PATHS_ENV = "FINESUB_RESOURCE_SEARCH_PATHS"
@@ -87,11 +89,7 @@ class LocalResourceReuse:
             return LocalReuseResult()
 
         destination = Path(self.bootstrap.cache_path(resource_id))
-        names = {
-            destination.name.casefold(),
-            unquote(Path(urlparse(spec.asset.url).path).name).casefold(),
-        }
-        names.discard("")
+        names = self._archive_names(resource_id, spec.asset)
         asset = None
         rejected = 0
         if destination.is_file():
@@ -193,17 +191,33 @@ class LocalResourceReuse:
         self,
         should_pause: Callable[[], bool] | None,
     ) -> tuple[dict[str, list[Path]], bool]:
-        expected_names = self._expected_names()
+        expected_names: set[str] = set()
+        patterns = []
+        for key, spec in self.bootstrap.resources.items():
+            expected_names.update(self._archive_names(key, spec.asset))
+            if not isinstance(spec.asset, DownloadAsset):
+                # Index moving releases under their stable cache name without
+                # contacting GitHub when an unrelated resource is requested.
+                patterns.append((re.compile(spec.asset.name_pattern, re.I),
+                                 Path(self.bootstrap.cache_path(key)).name.casefold()))
         if not expected_names:
             return {}, False
         started = time.monotonic()
         found: dict[str, list[Path]] = {}
         visited: set[str] = set()
 
+        def remember(directory, name):
+            folded = name.casefold()
+            if folded in expected_names:
+                found.setdefault(folded, []).append(Path(directory) / name)
+            for pattern, alias in patterns:
+                if pattern.fullmatch(name):
+                    found.setdefault(alias, []).append(Path(directory) / name)
+
         for root in self.search_roots or _default_search_roots():
             root = Path(root)
             if root.is_file():
-                _remember_candidate(root, expected_names, found)
+                remember(root.parent, root.name)
                 continue
             if not root.is_dir():
                 continue
@@ -229,21 +243,14 @@ class LocalResourceReuse:
                     and not _is_junction(Path(current) / name)
                 ]
                 for name in files:
-                    folded = name.casefold()
-                    if folded in expected_names:
-                        found.setdefault(folded, []).append(Path(current) / name)
+                    remember(current, name)
         return found, False
 
-    def _expected_names(self) -> set[str]:
-        resources = getattr(self.bootstrap, "resources", {})
-        if not isinstance(resources, dict):
-            return set()
-        names: set[str] = set()
-        for resource_id, spec in resources.items():
-            names.add(Path(self.bootstrap.cache_path(resource_id)).name.casefold())
-            name = unquote(Path(urlparse(spec.asset.url).path).name).casefold()
-            if name:
-                names.add(name)
+    def _archive_names(self, resource_id, asset) -> set[str]:
+        names = {Path(self.bootstrap.cache_path(resource_id)).name.casefold()}
+        if isinstance(asset, DownloadAsset):
+            names.add(unquote(Path(urlparse(asset.url).path).name).casefold())
+            names.discard("")
         return names
 
 
@@ -276,16 +283,6 @@ def _windows_local_drives() -> tuple[Path, ...]:
             for letter in string.ascii_uppercase
             if (path := Path(f"{letter}:\\")).exists()
         )
-
-
-def _remember_candidate(
-    path: Path,
-    expected_names: set[str],
-    found: dict[str, list[Path]],
-) -> None:
-    name = path.name.casefold()
-    if name in expected_names:
-        found.setdefault(name, []).append(path)
 
 
 def _is_junction(path: Path) -> bool:

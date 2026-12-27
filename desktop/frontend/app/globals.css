@@ -36,8 +36,11 @@
 
 .tool-catalog {display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .tool-catalog>div {flex:1 1 260px}
-.tool-shelf {display:grid;gap:14px;justify-items:start}
-.tool-shelf .tool-switch {display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px}
+.tool-shelf {display:grid;grid-template-columns:minmax(0,1fr);gap:14px;justify-items:start}
+.tool-shelf .tool-switch {width:100%;gap:10px;margin:0 0 4px;padding-bottom:18px;border-bottom:1px solid var(--border)}
+.tool-shelf > h2,.tool-shelf > p {margin:0;line-height:1.5}
+.tool-shelf > h2 {font-size:20px}
+.tool-shelf > h2 + p {margin-top:-8px}
 .tool-shelf dl {display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 24px;line-height:1.7;margin:4px 0 10px}
 .tool-shelf dt {font-weight:650}
 .tool-shelf dd {margin:0;overflow-wrap:anywhere;opacity:.85}

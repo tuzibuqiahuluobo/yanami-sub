@@ -27,6 +27,15 @@ export function localizedNotes(version: string | undefined, language: Language) 
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.6.post2",
+    title: {zh:"工具页与资源更新修复", en:"Tools and resource updates", ja:"ツール画面とリソース更新の修正"},
+    notes: {
+      zh: ["从工具列表上方打开所选工具。下载完成后，下方按钮显示「已下载」并禁用。", "修复更新 yt-dlp 等组件时因 FFmpeg 下载地址未解析而中断的问题。"],
+      en: ["Open the selected tool above the list. The download button is disabled once downloaded.", "Fixed yt-dlp and other component updates failing on a dynamic FFmpeg download address."],
+      ja: ["一覧の上から選択中のツールを開けます。取得後は下のボタンが「ダウンロード済み」になり無効になります。", "FFmpeg の動的な配布 URL により yt-dlp などの更新が失敗する問題を修正しました。"],
+    },
+  },
+  {
     version: "0.3.6.post1",
     title: {zh:"升级兼容性修复", en:"Upgrade compatibility", ja:"更新時の互換性を修正"},
     notes: {

@@ -3,7 +3,7 @@
 <h1 align="center">Yanami Sub</h1>
 
 <p align="center">
-  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.6.post1"><img src="https://img.shields.io/badge/Release-v0.3.6.post1-1683d8?style=flat-square" alt="Release v0.3.6.post1"></a>
+  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.6.post2"><img src="https://img.shields.io/badge/Release-v0.3.6.post2-1683d8?style=flat-square" alt="Release v0.3.6.post2"></a>
   <img src="https://img.shields.io/badge/UI-中文%20%7C%20English%20%7C%20日本語-8067df?style=flat-square" alt="简体中文 · English · 日本語">
   <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/stargazers"><img src="https://img.shields.io/github/stars/tuzibuqiahuluobo/yanami-sub?style=flat-square&amp;label=Stars&amp;color=f5a008" alt="GitHub Stars"></a>
   <img src="https://img.shields.io/badge/Python-3.12-24bd90?style=flat-square" alt="Python 3.12">
@@ -24,10 +24,10 @@
 <p align="center"><a href="README.md">简体中文</a> · <strong>English</strong></p>
 
 <p align="center">
-  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/releases/download/v0.3.6.post1/Yanami-Sub-0.3.6.post1-Setup.exe"><strong>↓ Download Yanami Sub 0.3.6.post1</strong></a>
+  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/releases/download/v0.3.6.post2/Yanami-Sub-0.3.6.post2-Setup.exe"><strong>↓ Download Yanami Sub 0.3.6.post2</strong></a>
   &nbsp; · &nbsp; Windows 10 / 11 x64 &nbsp; · &nbsp; 33.1 MB
   <br>
-  <sub>Models and optional tools are separate downloads &nbsp; · &nbsp; <a href="docs/release-notes-v0.3.6.post1.md">Release notes</a></sub>
+  <sub>Models and optional tools are separate downloads &nbsp; · &nbsp; <a href="docs/release-notes-v0.3.6.post2.md">Release notes</a></sub>
 </p>
 
 ## Quick start
@@ -63,7 +63,7 @@ Local Whisper transcribes speech without a translation key. The first run needs 
 
 ### Install only the tools you need
 
-Open **Tools** and follow the prompt to download the catalog in **Resources**. Return to **Tools**, select **＋** beside a tool to review requirements, then download and install it.
+Open **Tools** and follow the prompt to download the catalog in **Resources**. Return to **Tools**, select **＋** beside a tool to review requirements, then select **Download tool**. Once it says **Downloaded**, select **Open tool** above the list.
 
 <p align="center">
   <a href="docs/manual/tools.md"><img src="docs/manual/media/tools.webp" width="720" alt="Install the caption downloader and save a manually created YouTube track"></a>
