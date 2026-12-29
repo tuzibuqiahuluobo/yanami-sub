@@ -794,18 +794,20 @@ function applyWorkerEvent(state: AppState, event: WorkerEvent): AppState {
         (entry): entry is [string, string] => typeof entry[1] === "string",
       ),
     );
+    const partial = payload.correction_skipped === true && !!normalizedOutputs.rawSrt;
+    const reason = partial ? String(payload.skip_reason || "未生成译文，已保留原始字幕。") : null;
     return {
       ...state,
       history: updateHistorySnapshot(state.history, event.task_id, {
-        state: "completed",
+        state: partial ? "interrupted" : "completed",
         outputs: normalizedOutputs,
-        error: null,
+        error: reason,
       }),
       task: {
         ...state.task,
         phase: "completed",
         stageProgress: null,
-        statusMessage: "字幕处理完成",
+        statusMessage: reason || "字幕处理完成",
         outputs: normalizedOutputs,
         error: null,
       },

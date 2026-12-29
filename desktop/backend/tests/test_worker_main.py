@@ -345,6 +345,8 @@ def test_exhausted_agent_chain_preserves_raw_subtitles_and_marks_skip(
     assert "rawSrt" in outputs and "finalSrt" not in outputs
     assert any(event.type == "stage" and event.payload.get("skipped") for event in events)
     assert any("Agent quota exhausted" in event.payload.get("message", "") for event in events)
+    assert events[-1].payload["correction_skipped"]
+    assert "Agent quota exhausted" in events[-1].payload["skip_reason"]
 
 
 def test_exhausted_api_correction_preserves_raw_subtitles_and_marks_skip(

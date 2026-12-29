@@ -27,6 +27,15 @@ export function localizedNotes(version: string | undefined, language: Language) 
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.6.post3",
+    title: {zh:"翻译续跑与 MCP", en:"Resume translations and MCP", ja:"翻訳の再開と MCP"},
+    notes: {
+      zh: ["翻译中断保留原始字幕时，可在历史记录中重试翻译。", "新增本机 MCP 服务，可从外部 Agent 启动和管理字幕任务。"],
+      en: ["Resume interrupted translations from History when raw subtitles were saved.", "Start and manage subtitle tasks via local MCP."],
+      ja: ["原文字幕が残った場合、履歴から翻訳を再試行できます。", "ローカル MCP で字幕タスクの開始と管理ができます。"],
+    },
+  },
+  {
     version: "0.3.6.post2",
     title: {zh:"工具页与资源更新修复", en:"Tools and resource updates", ja:"ツール画面とリソース更新の修正"},
     notes: {

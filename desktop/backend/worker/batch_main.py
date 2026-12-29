@@ -443,6 +443,8 @@ def main() -> int:
             "normal"
         ):
             initialize_native_paths()
+            from desktop.backend.worker.recovery import install
+            install()
             configure_compiler_output()
             configure_qwen_attention()
             final = run_batch_request(

@@ -48,6 +48,14 @@ class JobSnapshot(BaseModel):
     created_at: float = Field(default_factory=time.time)
     updated_at: float = Field(default_factory=time.time)
 
+    def classify_result(self, reason: str = "") -> None:
+        if (self.state == "completed" and self.request.stage in {"final-srt", "translated-srt"}
+                and self.outputs.get("rawSrt") and not self.outputs.get("finalSrt")
+                and not self.outputs.get("translatedSrt")):
+            self.state = "interrupted"
+            self.error = reason or self.error or "未生成译文，已保留原始字幕。请检查模型额度或任务日志。"
+            self.request = self.request.model_copy(update={"resume": True})
+
 
 def without_finished_events(snapshot: JobSnapshot) -> dict:
     """Serialize a snapshot, dropping the event log of anything already over.
@@ -80,7 +88,9 @@ def read_history_file(
     snapshots: list[JobSnapshot] = []
     for entry in task_index.read(history_path, output_root):
         try:
-            snapshots.append(JobSnapshot.model_validate(entry, context={"archive": True}))
+            snapshot = JobSnapshot.model_validate(entry, context={"archive": True})
+            snapshot.classify_result()
+            snapshots.append(snapshot)
         except Exception:
             continue
     return snapshots

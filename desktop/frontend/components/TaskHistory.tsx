@@ -106,7 +106,9 @@ export function TaskHistory({
           {tasks.map((snapshot) => {
             const id = taskId(snapshot);
             const output = preferredTaskOutput(snapshot.outputs);
-            const stateLabel = t.history.status[snapshot.state];
+            const partial = snapshot.state === "interrupted" && snapshot.outputs?.rawSrt &&
+              ["final-srt", "translated-srt"].includes(snapshot.request?.stage ?? "");
+            const stateLabel = partial ? (language === "ja" ? "翻訳中断・原文保存済み" : language === "en" ? "Translation interrupted · Raw subtitles saved" : "翻译中断 · 原始字幕已保留") : t.history.status[snapshot.state];
             return (
               <article
                 className={`history-row${revealedId === id ? " is-delete-revealed" : ""}`}
@@ -172,7 +174,7 @@ export function TaskHistory({
                         className="button button-primary button-compact"
                         onClick={() => onResume(id)}
                       >
-                        <Play size={14} /> {t.history.resume}
+                        <Play size={14} /> {partial ? (language === "ja" ? "翻訳を再試行" : language === "en" ? "Retry translation" : "重试翻译") : t.history.resume}
                       </button>
                     ) : snapshot.state === "failed" ||
                       snapshot.state === "cancelled" ? (

@@ -874,6 +874,7 @@ function HomeContent() {
   ) {
     content = (
       <CompletedView
+        onResume={(id) => void restartHistoryTask(id, "resume")}
         task={state.task}
         animateSavedSubtitle={subtitlePopFor === currentRun}
         onSavedAnimationEnd={() => setSubtitlePopFor("")}

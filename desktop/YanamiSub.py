@@ -164,6 +164,10 @@ def run() -> int:
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--mcp"]:
+        sys.dont_write_bytecode = True
+        from desktop.backend.launcher.mcp_server import serve
+        raise SystemExit(serve(sys.argv[2:], _preflight_packaged_install, _activate_packaged_source))
     if not getattr(sys, "frozen", False) and len(sys.argv) == 3 and sys.argv[1] == "--transfer":
         from desktop.backend.launcher.transfer import run as transfer
         raise SystemExit(transfer(sys.argv[2]))

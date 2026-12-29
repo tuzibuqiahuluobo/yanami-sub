@@ -126,7 +126,15 @@ class JobManager:
             self._ensure_idle()
             activity, request = self._prepare_task_launch(request)
             try:
-                task_id = new_task_id(request)
+                prior = next((job for job in reversed(self._history)
+                              if request.output and self.output_root and request.resume
+                              and request.stage in {"translated-srt", "final-srt"}
+                              and job.state == "completed" and job.request.stage == "raw-srt"
+                              and job.request.input == request.input and job.request.output == request.output
+                              and Path(request.output).resolve().parent == (self.output_root / job.task_id).resolve()), None)
+                if prior:
+                    self._refuse_if_another_process_holds(prior.task_id)
+                task_id = prior.task_id if prior else new_task_id(request)
                 request = self._resolve_output(task_id, request)
                 now = time.time()
                 process = self._spawn_worker(task_id, request)
@@ -138,9 +146,12 @@ class JobManager:
                     task_id=task_id,
                     state="running",
                     request=request,
-                    created_at=now,
+                    created_at=prior.created_at if prior else now,
+                    outputs=dict(prior.outputs) if prior else {},
                     updated_at=now,
                 )
+                if prior:
+                    self._history.remove(prior)
                 self._history.append(self._snapshot)
                 self._replay_device_notice(task_id)
                 self._start_reader(task_id, process, activity, now)
@@ -728,6 +739,7 @@ class JobManager:
                             str(key): str(value)
                             for key, value in outputs.items()
                         }
+                    self._snapshot.classify_result(str(event.payload.get("skip_reason") or ""))
                 elif event.type == "failed":
                     self._snapshot.state = "failed"
                     self._snapshot.error = str(event.payload.get("message", ""))

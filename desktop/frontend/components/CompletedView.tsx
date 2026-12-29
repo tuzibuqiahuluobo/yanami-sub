@@ -23,6 +23,7 @@ import { desktopApi } from "@/lib/bridge";
 
 
 interface CompletedViewProps {
+  onResume: (id: string) => void;
   task: TaskState;
   animateSavedSubtitle: boolean;
   onSavedAnimationEnd: () => void;
@@ -32,6 +33,7 @@ interface CompletedViewProps {
 
 
 export function CompletedView({
+  onResume,
   task,
   animateSavedSubtitle,
   onSavedAnimationEnd,
@@ -98,6 +100,12 @@ export function CompletedView({
             <p>{t.completed.summary}</p>
             <h2>{preferred ? fileName(preferred) : t.completed.fallbackName}</h2>
             <span>{rawFallback ? t.completed.rawFallback : t.completed.description}</span>
+            {rawFallback && task.taskId && <>
+              <p role="status">{task.statusMessage}</p>
+              <button type="button" className="button button-primary" onClick={() => onResume(task.taskId!)}>
+                {language === "ja" ? "翻訳を再試行" : language === "en" ? "Retry translation" : "重试翻译"}
+              </button>
+            </>}
           </div>
         </div>
 

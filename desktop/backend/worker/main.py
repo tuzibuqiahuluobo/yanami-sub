@@ -939,6 +939,10 @@ def run_request(
             artifact_log, artifact_offset = _route_artifact_log(request)
             logged_agent_failures: set[str] = set()
             effective_stage = "raw-srt" if route.skip_reason else request.stage
+            if request.resume and request.output and _raw_subtitle_available(request):
+                base = Path(request.output)
+                if base.with_name(f"{base.stem}-stable.json").is_file():
+                    emit(WorkerEvent.log(task_id, "检测到历史 stable.json 和原始字幕，复用已有产物（vocal_separation / asr / stabilize / raw_srt），保留翻译断点。"))
             skip_reason = route.skip_reason
             try:
                 paths = _execute_pipeline(request, stage=effective_stage, task_id=task_id, pipeline=pipeline, route=route)
@@ -968,6 +972,8 @@ def run_request(
                     )
                     emit(WorkerEvent.log(task_id, skip_reason))
                     effective_stage = "raw-srt"
+                    emit(WorkerEvent.log(task_id, "兜底导出：下方 skipping 包括本次刚生成的产物，不重复识别。"))
+                    request = request.model_copy(update={"resume": True})
                     paths = _execute_pipeline(request, stage=effective_stage, task_id=task_id, pipeline=pipeline, route=route)
                 else:
                     raise
@@ -1016,7 +1022,10 @@ def run_request(
                                         stage=request.stage, action="failed")
         emit(WorkerEvent.failed(task_id, _agent_error_message(error)))
         raise
-    emit(WorkerEvent.completed(task_id, outputs))
+    terminal = WorkerEvent.completed(task_id, outputs)
+    if skip_reason:
+        terminal.payload.update(correction_skipped=True, skip_reason=skip_reason)
+    emit(terminal)
     return outputs
 
 
@@ -1099,6 +1108,8 @@ def main() -> int:
             log_writer
         ), redirect_stderr(log_writer):
             initialize_native_paths()
+            from desktop.backend.worker.recovery import install
+            install()
             configure_compiler_output()
             configure_qwen_attention()
             from finesub import stages
