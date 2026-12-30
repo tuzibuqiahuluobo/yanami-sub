@@ -6,8 +6,21 @@ import os
 import threading
 import time
 import re
+import json
+from pathlib import Path
+import sys
 from collections.abc import Callable
 from types import SimpleNamespace
+
+
+def _startup_font_dir() -> Path:
+    if not getattr(sys, "frozen", False):
+        return Path(__file__).resolve().parents[2] / "frontend/public/fonts"
+    app = Path(sys.executable).resolve().parent / "app"
+    version = json.loads((app / "current.json").read_text(encoding="utf-8-sig"))["current"]
+    if not isinstance(version, str) or not re.fullmatch(r"[0-9][0-9a-zA-Z.-]*", version):
+        raise ValueError("Invalid app version")
+    return app / "versions" / version / "desktop/frontend/out/fonts"
 
 
 class StartupCancelled(Exception):
@@ -165,11 +178,10 @@ class StartupWindow:
 
     def _run(self) -> None:
         form = timer = shadow = None
+        private_fonts = []
         try:
-            from pathlib import Path
             import math
             import random
-            import sys
             from System import Array, Byte
             from System.IO import MemoryStream
             from System.Drawing import Bitmap, Color, Point, Region, ColorTranslator, Font, FontStyle, Icon, Size, SolidBrush
@@ -179,6 +191,20 @@ class StartupWindow:
             )
 
             Application.EnableVisualStyles()
+            # Load privately, never install fonts into Windows. The splash may
+            # precede snapshot repair or run against an older app directory.
+            def face(name, fallback):
+                try:
+                    from System.Drawing.Text import PrivateFontCollection
+                    collection = PrivateFontCollection()
+                    private_fonts.append(collection)
+                    collection.AddFontFile(str(_startup_font_dir() / f"HarmonyOS_Sans_{name}.ttf"))
+                    return collection.Families[0]
+                except Exception:
+                    return fallback
+
+            regular = face("SC_Regular", "Microsoft YaHei UI")
+            heavy = face("Black", "Segoe UI Black")
             form = Form()
             self._form = form
             form.Text = "Yanami Sub · " + self._label("准备启动", "Starting", "起動中")
@@ -205,7 +231,7 @@ class StartupWindow:
             cancel = Button()
             cancel.Text = "×"
             cancel.AccessibleName = self._label("取消启动", "Cancel startup", "起動をキャンセル") + " (Esc)"
-            cancel.Font = Font("Segoe UI", 13)
+            cancel.Font = Font(regular, 13)
             cancel.FlatStyle = FlatStyle.Flat
             cancel.FlatAppearance.BorderSize = 0
             cancel.FlatAppearance.MouseOverBackColor = color("#3B425A")
@@ -262,8 +288,8 @@ class StartupWindow:
                         break
             reduced = not SystemInformation.IsMenuAnimationEnabled
             brushes = [SolidBrush(color(c)) for c in ("#FAFAFF","#D6E2FF","#335DCC","#13141C")]
-            fonts = [Font("Microsoft YaHei UI", 13, FontStyle.Bold), Font("Microsoft YaHei UI", 9),
-                     Font("Segoe UI Black", 24), Font("Segoe UI", 22, FontStyle.Bold)]
+            fonts = [Font(regular, 13, FontStyle.Bold), Font(regular, 9),
+                     Font(heavy, 24), Font(heavy, 22)]
             # A single reusable 24-bit texture, with its horizon at x=width.
             rng = random.Random(42)
             pixels = bytearray()
@@ -372,6 +398,8 @@ class StartupWindow:
                 timer.Dispose()
             if form is not None:
                 form.Dispose()
+            for collection in private_fonts:
+                collection.Dispose()
             self._form = None
 
     def show(self) -> None:

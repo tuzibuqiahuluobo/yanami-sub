@@ -210,7 +210,7 @@
 
 .update-history-entry > span {
   color: var(--accent);
-  font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+  font-family: var(--font-sans);
   font-size: 0.7rem;
   font-weight: 700;
 }

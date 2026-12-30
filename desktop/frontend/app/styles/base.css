@@ -30,19 +30,24 @@ body {
   overflow: hidden;
   color: var(--text);
   background: var(--app-bg);
-  font-family: var(--user-font, "Microsoft YaHei UI"), "Microsoft YaHei UI", "Segoe UI", sans-serif;
+  font-family: var(--font-sans);
   font-size: 1rem;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   transition: background 250ms ease, color 250ms ease;
 }
 
-button,
-input,
-select,
-textarea {
+button, input, select, textarea {
   font: inherit;
 }
+
+pre, code, kbd, samp, output, dialog, option,
+sakuga-button, sakuga-tooltip, sakuga-input, sakuga-checkbox, sakuga-slider,
+sakuga-toggle, sakuga-radio, sakuga-toast, sakuga-select, sakuga-popover {
+  font-family: var(--font-sans);
+}
+
+pre, code, output, time { font-variant-numeric: tabular-nums; }
 
 button,
 a,

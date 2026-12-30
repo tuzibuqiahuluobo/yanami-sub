@@ -106,9 +106,7 @@
 }
 .studio-readout,
 .studio-queue b {
-  font:
-    0.81rem Consolas,
-    monospace;
+  font: 0.81rem var(--font-sans);
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }

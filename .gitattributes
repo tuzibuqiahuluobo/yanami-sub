@@ -9,3 +9,5 @@ desktop/frontend/public/toast.js -text
 desktop/frontend/public/popover.js -text
 desktop/frontend/public/select.js -text
 desktop/frontend/public/sakuga-tooltip-LICENSE.txt -text
+desktop/frontend/public/fonts/*.ttf binary
+desktop/frontend/public/fonts/LICENSE.txt -text

@@ -339,7 +339,7 @@
 .review-times code {user-select:text;font-variant-numeric:tabular-nums}
 .pr-assistant {display:grid;gap:18px;min-width:0}
 .pr-lane {display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;border-top:1px solid var(--border);padding-top:18px}
-.pr-lane>b {font:600 12px/24px Consolas,monospace;color:var(--text-secondary);border-bottom:2px solid #bf739e;align-self:start}
+.pr-lane>b {font:600 12px/24px var(--font-sans);color:var(--text-secondary);border-bottom:2px solid #bf739e;align-self:start}
 .pr-lane>div {display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .pr-lane small {line-height:1.65;color:var(--text-secondary)}
 .pr-lane code {overflow-wrap:anywhere;font-size:12px;user-select:text}

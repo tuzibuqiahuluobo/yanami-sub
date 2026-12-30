@@ -27,6 +27,15 @@ export function localizedNotes(version: string | undefined, language: Language) 
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.7-rc.1.post1",
+    title: {zh:"HarmonyOS Sans 界面字体", en:"HarmonyOS Sans interface", ja:"HarmonyOS Sans フォント"},
+    notes: {
+      zh: ["启动窗与各页面默认使用 HarmonyOS Sans。按标题、按钮、正文区分字重，保留自选字体。"],
+      en: ["HarmonyOS Sans is now the default across startup and the app, with distinct weights and preserved font preferences."],
+      ja: ["起動画面と各ページに HarmonyOS Sans を採用。見出しや本文の太さを調整し、指定済みのフォントは維持します。"],
+    },
+  },
+  {
     version: "0.3.6.post3",
     title: {zh:"翻译续跑与 MCP", en:"Resume translations and MCP", ja:"翻訳の再開と MCP"},
     notes: {

@@ -140,7 +140,7 @@
 .storage-card-copy code {
   overflow: hidden;
   color: var(--text-secondary);
-  font-family: Consolas, "Cascadia Mono", monospace;
+  font-family: var(--font-sans);
   font-size: 0.75rem;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -259,7 +259,7 @@
 .diagnostics-paths code {
   overflow: hidden;
   color: var(--text-secondary);
-  font-family: Consolas, "Cascadia Mono", monospace;
+  font-family: var(--font-sans);
   font-size: 0.73rem;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -532,7 +532,7 @@
   padding: 8px 10px;
   color: #585851;
   background: #f6f6f3;
-  font: 12px/1.55 "Cascadia Mono", Consolas, monospace;
+  font: 12px/1.55 var(--font-sans);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }

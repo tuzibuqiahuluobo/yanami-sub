@@ -20,20 +20,24 @@ const page = readFileSync(
 );
 
 
-test("the complete UI uses Windows system fonts at readable sizes", () => {
-  assert.match(css, /font-family:\s*var\(--user-font,\s*"Microsoft YaHei UI"\)/);
+test("the default UI uses HarmonyOS Sans and respects explicit font choices", () => {
+  assert.match(css, /--font-sans:\s*var\(--user-font,\s*"HarmonyOS Sans"\)/);
+  assert.match(css, /font-family:\s*var\(--font-sans\)/);
   assert.match(css, /html\s*\{[\s\S]*font-size:\s*var\(--base-font-size\)/);
   assert.doesNotMatch(css, /^\s*font-size:\s*\d+(?:\.\d+)?px;/m);
   assert.ok([...css.matchAll(/font-size:\s*[\d.]+rem/g)].length > 30);
 });
 
 
-test("the UI does not bundle web fonts", () => {
-  const fontFaces = [...css.matchAll(/@font-face\s*\{([\s\S]*?)\}/g)].map(
-    (match) => match[1],
-  );
-  assert.equal(fontFaces.length, 0);
-  assert.doesNotMatch(css, /\.woff2/);
+test("all HarmonyOS faces and license ship offline within the font budget", () => {
+  const dir = new URL("../public/fonts/", import.meta.url);
+  assert.ok(layout.includes('./fonts/harmony.css'));
+  const sheet = readFileSync(new URL("harmony.css", dir), "utf8");
+  const files = [...sheet.matchAll(/url\("\.\/([^"]+\.ttf)"\)/g)].map(match => match[1]);
+  assert.equal(files.length, 6);
+  assert.ok(files.includes("HarmonyOS_Sans_SC_Regular.ttf"));
+  assert.ok(files.reduce((size, file) => size + readFileSync(new URL(file, dir)).length, 0) < 9_100_000);
+  assert.match(readFileSync(new URL("LICENSE.txt", dir), "utf8"), /Huawei Device Co/);
 });
 
 

@@ -109,11 +109,9 @@ function applyToDom(settings: AppearanceSettings) {
   root.style.setProperty("--glass-blur", `${blurValue}px`);
 
   if (settings.fontFamily) {
-    root.style.setProperty("--user-font", settings.fontFamily);
-    document.body.style.fontFamily = `"${settings.fontFamily}", "Microsoft YaHei UI", "Segoe UI", sans-serif`;
+    root.style.setProperty("--user-font", JSON.stringify(settings.fontFamily));
   } else {
     root.style.removeProperty("--user-font");
-    document.body.style.fontFamily = "";
   }
 
   // 角色主题共享浅色基底，额外的 data-accent 承载各自的配色。

@@ -582,7 +582,7 @@
   border-radius: 8px;
   color: #b8bac0;
   background: #1e2024;
-  font-family: "Cascadia Mono", Consolas, monospace;
+  font-family: var(--font-sans);
   font-size: 0.8rem;
   line-height: 1.7;
 }

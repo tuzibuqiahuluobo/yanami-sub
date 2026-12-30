@@ -4,6 +4,8 @@ Yanami Sub 是 [FineSub](https://github.com/caca2331/finesub) 的衍生 Windows 
 
 ## 来源
 
+- 界面字体：HarmonyOS Sans，Copyright 2021 Huawei Device Co., Ltd. 随软件分发未经修改的字体及[完整授权协议](desktop/frontend/public/fonts/LICENSE.txt)，字体不适用项目代码许可证。
+
 - 上游仓库：<https://github.com/caca2331/finesub>
 - 初始桌面端迁移锚点：<https://github.com/caca2331/finesub/tree/0.5.0pre/desktop>
 - 当前固定字幕核心：<https://github.com/caca2331/finesub/tree/3ffc8ea07e4ba27599c2c3f32108570a2ce716da>（v0.8.0）

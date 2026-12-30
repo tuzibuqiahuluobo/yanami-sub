@@ -7,6 +7,16 @@
   gap: 18px;
 }
 
+.appearance-item:has(.font-credit) { flex-wrap: wrap; }
+.appearance-item:has(.font-credit) .custom-select { width: min(100%, 17rem); }
+.font-credit {
+  display: block;
+  white-space: normal;
+  font-size: .8rem;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
 .appearance-item {
   display: flex;
   align-items: center;

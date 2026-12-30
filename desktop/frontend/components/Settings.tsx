@@ -292,7 +292,7 @@ export function Settings({
   };
   const fontOptions = useMemo(
     () => [
-      { value: "", label: t.settings.appearance.defaultFont },
+      { value: "", label: `HarmonyOS Sans · ${t.settings.appearance.defaultFont}` },
       ...fonts.map((f) => ({ value: f, label: f })),
     ],
     [fonts, t],
@@ -362,7 +362,9 @@ export function Settings({
           </div>
 
           <div className="appearance-item">
-            <span className="appearance-label">{t.settings.appearance.fontFamily}</span>
+            <span className="appearance-label">{t.settings.appearance.fontFamily}
+              <small className="font-credit">HarmonyOS Sans © 2021 Huawei Device Co., Ltd.</small>
+            </span>
             <CustomSelect
               value={appearance.fontFamily}
               ariaLabel={t.settings.appearance.fontFamily}

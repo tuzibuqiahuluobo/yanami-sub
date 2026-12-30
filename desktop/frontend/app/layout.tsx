@@ -14,6 +14,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="zh-CN">
       <head>
         <link rel="icon" href="./icon.png" type="image/png" />
+        <link rel="stylesheet" href="./fonts/harmony.css" />
         {/* These vendor scripts register custom elements and share one canvas. */}
         <script src="./tooltip.js" defer />
         <script src="./input.js" defer />

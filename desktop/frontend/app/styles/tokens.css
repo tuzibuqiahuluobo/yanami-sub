@@ -1,6 +1,7 @@
 /* 设计令牌：亮/暗两套变量。其余文件只引用它们，不再写死颜色。 */
 
 :root {
+  --font-sans: var(--user-font, "HarmonyOS Sans"), "HarmonyOS Sans SC", "Yanami Harmony SC", "Microsoft YaHei UI", "Yu Gothic UI", sans-serif;
   --app-bg: #f2f3f5;
   --panel: #ffffff;
   --panel-subtle: #f8f9fa;

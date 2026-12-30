@@ -69,7 +69,7 @@
   min-height: var(--action-height);
   padding: 0 var(--action-padding);
   max-width: 100%;
-  font: 600 var(--action-font)/1.35 var(--font-sans, system-ui);
+  font: 700 var(--action-font)/1.35 var(--font-sans, system-ui);
   letter-spacing: normal;
 }
 .sakuga-action::part(button):focus-visible,
