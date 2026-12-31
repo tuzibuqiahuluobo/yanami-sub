@@ -190,7 +190,7 @@
 }
 
 .update-prompt {
-  width: min(350px, 100%);
+  width: min(350px, calc(100vw - 48px));
   padding: 22px 16px 16px;
   max-height: 90vh;
   overflow: auto;
@@ -240,7 +240,7 @@
 }
 .update-prompt-actions .button-primary { background: #1965dc; color: white; }
 .update-prompt-actions .button-primary:hover { background: #1556bb; }
-.update-notes-dialog { width: min(540px, 100%); max-height: min(78vh, 560px); }
+.update-notes-dialog { width: min(540px, calc(100vw - 48px)); max-height: min(78vh, 560px); }
 
 
 .update-history-entry {

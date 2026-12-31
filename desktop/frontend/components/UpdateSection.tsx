@@ -15,16 +15,13 @@ import { UiCheck } from "./Controls";
 
 export interface UpdateSectionProps {
   updateIssue?: string;
-  /** What the automatic startup check found, when it ran and found something. */
-  startupUpdate: UpdateCheck | null;
+  onShowReady: () => void;
   onCheckUpdates: () => Promise<UpdateCheck>;
   onInstallUpdate: (
     kind: "app" | "full",
     version: string,
   ) => Promise<UpdateInstallSnapshot>;
   updateInstall: UpdateInstallSnapshot | null;
-  onCloseWindow: () => Promise<unknown>;
-  onRestartApplication: () => Promise<unknown>;
   onOpenUpdatePage: () => Promise<unknown>;
   autoCheck: boolean;
   onAutoCheckChange: (enabled: boolean) => void;
@@ -44,8 +41,7 @@ export function UpdateSection({
   onCheckUpdates,
   onInstallUpdate,
   updateInstall: install,
-  onCloseWindow,
-  onRestartApplication,
+  onShowReady,
   onOpenUpdatePage,
   autoCheck,
   onAutoCheckChange,
@@ -58,45 +54,10 @@ export function UpdateSection({
   const [historyOpen, setHistoryOpen] = useState(false);
   const closeDialog = useCallback(()=>{ setAvailableUpdate(null); setHistoryOpen(false); }, []);
   const [updateBusy, setUpdateBusy] = useState(false);
-  const [warning, setWarning] = useState<"batch"|"single"|"unknown"|null>(null);
   const checkGeneration = useRef(0);
   const tr = (zh:string, en:string, ja:string) => language === "zh" ? zh : language === "ja" ? ja : en;
-  async function finishUpdate(confirmed = false) {
-    if (install?.state !== "ready") return;
-    setUpdateBusy(true);
-    setUpdateMessage("");
-    try {
-      if (!confirmed) {
-        const [task,batch] = await Promise.allSettled([desktopApi.getTaskSnapshot(),desktopApi.getBatchSnapshot()]);
-        const reason = task.status === "fulfilled" && task.value?.state === "running" ? "single"
-          : batch.status === "fulfilled" && batch.value?.state === "running" ? "batch"
-          : task.status === "rejected" || batch.status === "rejected" ? "unknown" : null;
-        if (reason) { setWarning(reason); return; }
-      }
-      if (install.exit_required) {
-        await onCloseWindow();
-      } else {
-        await onRestartApplication();
-      }
-    } catch (error) {
-      setUpdateMessage(error instanceof Error ? error.message : t.settings.updates.restartFailed);
-    } finally {
-      setUpdateBusy(false);
-    }
-  }
   return (
     <section className="settings-section update-section">
-      {warning && <ConfirmDialog open config={{
-        id:"update-during-task", allowRemember:false, tone:"danger",
-        title:warning==="unknown" ? tr("无法确认任务状态","Could not verify task status","タスクの状態を確認できません")
-          : warning==="batch" ? tr("批处理仍在运行","A batch is running","一括処理が進行中です")
-          : tr("任务仍在运行","A task is running","タスクが進行中です"),
-        message:tr("现在更新可能中断任务，未保存的进度可能丢失。建议等任务完成后再更新。",
-          "Updating now may interrupt work and lose unsaved progress. Wait until processing finishes if possible.",
-          "今更新すると処理が中断され、未保存の進捗が失われる可能性があります。完了後の更新をおすすめします。"),
-        cancelLabel:tr("稍后更新","Update later","後で更新"),
-        confirmLabel:install?.exit_required ? t.settings.updates.exitNow : t.settings.updates.restartNow
-      }} onCancel={()=>setWarning(null)} onConfirm={()=>{ setWarning(null); void finishUpdate(true); }} />}
       <div className="update-content">
         <h2>{t.settings.updates.title}</h2>
         <p>{t.settings.updates.description}</p>
@@ -111,41 +72,16 @@ export function UpdateSection({
             }} />, document.body)}
         {updateMessage ? <span className="update-message">{updateMessage}</span> : null}
       </div>
-      {install?.state === "ready" || install?.state === "failed" ? (
-        <div className="update-install" role="status" aria-live="polite">
-          {install.state === "ready" ? (
-            <span className="update-message">
-              {install.exit_required
-                ? t.settings.updates.exitRequired
-                : t.settings.updates.restartRequired}
-            </span>
-          ) : null}
-          {install.state === "failed" ? (
-            <span className="update-message update-message-error">
-              {t.settings.updates.installFailed.replace("{error}", install.error)}
-            </span>
-          ) : null}
-        </div>
-      ) : null}
+      {install?.state === "failed" && <span className="update-message update-message-error">
+        {t.settings.updates.installFailed.replace("{error}", install.error)}
+      </span>}
       <div className="update-actions">
-        {install?.state === "ready" ? (
-          <button
-            type="button"
-            className="button button-primary"
-            disabled={updateBusy}
-            onClick={() => void finishUpdate()}
-          >
-            <RefreshCw size={14} className={updateBusy ? "spin" : ""} />
-            {install.exit_required
-              ? t.settings.updates.exitNow
-              : t.settings.updates.restartNow}
-          </button>
-        ) : null}
         <button
           type="button"
           className="button button-secondary"
-          disabled={updateBusy || install?.state === "ready" || install?.state === "queued" || install?.state === "running"}
+          disabled={updateBusy || install?.state === "queued" || install?.state === "running"}
           onClick={async () => {
+            if (install?.state === "ready") { onShowReady(); return; }
             const generation = ++checkGeneration.current;
             setUpdateBusy(true);
             setUpdateMessage(t.settings.updates.checking);
@@ -193,4 +129,59 @@ export function UpdateSection({
       </UiCheck>
     </section>
   );
+}
+
+
+export function UpdateReadyDialog({ install, onLater }: { install: UpdateInstallSnapshot; onLater: () => void }) {
+  const { t, language } = useLanguage();
+  const [warning, setWarning] = useState<"batch"|"single"|"unknown"|null>(null);
+  const [updateMessage, setUpdateMessage] = useState("");
+  const [updateBusy, setUpdateBusy] = useState(false);
+  const tr = (zh:string, en:string, ja:string) => language === "zh" ? zh : language === "ja" ? ja : en;
+  const onCloseWindow = () => desktopApi.closeWindow();
+  const onRestartApplication = () => desktopApi.restartApplication();
+  async function finishUpdate(confirmed = false) {
+    if (updateBusy || install?.state !== "ready") return;
+    setUpdateBusy(true);
+    setUpdateMessage("");
+    try {
+      if (!confirmed) {
+        const [task,batch] = await Promise.allSettled([desktopApi.getTaskSnapshot(),desktopApi.getBatchSnapshot()]);
+        const reason = task.status === "fulfilled" && task.value?.state === "running" ? "single"
+          : batch.status === "fulfilled" && batch.value?.state === "running" ? "batch"
+          : task.status === "rejected" || batch.status === "rejected" ? "unknown" : null;
+        if (reason) { setWarning(reason); return; }
+      }
+      if (install.exit_required) {
+        await onCloseWindow();
+      } else {
+        await onRestartApplication();
+      }
+    } catch (error) {
+      setUpdateMessage(error instanceof Error ? error.message : t.settings.updates.restartFailed);
+    } finally {
+      setUpdateBusy(false);
+    }
+  }
+  return <>
+      {warning && <ConfirmDialog open config={{
+        id:"update-during-task", allowRemember:false, tone:"danger",
+        title:warning==="unknown" ? tr("无法确认任务状态","Could not verify task status","タスクの状態を確認できません")
+          : warning==="batch" ? tr("批处理仍在运行","A batch is running","一括処理が進行中です")
+          : tr("任务仍在运行","A task is running","タスクが進行中です"),
+        message:updateMessage || tr("现在更新可能中断任务，未保存的进度可能丢失。建议等任务完成后再更新。",
+          "Updating now may interrupt work and lose unsaved progress. Wait until processing finishes if possible.",
+          "今更新すると処理が中断され、未保存の進捗が失われる可能性があります。完了後の更新をおすすめします。"),
+        cancelLabel:tr("稍后更新","Update later","後で更新"),
+        confirmLabel:install?.exit_required ? t.settings.updates.exitNow : t.settings.updates.restartNow
+      }} onCancel={()=>{ if (!updateBusy) onLater(); }} onConfirm={()=>{ void finishUpdate(true); }} />}
+
+    {!warning && <ConfirmDialog open config={{
+      id:"update-ready", allowRemember:false,
+      title:tr("更新已下载","Update downloaded","ダウンロード完了") + " · v" + install.version,
+      message:updateMessage || (install.exit_required ? t.settings.updates.exitRequired : t.settings.updates.restartRequired),
+      cancelLabel:tr("稍后","Later","後で"),
+      confirmLabel:install.exit_required ? t.settings.updates.exitNow : tr("重启并更新","Restart and update","再起動して更新")
+    }} onCancel={()=>{ if (!updateBusy) onLater(); }} onConfirm={()=>void finishUpdate()} />}
+  </>;
 }

@@ -30,6 +30,7 @@ import { ResourceManager } from "@/components/ResourceManager";
 import { Settings } from "@/components/Settings";
 import { TaskHistory } from "@/components/TaskHistory";
 import { ToastProvider, ToastViewport, useToast } from "@/components/ToastProvider";
+import { UpdateReadyDialog } from "@/components/UpdateSection";
 import { UpdateAnnouncement } from "@/components/UpdateAnnouncement";
 import {
   BridgeCallError,
@@ -174,6 +175,7 @@ function HomeContent() {
   const [previewUpdates, setPreviewUpdates] = useState(
     () => uiValue<boolean>("previewUpdates", false),
   );
+  const [readyDeferred, setReadyDeferred] = useState(false);
   const [updateInstall, setUpdateInstall] = useState<UpdateInstallSnapshot | null>(null);
 
   const pollUpdateInstall = useCallback(async () => {
@@ -193,6 +195,7 @@ function HomeContent() {
   const startUpdateInstall = useCallback(
     async (kind: "app" | "full", version: string) => {
       const snapshot = await desktopApi.installUpdate(kind, version);
+      setReadyDeferred(false);
       setUpdateInstall(snapshot);
       return snapshot;
     },
@@ -827,13 +830,11 @@ function HomeContent() {
           });
           dispatch({ type: "navigate", route: "new-task" });
         }}
-        startupUpdate={startupUpdate}
+        onShowReady={()=>setReadyDeferred(false)}
         updateIssue={state.startupUpdateIssue}
         onCheckUpdates={() => desktopApi.checkUpdates(previewUpdates)}
         updateInstall={updateInstall}
         onInstallUpdate={startUpdateInstall}
-        onCloseWindow={() => desktopApi.closeWindow()}
-        onRestartApplication={() => desktopApi.restartApplication()}
         onOpenUpdatePage={() => desktopApi.openUpdatePage()}
         autoCheck={autoUpdateCheck}
         onAutoCheckChange={changeAutoUpdateCheck}
@@ -995,8 +996,10 @@ function HomeContent() {
             onConfirm={() => { if (deleteRecordId) void deleteHistoryRecord(deleteRecordId); }}
             onCancel={() => setDeleteRecordId(null)}
           />
+          {updateInstall?.state === "ready" && !readyDeferred && <UpdateReadyDialog install={updateInstall} onLater={()=>setReadyDeferred(true)} />}
           <UpdateAnnouncement
             open={
+              !updateInstallActive && updateInstall?.state !== "ready" &&
               startupUpdate?.available === true &&
               dismissedUpdateVersion !== startupUpdate.version
             }

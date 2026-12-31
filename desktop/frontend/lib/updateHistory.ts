@@ -28,11 +28,11 @@ export function localizedNotes(version: string | undefined, language: Language) 
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
     version: "0.3.7.post1",
-    title: { zh: "任务阶段排版", en: "Task stage layout", ja: "処理工程のレイアウト" },
+    title: { zh: "任务阶段与更新提示", en: "Task stage layout", ja: "処理工程のレイアウト" },
     notes: {
-      zh: ["阶段图标、名称和状态保持在同一行。空间不足时整组换行，窗口变宽后自动回到上一行。"],
-      en: ["Each stage icon, name and status stays together. Stages wrap as a group and move back when space allows.", "A compact update prompt links to release notes, history and GitHub downloads."],
-      ja: ["工程のアイコン・名前・状態をまとめて表示します。幅が足りない場合は組ごとに折り返し、広げると元の行に戻ります。", "更新の小さなダイアログから更新情報、履歴、GitHub ダウンロードを確認できます。"]
+      zh: ["阶段图标、名称和状态保持在同一行。空间不足时整组换行，窗口变宽后自动回到上一行。", "检查更新与下载就绪分别弹窗提示。可在设置和更新公告中查看历史版本，右下角进度提示不变。"],
+      en: ["Each stage icon, name and status stays together. Stages wrap as a group and move back when space allows.", "A compact update prompt links to release notes, history and GitHub downloads. Settings also includes offline history. A separate prompt appears when the update is ready."],
+      ja: ["工程のアイコン・名前・状態をまとめて表示します。幅が足りない場合は組ごとに折り返し、広げると元の行に戻ります。", "更新の小さなダイアログから更新情報、履歴、GitHub ダウンロードを確認できます。設定から履歴を表示でき、ダウンロード完了時は別のダイアログで通知します。"]
     }
   },
   {

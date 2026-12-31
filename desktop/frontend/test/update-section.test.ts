@@ -85,3 +85,13 @@ test("Settings ends with a localized system-log path and reveal action", () => {
   assert.match(zh, /systemLogs:\s*\{/);
   assert.match(en, /systemLogs:\s*\{/);
 });
+
+
+test("release history is also available offline and restart is independent of Settings", () => {
+  const page = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const section = readFileSync(new URL("../components/UpdateSection.tsx", import.meta.url), "utf8");
+  assert.match(page, /!readyDeferred && <UpdateReadyDialog/);
+  assert.match(section, /onClick=\{\(\)=>setHistoryOpen\(true\)\}/);
+  assert.match(section, /if \(install\?\.state === "ready"\) \{ onShowReady\(\); return; \}/);
+  assert.doesNotMatch(section, /className="update-notes"/);
+});
