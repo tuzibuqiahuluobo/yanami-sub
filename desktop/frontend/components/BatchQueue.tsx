@@ -101,6 +101,7 @@ export function BatchQueue({
   const invalidNames = items.some((item) => invalidOutputName(item.name));
   const [editingSource, setEditingSource] = useState<string | null>(null);
   const [urlDraft, setUrlDraft] = useState("");
+  const dismissedBatch = useRef<string | null>(null);
   const [snapshot, setSnapshot] = useState<BatchSnapshot | null>(null);
   const [history, setHistory] = useState<BatchSnapshot[]>([]);
   const [busy, setBusy] = useState(false);
@@ -245,7 +246,7 @@ export function BatchQueue({
     void Promise.all([desktopApi.getBatchSnapshot(), desktopApi.listBatches()])
       .then(([current, rows]) => {
         if (active) {
-          setSnapshot(current);
+          if (current?.state === "running" || current?.batch_id !== dismissedBatch.current) setSnapshot(current);
           setHistory(rows);
         }
       })
@@ -487,6 +488,7 @@ export function BatchQueue({
               <textarea
                 value={urlDraft}
                 rows={2}
+                aria-label={t.batch.urlPlaceholder}
                 placeholder={t.batch.urlPlaceholder}
                 onChange={(event) => setUrlDraft(event.target.value)}
               />
@@ -690,7 +692,7 @@ export function BatchQueue({
           </div>
 
           <div className="task-actions">
-            <button type="button" className="button button-secondary" disabled={snapshot.state === "running"} onClick={() => { setSnapshot(null); setItems([]); setAsrQueueSize(4); setError(null); setManifestNotice(""); }}>
+            <button type="button" className="button button-secondary" disabled={snapshot.state === "running"} onClick={() => { dismissedBatch.current = snapshot.batch_id; setSnapshot(null); setItems([]); setAsrQueueSize(4); setError(null); setManifestNotice(""); }}>
               <FilePlus2 size={15} />{t.batch.newBatch}
             </button>
           </div>

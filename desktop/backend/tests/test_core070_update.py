@@ -112,3 +112,14 @@ def test_moss_paid_choice_is_worker_local(tmp_path, monkeypatch):
         assert config.read_bytes() == before
     finally:
         clear_config_cache()
+
+def test_model_activity_recovers_after_failure_and_switch():
+    events = []
+    reporter = WorkerReporter("t", events.append)
+    for model, code in [("a", 200), ("a", 200), ("a", 429), ("a", 200), ("b", 200), ("a", 200)]:
+        reporter.debug("llm api call", {"model": model, "code": code})
+    logs = [e.payload["message"] for e in events if e.type == "log"]
+    assert len(logs) == 5
+    assert "status=failed" in logs[1]
+    assert "model=a status=answered" in logs[2]
+    assert "model=a status=answered" in logs[-1]

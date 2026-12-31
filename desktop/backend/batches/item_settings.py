@@ -1,5 +1,36 @@
 """Rules for fields that belong to one input rather than a whole batch."""
+import json
 from pathlib import Path
+
+
+def published_outputs(root: Path) -> dict[str, dict[str, str]]:
+    try:
+        body = json.loads((root / "published.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(body, dict):
+        return {}
+    return {key: {name: value for name, value in outputs.items() if isinstance(value, str)}
+            for key, outputs in body.items() if isinstance(outputs, dict)}
+
+
+def completed_outputs(items, published):
+    """Only the requested artifact proves completion; auxiliary files are optional."""
+    keys = {"vocal": "vocalAudio", "aligned": "alignedJson", "stable": "stableJson",
+            "raw-srt": "rawSrt", "translated-srt": "translatedSrt", "final-srt": "finalSrt"}
+    done = {}
+    for index, item in enumerate(items):
+        outputs = published.get(str(index), {})
+        primary = outputs.get(keys.get(item.stage))
+        if not primary:
+            continue
+        try:
+            path = Path(primary)
+            if path.is_file() and path.stat().st_size > 0:
+                done[index] = outputs
+        except (OSError, ValueError):
+            continue
+    return done
 
 
 def is_batch_url(source: str) -> bool:

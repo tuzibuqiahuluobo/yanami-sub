@@ -448,7 +448,7 @@ export function reduceAppState(
           // leaves its directory here (so restarting it is cheap), and a new
           // file must not write into it.
           request: { ...state.task.request, output: null, link_format: null,
-            ...(state.task.selectedFile && state.task.selectedFile !== action.path ? {side_track:null, gemini_transcribe_paid:false, moss_pro_paid:false} : {}) },
+            ...(state.task.selectedFile && state.task.selectedFile !== action.path ? {name:"", llm_video:null, refined_srt:null, side_track:null, gemini_transcribe_paid:false, moss_pro_paid:false} : {}) },
           error: null,
           outputs: {},
           activity: [], logs: [],
@@ -554,6 +554,7 @@ export function reduceAppState(
           startedAt: (action.snapshot.created_at ?? Date.now() / 1000) * 1000,
           error: null,
           activity: [], logs: [],
+          currentStage: null, reusedStages: [], statusMessage: "",
           outputs: {},
           skippedStages: [],
           stageProgress: null,

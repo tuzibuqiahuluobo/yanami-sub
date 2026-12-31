@@ -451,3 +451,31 @@ def test_batch_successful_agent_fallback_reports_failed_target(
     assert any("local-dsh-first" in event.payload.get("message", "")
                and "QUOTA: Insufficient Balance" in event.payload.get("message", "")
                for event in events)
+
+def test_resume_seven_items_only_builds_missing_last_item(tmp_path):
+    published = {}
+    for i in range(6):
+        output = tmp_path / f"{i}.srt"
+        output.write_text("existing", encoding="utf8")
+        published[str(i)] = {"finalSrt": str(output)}
+    (tmp_path / "published.json").write_text(json.dumps(published), encoding="utf8")
+    request = BatchRequest.model_validate({"items": [
+        {"input": f"{i}.wav", "stage": "final-srt"} for i in range(7)
+    ]})
+    built = []
+
+    def build(options, **kwargs):
+        built.append(options["source"])
+        return BatchItem(label="last", stages={})
+
+    def scheduler(items, *, publish, **kwargs):
+        assert len(items) == 7 and all(not item.stages for item in items[:6])
+        results = [ItemResult(label=item.label) for item in items]
+        publish(items, results)
+        return results
+
+    final = batch_main.run_batch_request(request, batch_id="continue", batch_root=tmp_path,
+        emit=lambda _: None, build_item=build, claims=object(), run_batch=scheduler)
+    assert built == ["6.wav"]
+    assert [row.state for row in final] == ["done"] * 6 + ["queued"]
+    assert final[4].outputs == published["4"]

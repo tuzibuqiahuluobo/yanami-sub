@@ -74,15 +74,20 @@ export function CustomSelect({
   const selectIndex = useCallback(
     (index: number) => {
       const option = options[index];
-      if (!option) {
+      if (disabled || !open || !option) {
         return;
       }
       onChange(option.value);
       setActiveIndex(index);
       setOpen(false);
     },
-    [onChange, options],
+    [disabled, open, onChange, options],
   );
+
+  useLayoutEffect(() => {
+    if (disabled || !options.length) setOpen(false);
+    else if (activeIndex >= options.length) setActiveIndex(selectedIndex);
+  }, [disabled, options.length, activeIndex, selectedIndex]);
 
   const handleTriggerKeyDown = (
     event: ReactKeyboardEvent<HTMLButtonElement>,
@@ -126,6 +131,7 @@ export function CustomSelect({
         break;
       case "Escape":
         if (open) {
+          event.stopPropagation();
           event.preventDefault();
           setOpen(false);
         }

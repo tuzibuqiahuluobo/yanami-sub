@@ -20,11 +20,13 @@ export function LogViewer({lines,taskId}:{lines:string[];taskId?:string|null}) {
   const [errors,filter] = useState(false);
   const [feedback,report] = useState("");
   const drawer = useRef<HTMLDivElement>(null);
+  const following = useRef(true);
   const shown = lines.filter(line => (!errors || /error|fail|exception|timeout|失败|错误|超时|失敗|エラー/i.test(line))
     && line.toLowerCase().includes(search.trim().toLowerCase()));
   useEffect(()=>{
-    if (!search && !errors && drawer.current) drawer.current.scrollTop = drawer.current.scrollHeight;
-  },[lines,search,errors]);
+    if (!search && !errors && following.current && drawer.current) drawer.current.scrollTop = drawer.current.scrollHeight;
+  },[lines.length,lines.at(-1),search,errors]);
+  useEffect(()=>report(""),[search,errors,lines.length,lines.at(-1)]);
   return <>
     <div className="log-filter">
       <input type="search" placeholder={tr("搜索日志","Search logs","ログを検索")} aria-label={tr("搜索日志","Search logs","ログを検索")} value={search} onChange={e=>find(e.target.value)}/>
@@ -39,7 +41,10 @@ export function LogViewer({lines,taskId}:{lines:string[];taskId?:string|null}) {
       }}>{tr("导出完整日志","Export full log","全ログを保存")}</button>}
       <span role="status">{feedback}</span>
     </div>
-    <div ref={drawer} className="log-drawer" role="log" aria-label={t.processing.logAria}>
+    <div ref={drawer} onScroll={e=>{
+      const node=e.currentTarget;
+      following.current=node.scrollHeight-node.scrollTop-node.clientHeight<24;
+    }} className="log-drawer" role="log" aria-label={t.processing.logAria}>
       {shown.length ? shown.map((line,i)=><div key={i}>{line}</div>) : lines.length ? tr("无匹配记录","No matches","一致なし") : t.processing.waitingLogs}
     </div>
   </>;
@@ -59,10 +64,13 @@ export function TaskMonitor({events=[],running,batch=false}:{events?:WorkerEvent
   };
   const units:Record<string,string> = {windows:tr("窗口","windows","ウィンドウ"), clips:tr("片段","clips","クリップ"),"段":tr("段","segments","区間"),"桶弹幕":tr("桶弹幕","chat batches","コメント群"),seconds:tr("秒","seconds","秒")};
   const recent=[...events].reverse();
-  const current=recent.find(e=>e.type==="stage" || e.type==="progress");
+  const entered=recent.find(e=>e.type==="stage");
+  const current=recent.find(e=>e.type==="stage" || (e.type==="progress" &&
+    (!entered || entered.payload.stage===e.payload.stage)));
   const p=current?.payload;
   const stage=String(p?.stage ?? "");
-  const model=recent.map(e=>String(e.payload.message ?? "").match(/Model call: .*?model=(.+?) status=(\w+)/)).find(Boolean);
+  const model=String(recent.find(e=>String(e.payload.message ?? "").includes("Model call:"))?.payload.message ?? "")
+    .match(/Model call: .*?model=(.+?) status=(\w+)/);
   const count=Number(p?.completed), total=Number(p?.total);
   const valid=running && total>0 && count>=0 && count<=total;
   const last=recent[0];

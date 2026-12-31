@@ -835,7 +835,7 @@ class DesktopBridge:
                 )
             )
         try:
-            request = self.batches.request_for(batch_id)
+            request = getattr(self.batches, "pending_request", self.batches.request_for)(batch_id)
             request.validate_shared_media()
             for item in request.items:
                 capability_error = self.settings.validate_request(item)

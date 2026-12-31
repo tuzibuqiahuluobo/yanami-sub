@@ -13,7 +13,7 @@ from typing import Any
 from finesub.reporting import quieted_libraries
 from finesub_bootstrap.locks import TASK_ACTIVITY_ROOT_VARIABLE, holding_activity
 
-from desktop.backend.batches.item_settings import validate_item_materials
+from desktop.backend.batches.item_settings import completed_outputs, published_outputs, validate_item_materials
 from desktop.backend.batches.protocol import BatchWorkerEvent, encode_batch_event
 from desktop.backend.common.artifact_diagnostics import BATCH_DIAGNOSTICS, append_artifact_diagnostics
 from desktop.backend.common.models import (
@@ -109,22 +109,6 @@ def _failed_item(source: str, error: BaseException):
     )
 
 
-def _read_published(path: Path) -> dict[str, dict[str, str]]:
-    if not path.is_file():
-        return {}
-    try:
-        body = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    if not isinstance(body, dict):
-        return {}
-    return {
-        str(key): {str(name): str(value) for name, value in outputs.items()}
-        for key, outputs in body.items()
-        if isinstance(outputs, dict)
-    }
-
-
 def run_batch_request(
     request: BatchRequest,
     *,
@@ -155,11 +139,13 @@ def run_batch_request(
     request.validate_shared_media()
     validate_item_materials(request.items)
     batch_root.mkdir(parents=True, exist_ok=True)
+    published = published_outputs(batch_root)
+    finished = completed_outputs(request.items, published)
     workers = request.workers.model_dump(mode="python")
     items = []
     route_item = next(
-        (item for item in request.items if item.stage in {"translated-srt", "final-srt"}),
-        request.items[0],
+        (item for i, item in enumerate(request.items) if i not in finished and item.stage in {"translated-srt", "final-srt"}),
+        next((item for i, item in enumerate(request.items) if i not in finished), request.items[0]),
     )
     skip_reasons: dict[int, str] = {}
     # A single `source_route()` call covers item construction *and* the
@@ -183,7 +169,13 @@ def run_batch_request(
         labels = {}
 
         def build_row(index, row):
-            item = prepare_row(index, row)
+            if index in finished:
+                from finesub.scheduler import BatchItem
+                # Preserve original indexes, controls and workspace paths without
+                # scheduling even a post-translation knowledge call.
+                item = BatchItem(label=Path(row.input).name or row.input, stages={}, row={"source": row.input})
+            else:
+                item = prepare_row(index, row)
             original = item.label
             suffix = 1
             while item.label in labels:
@@ -297,7 +289,6 @@ def run_batch_request(
                                 cursor_path=batch_root / "control-cursor.txt")
 
         published_path = batch_root / "published.json"
-        published = _read_published(published_path)
         publish_errors: dict[int, str] = {}
         publication_lock = threading.Lock()
 
@@ -312,7 +303,7 @@ def run_batch_request(
         def snapshots(results) -> list[BatchItemSnapshot]:
             rows: list[BatchItemSnapshot] = []
             for index, result in enumerate(results):
-                state = result.view_state
+                state = "done" if index in finished else result.view_state
                 error = result.error
                 if index in publish_errors:
                     state = "failed"
@@ -328,7 +319,7 @@ def run_batch_request(
                         input=request.items[index].input,
                         label=items[index].label,
                         state=state,
-                        stage=result.stage,
+                        stage="" if index in finished else result.stage,
                         error=error,
                         correction_skipped=correction_skipped,
                         skip_reason=(skip_reasons.get(index, "已保留原始字幕，可单独补译 / Raw subtitle kept; translation can be continued")
@@ -343,9 +334,13 @@ def run_batch_request(
                 for index, result in enumerate(results):
                     key = str(index)
                     existing = published.get(key, {})
-                    if result.status != "done":
+                    if index in finished or result.status != "done":
                         continue
-                    if existing and all(Path(path).is_file() for path in existing.values()):
+                    # An older fallback may only have a raw subtitle. Keep it
+                    # if no translated artifact was produced by this attempt.
+                    if existing.get("rawSrt") and Path(existing["rawSrt"]).is_file() and (
+                        index in skip_reasons or not result.payload
+                    ):
                         continue
                     published.pop(key, None)
                     item_request = request.items[index]

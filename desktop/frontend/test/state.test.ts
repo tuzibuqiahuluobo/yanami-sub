@@ -665,3 +665,14 @@ test("a null in stored defaults never overwrites a real default", () => {
   assert.equal(next.task.request.stage, "raw-srt");
   assert.equal(next.task.request.gpu_tier, "high");
 });
+
+test("switching input and restarting cannot inherit previous media or progress",()=>{
+  const state = reduceAppState({...initialState,task:{...initialState.task,selectedFile:"a.mp4",
+    request:{...initialState.task.request,llm_video:"a.mov",refined_srt:"a.srt",name:"a"},
+    currentStage:"stable",reusedStages:["aligned"]}}, {type:"fileSelected",path:"b.mp4"});
+  assert.equal(state.task.request.llm_video,null);
+  assert.equal(state.task.request.refined_srt,null);
+  const next = reduceAppState(state,{type:"taskStarted",snapshot:{state:"running",task_id:"b",events:[]}});
+  assert.equal(next.task.currentStage,null);
+  assert.deepEqual(next.task.reusedStages,[]);
+});

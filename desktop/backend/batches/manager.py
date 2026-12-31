@@ -18,7 +18,7 @@ from finesub_bootstrap.processes import terminate_process_tree
 from finesub_bootstrap import task_output
 from finesub_bootstrap.http_client import network_routes
 
-from desktop.backend.batches.item_settings import new_item_values, validate_item_materials
+from desktop.backend.batches.item_settings import completed_outputs, published_outputs, new_item_values, validate_item_materials
 from desktop.backend.batches.protocol import BatchWorkerEvent, parse_batch_event
 from desktop.backend.common.models import (
     BatchItemRequest,
@@ -192,11 +192,15 @@ class BatchManager:
                 raise ValueError("这个批次已经全部完成。")
             snapshot.request.validate_shared_media()
             validate_item_materials(snapshot.request.items)
+            finished = completed_outputs(snapshot.request.items, published_outputs(self._batch_dir(batch_id)))
             process = self._spawn(batch_id, snapshot.request)
             snapshot.state = "running"
             snapshot.error = ""
             snapshot.updated_at = time.time()
             snapshot.items = self._initial_items(snapshot.request)
+            for index, outputs in finished.items():
+                snapshot.items[index].state = "done"
+                snapshot.items[index].outputs = outputs
             self._process = process
             self._snapshot = snapshot
             self._run_id += 1
@@ -300,6 +304,13 @@ class BatchManager:
     def history(self) -> list[BatchSnapshot]:
         with self._lock:
             return [item.model_copy(deep=True) for item in reversed(self._history)]
+
+    def pending_request(self, batch_id: str) -> BatchRequest:
+        request = self.request_for(batch_id)
+        done = completed_outputs(request.items, published_outputs(self._batch_dir(batch_id)))
+        return request.model_copy(update={"items": [
+            item for i, item in enumerate(request.items) if i not in done
+        ]})
 
     def request_for(self, batch_id: str) -> BatchRequest:
         with self._lock:

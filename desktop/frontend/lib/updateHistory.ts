@@ -27,6 +27,15 @@ export function localizedNotes(version: string | undefined, language: Language) 
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version:"0.3.7-rc.1.post3",
+    title:{zh:"批次续跑与更新保护",en:"Batch resume and update safeguards",ja:"一括処理の再開と更新時の確認"},
+    notes:{
+      zh:["继续批次时核对已保存成品，避免对已完成视频重复调用模型。","更新重启前检查任务；修复重试进度、模型状态、日志滚动和控件交互。"],
+      en:["Resume skips items with valid saved outputs, avoiding repeat model calls.","Updates check for active tasks before exit. Fixed stale progress, model status, log scrolling and controls."],
+      ja:["一括処理の再開時に保存済みの成果物を確認し、モデルの再呼び出しを防ぎます。","更新時の終了前に実行中のタスクを確認します。進捗、モデル状態、ログのスクロールと操作性を改善しました。"]
+    }
+  },
+  {
     version:"0.3.7-rc.1.post2",
     title:{zh:"链接重试与任务进度",en:"Link retries and task progress",ja:"リンクの再試行と進捗"},
     notes:{

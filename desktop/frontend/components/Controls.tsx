@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useId, useSyncExternalStore, type ComponentPropsWithoutRef, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, useId, useRef, useSyncExternalStore, type ComponentPropsWithoutRef, type CSSProperties, type ReactNode } from "react";
 import { MotionConfig } from "motion/react";
 import { subscribePreferences, uiValue } from "@/lib/preferences";
 
@@ -27,9 +27,17 @@ export function UiRange({ label, value, min, max, step = 1, onValue, onCommit, c
   onValue: (value: number) => void; onCommit?: (value: number) => void;
   className?: string; name?: string; id?: string; disabled?: boolean;
 }) {
+  const changed = useRef(false);
+  const commit = (input: HTMLInputElement) => {
+    if (!changed.current) return;
+    changed.current = false;
+    onCommit?.(input.valueAsNumber);
+  };
   return <div className="ui-range-fallback"><input id={id} type="range" aria-label={label} value={value} min={min} max={max} step={step}
     className={className} name={name} disabled={disabled} style={{ "--sound-volume": `${value}%` } as CSSProperties}
-    onChange={event => { const next = event.currentTarget.valueAsNumber; onValue(next); }} onPointerUp={e=>onCommit?.(e.currentTarget.valueAsNumber)} onKeyUp={e=>onCommit?.(e.currentTarget.valueAsNumber)} />
+    onChange={event => { changed.current = true; onValue(event.currentTarget.valueAsNumber); }}
+    onPointerUp={e=>commit(e.currentTarget)} onPointerCancel={e=>commit(e.currentTarget)}
+    onKeyUp={e=>commit(e.currentTarget)} onBlur={e=>commit(e.currentTarget)} />
     <output aria-hidden="true">{value}%</output></div>;
 }
 

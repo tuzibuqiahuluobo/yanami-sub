@@ -69,6 +69,7 @@ class WorkerReporter:
         self.task_id = task_id
         self.emit = emit
         self._last_progress: dict[str, tuple[int, int]] = {}
+        self._last_call = None
         self._stage = "startup"
         self._model_stages: dict[tuple[str, str], set[str]] = {}
 
@@ -136,8 +137,10 @@ class WorkerReporter:
             provider = str(fields.get("tier") or fields.get("driver") or "unknown")
             stages = self._model_stages.setdefault((provider, model), set())
             success = str(fields.get("code")) in {"0", "200"}
-            if not success or self._stage not in stages:
+            call = (self._stage, provider, model, success)
+            if not success or call != self._last_call:
                 self._log(f"模型调用 / Model call: stage={self._stage} provider={provider} model={model} status={'answered' if success else 'failed'} code={fields.get('code', 'unknown')}")
+            self._last_call = call
             if success:
                 stages.add(self._stage)
         body = " ".join(f"{key}={value}" for key, value in (fields or {}).items())

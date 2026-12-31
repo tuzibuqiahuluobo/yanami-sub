@@ -22,3 +22,12 @@ button.button, .custom-select-trigger, .nav-item { border-radius: var(--radius-c
 @media (prefers-reduced-motion:no-preference) {
   :root:not([data-motion=off]) .button:active:not(:disabled) { transform: scale(.98); }
 }
+.ui-range-fallback output { min-width:4ch; font-size:13px; text-align:end; color:var(--muted); }
+.ui-check-static:has(input:disabled) { cursor:not-allowed; }
+.ui-radio label:has(input:enabled) { cursor:pointer; }
+.static-help-tip { max-height: min(55vh, 360px); overflow-y:auto; pointer-events:auto; }
+@media (prefers-reduced-motion:no-preference) {
+  :root:not([data-motion=off]) .sound-switch-track::before,
+  :root:not([data-motion=off]) .motion-toggle span { transition:transform 160ms cubic-bezier(.2,.7,.2,1); }
+  :root:not([data-motion=off]) .sound-switch-track { transition:background-color 140ms, border-color 140ms; }
+}

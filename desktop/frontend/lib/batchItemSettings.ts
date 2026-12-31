@@ -40,9 +40,13 @@ export function sharedBatchSettings(changes: Partial<Omit<TaskRequest, "input">>
 }
 
 export function batchRowForSubmit(item: BatchItemRequest): BatchItemRequest {
+  return { ...taskForSubmit(item), output: null };
+}
+
+export function taskForSubmit<T extends TaskRequest>(item: T): T {
   const translation = item.stage === "translated-srt" || item.stage === "final-srt";
   return {
-    ...item, output: null,
+    ...item,
     llm_video: translation ? item.llm_video : null,
     side_track: translation ? item.side_track : null,
     refined_srt: translation ? item.refined_srt : null,

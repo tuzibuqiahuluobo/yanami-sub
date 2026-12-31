@@ -15,6 +15,7 @@ import { CaptionProvider } from "@/components/CaptionSubscriptions";
 import { VideoCaptions } from "@/components/VideoCaptions";
 import type { ChannelVideo } from "@/lib/types";
 import { playNotification } from "@/lib/notificationSound";
+import { taskForSubmit } from "@/lib/batchItemSettings";
 import { motionIsReduced } from "@/lib/useExitPresence";
 import { hasRequestedSubtitleOutput, preferredTaskOutput } from "@/lib/subtitleOutputs";
 import { BootstrapScreen } from "@/components/BootstrapScreen";
@@ -592,11 +593,11 @@ function HomeContent() {
       // backend receives, and it is what retry and resume replay later.
       const processing = readProcessingDevice();
       await auto?.verify();
-      const snapshot = await desktopApi.startTask({
+      const snapshot = await desktopApi.startTask(taskForSubmit({
         input: state.task.selectedFile,
         ...state.task.request,
         ...requestDeviceFields(processing),
-      });
+      }));
       dispatch({ type: "taskStarted", snapshot });
       auto?.follow(snapshot);
       setGuide(null);

@@ -128,12 +128,12 @@ export function DropZone({
       </div>
 
       <div className="url-source">
-        <label className="url-field">
-          <span>{t.newTask.dropZone.pasteUrl}</span>
+        <div className="url-field">
+          <label htmlFor="new-task-url">{t.newTask.dropZone.pasteUrl}</label>
           <div className="url-row">
             <UiText
               label={t.newTask.dropZone.pasteUrl}
-              type="url"
+              id="new-task-url" type="url"
               value={url}
               disabled={disabled}
               placeholder={t.newTask.dropZone.urlPlaceholder}
@@ -160,7 +160,7 @@ export function DropZone({
               {t.newTask.dropZone.useUrl}
             </button>
           </div>
-        </label>
+        </div>
         {urlError ? <small className="url-error">{urlError}</small> : null}
       </div>
     </div>

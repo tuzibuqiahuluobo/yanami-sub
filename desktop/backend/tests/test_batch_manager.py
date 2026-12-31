@@ -522,3 +522,20 @@ def test_batch_manifest_reports_the_invalid_line(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="第 2 行"):
         manager.import_manifest(manifest)
+
+def test_resuming_preserves_valid_artifact_but_not_empty_or_missing_files(tmp_path, monkeypatch):
+    manager = BatchManager(python_executable="unused", worker_env={}, history_path=tmp_path/"history.json", output_root=tmp_path)
+    monkeypatch.setattr(manager, "_spawn", lambda *_: FakeProcess(""))
+    monkeypatch.setattr(manager, "_start_reader", lambda *_: None)
+    snapshot = manager.start(BatchRequest(items=[{"input": f"{n}.wav"} for n in range(3)]))
+    manager._snapshot.state = "interrupted"
+    manager._process = None
+    root = tmp_path / snapshot.batch_id
+    root.mkdir(exist_ok=True)
+    (root / "0.srt").write_text("ready")
+    (root / "1.srt").touch()
+    (root / "published.json").write_text(json.dumps({str(i): {"rawSrt": str(root/f"{i}.srt")} for i in range(3)}))
+    assert [r.input for r in manager.pending_request(snapshot.batch_id).items] == ["1.wav", "2.wav"]
+    result = manager.resume(snapshot.batch_id)
+    assert [r.state for r in result.items] == ["done", "queued", "queued"]
+    assert result.items[0].outputs == {"rawSrt":str(root/"0.srt")}
