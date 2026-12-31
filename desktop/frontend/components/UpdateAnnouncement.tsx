@@ -20,6 +20,7 @@ import { useLanguage } from "./LanguageProvider";
 
 interface UpdateAnnouncementProps {
   open: boolean;
+  historyOnly?: boolean;
   update: UpdateCheck | null;
   onClose: () => void;
   onDisableAnnouncements: () => void;
@@ -119,6 +120,7 @@ function ReleaseNotes({ source }: { source: string }) {
 
 export function UpdateAnnouncement({
   open,
+  historyOnly = false,
   update,
   onClose,
   onDisableAnnouncements,
@@ -126,6 +128,8 @@ export function UpdateAnnouncement({
   onOpenUpdatePage,
 }: UpdateAnnouncementProps) {
   const { language, t } = useLanguage();
+  const [details, setDetails] = useState(false);
+  const tr = (zh:string, en:string, ja:string) => language === "zh" ? zh : language === "ja" ? ja : en;
   const [historyLoaded, setHistoryLoaded] = useState(false);
   const [busy, setBusy] = useState<"install" | "github" | "">("");
   const [error, setError] = useState("");
@@ -134,23 +138,66 @@ export function UpdateAnnouncement({
 
   useEffect(() => {
     if (!open) return;
+    setDetails(false);
     setHistoryLoaded(false);
     setBusy("");
     setError("");
-    closeRef.current?.focus();
+    const previous = document.activeElement;
     const scroller = document.querySelector<HTMLElement>(".workspace");
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
+      if (event.key === "Tab") {
+        const dialog = closeRef.current?.closest("section[role=dialog]");
+        const items = Array.from(dialog?.querySelectorAll<HTMLElement>("button:not(:disabled),summary,a[href]") ?? []).filter(el => el.getClientRects().length);
+        const target = event.shiftKey ? items.at(-1) : items[0];
+        if (document.activeElement === (event.shiftKey ? items[0] : items.at(-1)) || !dialog?.contains(document.activeElement)) {
+          event.preventDefault();
+          target?.focus();
+        }
+      }
     };
     document.addEventListener("keydown", onKeyDown);
     if (scroller) scroller.style.overflowY = "hidden";
     return () => {
       document.removeEventListener("keydown", onKeyDown);
       if (scroller) scroller.style.overflowY = "";
+      if (previous instanceof HTMLElement) previous.focus({preventScroll:true});
     };
   }, [open, onClose, update?.version]);
 
-  if (!open || !update?.available) return null;
+  useEffect(() => {
+    if (open) closeRef.current?.focus();
+  }, [open, details, update?.version]);
+
+  if (!open) return null;
+  const historyList = () => (
+    <div id="update-history-content" className="update-history-list">
+      {history.map((entry) => (
+        <article key={entry.version} className="update-history-entry">
+          <span>{entry.version}</span>
+          <h3>{entry.title}</h3>
+          <ul>
+            {entry.notes.map((note) => <li key={note}>{note}</li>)}
+          </ul>
+        </article>
+      ))}
+    </div>
+  );
+  if (historyOnly) return (
+    <div className="dialog-overlay update-announcement-overlay" onClick={onClose}>
+      <section className="update-announcement-card update-notes-dialog" role="dialog" aria-modal="true"
+        aria-labelledby="history-title" onClick={event=>event.stopPropagation()}>
+        <header className="update-announcement-header">
+          <History size={20} />
+          <h2 id="history-title">{tr("历史版本","Version history","バージョン履歴")}</h2>
+          <button ref={closeRef} type="button" className="update-announcement-close"
+            aria-label={tr("关闭","Close","閉じる")} onClick={onClose}><X size={18}/></button>
+        </header>
+        <div className="update-announcement-scroll">{historyList()}</div>
+      </section>
+    </div>
+  );
+  if (!update?.available) return null;
   const notes = localizedNotes(update.version, language);
 
   const kind = update.kind === "full"
@@ -191,10 +238,33 @@ export function UpdateAnnouncement({
     }
   };
 
+  if (!details) return (
+    <div className="dialog-overlay update-announcement-overlay" onClick={onClose}>
+      <section className="update-prompt" role="dialog" aria-modal="true" aria-labelledby="new-version-title"
+        aria-describedby="new-version-number" onClick={event=>event.stopPropagation()}>
+        <h2 id="new-version-title">{tr("发现新版本","Update available","新しいバージョンがあります")}</h2>
+        <div id="new-version-number">v{update.version}</div>
+        <button type="button" className="update-prompt-notes" onClick={()=>setDetails(true)}>
+          {t.settings.updates.announcementEyebrow}<ChevronDown size={14}/>
+        </button>
+        {error && <p className="update-announcement-error" role="alert">{error}</p>}
+        <div className="update-prompt-actions">
+          <button type="button" ref={closeRef} className="button button-secondary" onClick={onClose}>
+            {tr("取消","Cancel","キャンセル")}
+          </button>
+          <button type="button" className="button button-primary" disabled={!!busy}
+            onClick={()=>void (update.kind ? install() : openGitHub())}>
+            {busy ? t.settings.updates.announcementStarting : tr("更新","Update","更新")}
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+
   return (
     <div className="dialog-overlay update-announcement-overlay" onClick={onClose}>
       <section
-        className="update-announcement-card"
+        className="update-announcement-card update-notes-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby="update-announcement-title"
@@ -233,7 +303,7 @@ export function UpdateAnnouncement({
                 <ReleaseNotes source={notes} />
                 {update.releaseNotes && update.version !== "0.9.9-preview" && (
                   <details>
-                    <summary>{language === "ja" ? "リリースノート原文" : "Original release notes"}</summary>
+                    <summary>{tr("原始更新说明","Original release notes","リリースノート原文")}</summary>
                     <ReleaseNotes source={update.releaseNotes} />
                   </details>
                 )}
@@ -265,17 +335,7 @@ export function UpdateAnnouncement({
               <ChevronDown size={16} className={historyLoaded ? "is-open" : ""} />
             </button>
             {historyLoaded ? (
-              <div id="update-history-content" className="update-history-list">
-                {history.map((entry) => (
-                  <article key={entry.version} className="update-history-entry">
-                    <span>{entry.version}</span>
-                    <h3>{entry.title}</h3>
-                    <ul>
-                      {entry.notes.map((note) => <li key={note}>{note}</li>)}
-                    </ul>
-                  </article>
-                ))}
-              </div>
+              historyList()
             ) : null}
           </section>
 
@@ -311,27 +371,9 @@ export function UpdateAnnouncement({
             <strong>{t.settings.updates.announcementDisable}</strong>
             <small>{t.settings.updates.announcementDisableHint}</small>
           </button>
-          <div>
-            <button
-              type="button"
-              className="button button-secondary"
-              disabled={busy !== ""}
-              onClick={onClose}
-            >
-              {t.settings.updates.announcementLater}
-            </button>
-            <button
-              type="button"
-              className="button button-primary"
-              disabled={busy !== "" || !update.kind}
-              onClick={() => void install()}
-            >
-              <Download size={15} className={busy === "install" ? "pulse" : ""} />
-              {busy === "install"
-                ? t.settings.updates.announcementStarting
-                : t.settings.updates.announcementInstall}
-            </button>
-          </div>
+          <button type="button" className="button button-secondary" onClick={()=>setDetails(false)}>
+            {tr("返回","Back","戻る")}
+          </button>
         </footer>
       </section>
     </div>

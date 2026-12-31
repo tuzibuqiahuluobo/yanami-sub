@@ -1,10 +1,10 @@
 "use client";
-import { localizedNotes } from "@/lib/updateHistory";
+import { createPortal } from "react-dom";
+import { UpdateAnnouncement } from "./UpdateAnnouncement";
 
-import { ExternalLink, RefreshCw } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { History, RefreshCw } from "lucide-react";
+import { useCallback, useRef, useState } from "react";
 
-import { formatBytes } from "@/lib/formatters";
 import type { UpdateCheck, UpdateInstallSnapshot } from "@/lib/types";
 
 import { useLanguage } from "./LanguageProvider";
@@ -41,7 +41,6 @@ export interface UpdateSectionProps {
  */
 export function UpdateSection({
   updateIssue,
-  startupUpdate,
   onCheckUpdates,
   onInstallUpdate,
   updateInstall: install,
@@ -55,18 +54,9 @@ export function UpdateSection({
 }: UpdateSectionProps) {
   const { t, language } = useLanguage();
   const [updateMessage, setUpdateMessage] = useState("");
-  const [availableUpdate, setAvailableUpdate] = useState<UpdateCheck | null>(
-    startupUpdate,
-  );
-  // The startup check can land after this page is already open -- the initial
-  // state above would miss it, and the sidebar dot would be pointing at a
-  // panel that says nothing. `?? startupUpdate` so a manual check the user
-  // just ran is not overwritten by it.
-  useEffect(() => {
-    if (startupUpdate !== null) {
-      setAvailableUpdate((current) => current ?? startupUpdate);
-    }
-  }, [startupUpdate]);
+  const [availableUpdate, setAvailableUpdate] = useState<UpdateCheck | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const closeDialog = useCallback(()=>{ setAvailableUpdate(null); setHistoryOpen(false); }, []);
   const [updateBusy, setUpdateBusy] = useState(false);
   const [warning, setWarning] = useState<"batch"|"single"|"unknown"|null>(null);
   const checkGeneration = useRef(0);
@@ -111,9 +101,14 @@ export function UpdateSection({
         <h2>{t.settings.updates.title}</h2>
         <p>{t.settings.updates.description}</p>
         {updateIssue ? <p className="update-issue" role="alert">{updateIssue}</p> : null}
-        {availableUpdate?.available && availableUpdate.releaseNotes ? (
-          <p className="update-notes">{localizedNotes(availableUpdate.version, language) || availableUpdate.releaseNotes}</p>
-        ) : null}
+        {(historyOpen || availableUpdate?.available) && createPortal(<UpdateAnnouncement open historyOnly={historyOpen} update={availableUpdate}
+            onClose={closeDialog} onOpenUpdatePage={onOpenUpdatePage}
+            onDisableAnnouncements={()=>{ onAutoCheckChange(false); closeDialog(); }}
+            onInstall={async()=>{
+              if (!availableUpdate?.kind) return;
+              await onInstallUpdate(availableUpdate.kind, availableUpdate.version);
+              closeDialog();
+            }} />, document.body)}
         {updateMessage ? <span className="update-message">{updateMessage}</span> : null}
       </div>
       {install?.state === "ready" || install?.state === "failed" ? (
@@ -146,66 +141,10 @@ export function UpdateSection({
               : t.settings.updates.restartNow}
           </button>
         ) : null}
-        {availableUpdate?.available &&
-        availableUpdate.kind &&
-        install?.state !== "ready" &&
-        install?.state !== "running" &&
-        install?.state !== "queued" ? (
-          <button
-            type="button"
-            className="button button-primary"
-            disabled={updateBusy}
-            onClick={async () => {
-              const kind = availableUpdate.kind;
-              if (!kind) {
-                return;
-              }
-              setUpdateBusy(true);
-              setUpdateMessage("");
-              try {
-                await onInstallUpdate(kind, availableUpdate.version);
-              } catch (error) {
-                setUpdateMessage(
-                  error instanceof Error ? error.message : "Unable to install update",
-                );
-              } finally {
-                setUpdateBusy(false);
-              }
-            }}
-          >
-            <RefreshCw size={14} />
-            {install?.state === "failed"
-              ? t.settings.updates.retryInstall
-              : t.settings.updates.install}
-          </button>
-        ) : null}
-        {availableUpdate?.available && availableUpdate.kind ? (
-          <button
-            type="button"
-            className="button button-secondary"
-            disabled={updateBusy}
-            onClick={async () => {
-              setUpdateBusy(true);
-              try {
-                await onOpenUpdatePage();
-                setUpdateMessage(t.settings.updates.openedInBrowser);
-              } catch (error) {
-                setUpdateMessage(
-                  error instanceof Error ? error.message : "Unable to open download page",
-                );
-              } finally {
-                setUpdateBusy(false);
-              }
-            }}
-          >
-            <ExternalLink size={14} />
-            {t.settings.updates.openDownloadPage}
-          </button>
-        ) : null}
         <button
           type="button"
           className="button button-secondary"
-          disabled={updateBusy}
+          disabled={updateBusy || install?.state === "ready" || install?.state === "queued" || install?.state === "running"}
           onClick={async () => {
             const generation = ++checkGeneration.current;
             setUpdateBusy(true);
@@ -213,20 +152,8 @@ export function UpdateSection({
             try {
               const result = await onCheckUpdates();
               if (generation !== checkGeneration.current) return;
-              setAvailableUpdate(result);
-              setUpdateMessage(
-                result.available
-                  ? t.settings.updates.available
-                      .replace("{version}", result.version)
-                      .replace(
-                        "{kind}",
-                        result.kind === "full"
-                          ? t.settings.updates.full
-                          : t.settings.updates.patch,
-                      )
-                      .replace("{size}", formatBytes(result.size))
-                  : t.settings.updates.latest,
-              );
+              setAvailableUpdate(result.available ? result : null);
+              setUpdateMessage(result.available ? "" : t.settings.updates.latest);
             } catch (error) {
               if (generation !== checkGeneration.current) return;
               setAvailableUpdate(null);
@@ -242,6 +169,9 @@ export function UpdateSection({
         >
           <RefreshCw size={14} className={updateBusy ? "spin" : ""} />
           {t.settings.updates.checkUpdate}
+        </button>
+        <button type="button" className="button button-secondary" disabled={updateBusy} onClick={()=>setHistoryOpen(true)}>
+          <History size={14} />{tr("历史版本","Version history","バージョン履歴")}
         </button>
       </div>
       <UiCheck className="switch-row update-auto-check" checked={autoCheck} onChecked={onAutoCheckChange}>

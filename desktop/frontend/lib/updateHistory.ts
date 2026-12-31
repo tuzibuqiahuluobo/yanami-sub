@@ -31,8 +31,8 @@ export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
     title: { zh: "任务阶段排版", en: "Task stage layout", ja: "処理工程のレイアウト" },
     notes: {
       zh: ["阶段图标、名称和状态保持在同一行。空间不足时整组换行，窗口变宽后自动回到上一行。"],
-      en: ["Each stage icon, name and status stays together. Stages wrap as a group and move back when space allows."],
-      ja: ["工程のアイコン・名前・状態をまとめて表示します。幅が足りない場合は組ごとに折り返し、広げると元の行に戻ります。"]
+      en: ["Each stage icon, name and status stays together. Stages wrap as a group and move back when space allows.", "A compact update prompt links to release notes, history and GitHub downloads."],
+      ja: ["工程のアイコン・名前・状態をまとめて表示します。幅が足りない場合は組ごとに折り返し、広げると元の行に戻ります。", "更新の小さなダイアログから更新情報、履歴、GitHub ダウンロードを確認できます。"]
     }
   },
   {
