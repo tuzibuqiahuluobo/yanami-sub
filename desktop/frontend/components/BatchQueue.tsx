@@ -1,4 +1,5 @@
 "use client";
+import { TaskMonitor } from "./TaskMonitor";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { BatchOutputs } from "./ReviewTimeline";
 import { TaskPreflight } from "./TaskPreflight";
@@ -43,7 +44,7 @@ import type {
 import { useLanguage } from "./LanguageProvider";
 import { StudioLinks } from "./VideoStudio";
 import {useAutoPost} from "./AutoPost";
-import { SakugaText } from "./SakugaControls";
+import { UiText } from "./Controls";
 import { Hint } from "./FieldHelp";
 import { TaskSettings } from "./TaskSettings";
 import { LinkDownloadOptions } from "./LinkDownloadOptions";
@@ -522,19 +523,19 @@ export function BatchQueue({
                       <small className="field-help">{language === "ja" ? "下記のオプションは、この項目にのみ適用されます。" : language === "en" ? "Applies only to this item." : "下列选项只对这一条生效。"}</small>
                       <label className="field">
                         <span>{t.newTask.settings.outputName}</span>
-                        <SakugaText label={t.newTask.settings.outputName} value={item.name} disabled={busy} aria-invalid={invalidOutputName(item.name)}
+                        <UiText label={t.newTask.settings.outputName} value={item.name} disabled={busy} aria-invalid={invalidOutputName(item.name)}
                           placeholder={language === "ja" ? "空白のとき、自動的に名前付け" : language === "en" ? "Leave blank to name automatically" : "留空则自动命名"}
                           onChange={(event) => changeItem(item.input, { name: event.target.value })} />
                         {invalidOutputName(item.name) ? <small className="field-error">{t.newTask.settings.outputNameError}</small> : null}
                       </label>
                       {/^https?:\/\//i.test(item.input) && item.download_video_source ? <LinkDownloadOptions
-                        url={item.input} choice={item.link_format} locked={busy}
+                        key={`quality:${item.input}`} url={item.input} choice={item.link_format} locked={busy}
                         onSelect={(link_format) => changeItem(item.input, { link_format })} /> : null}
                       {(item.stage === "translated-srt" || item.stage === "final-srt") ? (["llm_video", "refined_srt"] as const).map((field) => (
                         <div className="batch-row-file" key={field}>
                           <label className="field">
                             <span>{field === "llm_video" ? t.newTask.settings.llmVideo : t.newTask.settings.refinedSrt}</span>
-                            <SakugaText label={field === "llm_video" ? t.newTask.settings.llmVideo : t.newTask.settings.refinedSrt} value={item[field] ?? ""} disabled={busy} placeholder={t.newTask.settings.optionalPath}
+                            <UiText label={field === "llm_video" ? t.newTask.settings.llmVideo : t.newTask.settings.refinedSrt} value={item[field] ?? ""} disabled={busy} placeholder={t.newTask.settings.optionalPath}
                               onChange={(event) => changeItem(item.input, { [field]: event.target.value || null })} />
                           </label>
                           <button className="button button-secondary button-compact" type="button" disabled={busy}
@@ -665,7 +666,12 @@ export function BatchQueue({
                 <div className="batch-item-main">
                   {item.state==="done" && snapshot.state!=="running" && <StudioLinks sources={[{...item,origin:snapshot.batch_id+":"+item.index,raw:item.correction_skipped}]} />}
                   <strong>{item.label}</strong>
-                  <small>{item.error || item.skip_reason || (item.stage ? `${t.batch.stage}: ${item.stage}` : item.input)}</small>
+                  <TaskMonitor events={item.activity} running={item.state === "running"} batch />
+                  <small>{item.error || item.skip_reason || (item.stage ? `${t.batch.stage}: ${({
+                    asr:language==="zh"?"语音识别":language==="ja"?"音声認識":"Speech recognition",
+                    download:language==="zh"?"获取媒体":language==="ja"?"メディアの取得":"Fetching media",
+                    llm:language==="zh"?"纠错翻译":language==="ja"?"翻訳":"Translation"
+                  } as Record<string,string>)[item.stage] ?? item.stage}` : item.input)}</small>
                   {item.state === "done" && snapshot.request.items[item.index]?.diarize && snapshot.request.items[item.index]?.diarize !== "off" && !item.outputs.speakerTimeline ? <small>{language === "ja" ? "スピーカータグが生成されませんでした。共有ログを確認してください。通常の字幕は引き続き使用できます。" : language === "en" ? "Speaker labels were not produced; see the shared log. Ordinary subtitles remain available." : "说话人标签未生成，请查看共享日志；普通字幕仍可使用。"}</small> : null}
                   {item.state === "done" ? <><BatchOutputs batchId={snapshot.batch_id} outputs={item.outputs}/><code className="result-path">{snapshot.log_path}</code><button type="button" className="button button-secondary button-compact" onClick={() => void desktopApi.openBatchLog(snapshot.batch_id)}>{language === "ja" ? "共有バッチログ" : language === "en" ? "Shared batch log" : "共享批次日志"}</button></> : null}
                   {snapshot.state !== "running" && item.state === "done" && item.outputs.rawSrt &&

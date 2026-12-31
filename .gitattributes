@@ -1,13 +1,2 @@
-desktop/frontend/public/tooltip.js -text
-desktop/frontend/public/input.js -text
-desktop/frontend/public/slider.js -text
-desktop/frontend/public/checkbox.js -text
-desktop/frontend/public/button.js -text
-desktop/frontend/public/toggle.js -text
-desktop/frontend/public/radio.js -text
-desktop/frontend/public/toast.js -text
-desktop/frontend/public/popover.js -text
-desktop/frontend/public/select.js -text
-desktop/frontend/public/sakuga-tooltip-LICENSE.txt -text
 desktop/frontend/public/fonts/*.ttf binary
 desktop/frontend/public/fonts/LICENSE.txt -text

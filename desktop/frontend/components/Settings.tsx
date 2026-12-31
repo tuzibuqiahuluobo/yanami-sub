@@ -28,7 +28,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { desktopApi } from "@/lib/bridge";
 import { AgentConfigDialog } from "./AgentConfigDialog";
-import { SakugaButton, SakugaCheck, SakugaRange } from "./SakugaControls";
+import { UiButton, UiCheck, UiRange } from "./Controls";
 import { agentNames, AgentInstallGuide } from "./AgentInstallGuide";
 
 import {
@@ -400,7 +400,7 @@ export function Settings({
               <FieldHelp label={t.settings.appearance.glassOpacity} hint={t.settings.appearance.glassOpacityHint} />
             </div>
             <div className="glass-opacity-control">
-              <SakugaRange
+              <UiRange
                 min={40}
                 max={100}
                 value={appearance.glassOpacity}
@@ -830,7 +830,7 @@ export function Settings({
               </label>
             </div>
 
-            <SakugaCheck className="switch-row routing-isolation"
+            <UiCheck className="switch-row routing-isolation"
                 checked={routingDraft.local_agent_allow_unisolated_user_config} disabled={routingBusy}
                 onChecked={(checked) => setRoutingDraft((current) => ({
                   ...current,
@@ -840,11 +840,11 @@ export function Settings({
                 <strong>{t.settings.routing.unisolated}</strong>
                 <small>{t.settings.routing.unisolatedHint}</small>
               </span>
-            </SakugaCheck>
+            </UiCheck>
 
             <div className="routing-actions">
               <span>{t.settings.routing.configPath}: <code>{routing.config_path}</code></span>
-              <SakugaButton
+              <UiButton
                 compact
                 disabled={routingBusy || !routingDraft.preset || !routingDraft.execution_policy}
                 onClick={async done => {
@@ -862,7 +862,7 @@ export function Settings({
                 }}
               >
                 {routingBusy ? t.settings.routing.saving : t.settings.routing.save}
-              </SakugaButton>
+              </UiButton>
             </div>
             {routingError ? <p className="routing-error" role="alert">{routingError}</p> : null}
 
@@ -967,10 +967,10 @@ export function Settings({
       <section className="settings-section">
         <h2><FieldHelp label={language === "ja" ? "前回の設定を記憶" : language === "en" ? "Remember task options" : "记住上次使用的设置"}
           hint={language === "ja" ? "入力したファイル、タスクノート、資格情報、または操作を記憶しません。保存したオプションは、閉じてから復元または更新されなくなります。" : language === "en" ? "Input files, notes, credentials and confirmations are not remembered. Turning this off stops restoring and updating saved choices." : "不会记忆输入文件、任务备注、凭据或操作确认。关闭后不再恢复或更新已保存的选项。"} /></h2>
-        <SakugaCheck className="switch-row" checked={rememberLast} onChecked={(checked) => {
+        <UiCheck className="switch-row" checked={rememberLast} onChecked={(checked) => {
           setRememberLast(checked);
           saveUi({ rememberLastSettings: checked });
-        }}><span>{language === "ja" ? "次回の新規ジョブ、バッチ、およびナレッジベース操作では、最後のオプションに従います" : language === "en" ? "Restore options for new tasks, batches and knowledge workflows" : "下次新建任务、批处理与知识库操作时沿用上次选项"}</span></SakugaCheck>
+        }}><span>{language === "ja" ? "次回の新規ジョブ、バッチ、およびナレッジベース操作では、最後のオプションに従います" : language === "en" ? "Restore options for new tasks, batches and knowledge workflows" : "下次新建任务、批处理与知识库操作时沿用上次选项"}</span></UiCheck>
       </section>
 
       <section className="settings-section">

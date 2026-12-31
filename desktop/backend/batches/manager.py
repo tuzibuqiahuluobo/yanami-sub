@@ -658,10 +658,16 @@ class BatchManager:
 
     def _apply_event(self, snapshot: BatchSnapshot, event: BatchWorkerEvent) -> None:
         if event.type == "log":
+            index = event.payload.get("index")
+            activity = event.payload.get("activity")
+            if isinstance(activity, dict) and isinstance(index, int) and 0 <= index < len(snapshot.items):
+                row = snapshot.items[index]
+                row.activity = [*row.activity[-59:], activity]
             self._append_log(snapshot, event)
             return
         if event.type == "started":
             return
+        activity_by_index = {row.index: row.activity for row in snapshot.items}
         previously_done = {item.index for item in snapshot.items if item.state == "done"}
         if event.type == "snapshot":
             rows = event.payload.get("items", [])
@@ -675,6 +681,8 @@ class BatchManager:
             snapshot.state = "failed"
             snapshot.error = str(event.payload.get("message") or "批处理失败。")
             self._append_log(snapshot, event)
+        for row in snapshot.items:
+            row.activity = activity_by_index.get(row.index, [])
         if event.type in {"snapshot", "completed"} and len(snapshot.items) < len(snapshot.request.items):
             snapshot.items.extend(self._initial_items(snapshot.request)[len(snapshot.items):])
             if event.type == "completed":

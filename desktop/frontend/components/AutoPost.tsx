@@ -4,7 +4,7 @@ import { desktopApi } from "@/lib/bridge";
 import type { AutoPlan } from "@/lib/studio";
 import { filename, isVideo } from "@/lib/studio";
 import type { BatchSnapshot, JobSnapshot } from "@/lib/types";
-import { SakugaButton, SakugaCheck, SakugaText } from "./SakugaControls";
+import { UiButton, UiCheck, UiText } from "./Controls";
 import { CustomSelect } from "./CustomSelect";
 import {previewTools} from "./ToolShelf";
 import { useStudio } from "./VideoStudio";
@@ -85,7 +85,7 @@ export function useAutoPost(
   const field = (label: string, value: string, change: (v: string) => void) => (
     <div className="field">
       <span>{label}</span>
-      <SakugaText
+      <UiText
         disabled={busy}
         label={label}
         value={value}
@@ -180,17 +180,17 @@ export function useAutoPost(
           "自動処理中。投稿には確認が必要です。",
         )}
       </span>
-      <SakugaButton variant="secondary" onClick={q.cancel}>
+      <UiButton variant="secondary" onClick={q.cancel}>
         {t(
           "停止后续压制和上传",
           "Stop encoding and uploads",
           "圧縮・アップロードを停止",
         )}
-      </SakugaButton>
+      </UiButton>
     </div>
   ) : q && allowed ? (
     <section className="studio-review">
-      <SakugaCheck
+      <UiCheck
         disabled={busy || q.busy}
         checked={enabled}
         onChecked={(v) => {
@@ -206,10 +206,10 @@ export function useAutoPost(
           "Encode and upload to Bilibili after translation",
           "翻訳後に圧縮し Bilibili にアップロード",
         )}
-      </SakugaCheck>
-      {enabled && <SakugaCheck className="checkbox-row" checked={preferAss} disabled={busy} onChecked={setAss}>
+      </UiCheck>
+      {enabled && <UiCheck className="checkbox-row" checked={preferAss} disabled={busy} onChecked={setAss}>
         {t("优先压制彩色 ASS，不可用时用 SRT", "Prefer ASS for burn-in, otherwise SRT", "ASS を優先して焼き込み、なければ SRT")}
-      </SakugaCheck>}
+      </UiCheck>}
       {enabled && (
         <>
           <strong>
@@ -229,14 +229,14 @@ export function useAutoPost(
               "今回のみ字幕を焼き込みファイル名をタイトルにアップロード。投稿は個別に確認します。",
             )}
           </small>
-          <SakugaButton
+          <UiButton
             compact
             variant="secondary"
             disabled={checking || busy}
             onClick={() => void refresh()}
           >
             {t("刷新登录状态", "Refresh sign-in", "ログイン状態を更新")}
-          </SakugaButton>
+          </UiButton>
           <div className="studio-grid">
             <CustomSelect
               ariaLabel={t("压制预设", "Preset", "プリセット")}
@@ -299,7 +299,7 @@ export function useAutoPost(
                 ({ input }, i) =>
                   eligible[i] && (
                     <div className="field" key={i}>
-                      <SakugaCheck
+                      <UiCheck
                         checked={selected[i]}
                         disabled={busy}
                         onChecked={(yes) =>
@@ -309,7 +309,7 @@ export function useAutoPost(
                         }
                       >
                         {/^https?:/i.test(input) ? input : filename(input)}
-                      </SakugaCheck>
+                      </UiCheck>
                       {selected[i] && (
                         <CustomSelect
                           ariaLabel={t(

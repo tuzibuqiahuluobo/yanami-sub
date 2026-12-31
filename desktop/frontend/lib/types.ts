@@ -16,7 +16,7 @@ export type PipelineStage =
   | "translated-srt"
   | "final-srt";
 
-export type ProcessingStage = PipelineStage | "diarize" | "speaker-tracks";
+export type ProcessingStage = PipelineStage | "download" | "diarize" | "speaker-tracks";
 
 export interface BridgeError {
   code: string;
@@ -166,6 +166,7 @@ export interface ResourceInstallSnapshot {
   bytes_per_second: number;
   cache_path: string;
   install_path: string;
+  activity?: WorkerEvent[];
   logs: string[];
   error: string;
   manual_download?: {
@@ -385,6 +386,7 @@ export interface BatchManifestExportResult {
 }
 
 export interface BatchItemSnapshot {
+  activity?: WorkerEvent[];
   index: number;
   input: string;
   label: string;

@@ -30,16 +30,10 @@
 .caption-news { display: block; padding-block: 10px; border-bottom: 1px solid var(--border); width: 100%; }
 .caption-subs { border-block: 1px solid var(--border); margin: 20px 0 12px; padding: 14px 0; overflow-wrap: anywhere; }
 .caption-subs summary { cursor: pointer; font-weight: 600; }
-.caption-filter, .caption-dialog sakuga-popover {
-  --sk-ink: var(--text); --sk-bw: 1px; --sk-card: var(--panel); --sk-soft: var(--border); --sk-acc: var(--accent);
-  --sk-sh: 0 4px 14px #0002; font: inherit;
-}
+.caption-filter { min-width: 0; }
 .tool-switch .caption-filter { width: min(210px,100%); min-width: 0; margin-left: auto; z-index: 5; }
 .caption-dialog { background: transparent; padding: 0; border: 0; color: var(--text); width: min(540px,92vw); overflow: visible; }
 .caption-dialog::backdrop { background: #06091277; }
-.caption-dialog sakuga-popover { display: block; width: 100%; overflow: clip; border-radius: 14px; }
-.caption-dialog sakuga-popover::part(trigger) { display: none; }
-.caption-dialog sakuga-popover::part(popover) { margin: 0; width: 100%; border: none; padding: 0; overflow: hidden; box-shadow: none; }
 .caption-sheet { pointer-events: auto; background: var(--panel); max-height: 80vh; overflow: auto; border-radius: 14px; padding: 20px; overflow-wrap: anywhere; }
 .caption-sheet .channel-row { margin-top: 0; }
 .caption-sheet h3 { flex: 1 1 160px; min-width: 0; margin: 0; }

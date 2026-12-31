@@ -89,7 +89,7 @@
   font-size: 0.8rem;
 }
 
-.button, .sakuga-action {
+.button {
   --action-height: 34px;
   --action-padding: 15px;
   --action-font: .8667rem;
@@ -153,7 +153,7 @@
 }
 
 @media (pointer: coarse) {
-  :is(.button, .sakuga-action) { --action-height: 44px; }
+  :is(.button) { --action-height: 44px; }
 }
 
 .button-danger-quiet {
@@ -309,18 +309,8 @@
   color: var(--text-secondary);
 }
 
-/* Fit the unmodified Sakuga control into dense labels. Only layout and theme. */
-.sakuga-help {
+.static-help > button {
   --hint-size: .95;
-  margin-top: 0;
-  flex: none;
-  --sk-card: var(--panel);
-  --sk-ink: var(--text);
-  --sk-soft: var(--border);
-  --sk-bw: 1px;
-}
-.sakuga-help:hover, .sakuga-help:focus-within { z-index: 5; }
-.sakuga-help::part(button), .static-help > button {
   width: calc(21px * var(--hint-size));
   height: calc(21px * var(--hint-size));
   padding: 0;
@@ -337,14 +327,7 @@
   background: var(--panel); color: var(--text); font-size: .7885rem; overflow-wrap: anywhere;
   pointer-events: none;
 }
-.sakuga-help::part(tip) {
-  box-sizing: border-box;
-  min-width: 114px;
-  max-width: min(256.5px, calc(100vw - 32px));
-  padding: 10.45px 13.3px;
-  font-size: calc(.83rem * var(--hint-size));
-  overflow-wrap: anywhere;
-}
+
 
 .field input,
 .field textarea,

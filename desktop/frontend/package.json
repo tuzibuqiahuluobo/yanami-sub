@@ -1,6 +1,6 @@
 {
   "name": "yanami-sub-frontend",
-  "version": "0.3.7-rc.1.post1",
+  "version": "0.3.7-rc.1.post2",
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
@@ -9,7 +9,9 @@
     "test": "node --import tsx --test test/*.test.ts"
   },
   "dependencies": {
+    "@number-flow/react": "^0.6.2",
     "lucide-react": "^0.468.0",
+    "motion": "^15.0.4",
     "next": "^16.3.3",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"

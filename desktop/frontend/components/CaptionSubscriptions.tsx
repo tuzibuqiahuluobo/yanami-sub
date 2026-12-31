@@ -7,7 +7,7 @@ import { saveUi, uiValue } from "@/lib/preferences";
 import type { CaptionFeed, ChannelVideo, CaptionAccount } from "@/lib/types";
 import { CaptionDialog } from "./ChannelControls";
 import { useLanguage } from "./LanguageProvider";
-import { SakugaCheck } from "./SakugaControls";
+import { UiCheck } from "./Controls";
 
 const preferences = () => ({
   automatic: uiValue("captionAutomatic", false),
@@ -91,15 +91,15 @@ export function DownloadOptions({ account, videos }: { account?: CaptionAccount;
   return <details className="caption-options">
     <summary>{videos ? (language === "ja" ? "一括ダウンロード" : zh ? "批量下载" : "Batch download") + " · " + videos.length : (language === "ja" ? "自動保存の設定" : zh ? "自动保存设置" : "Auto-save")}</summary>
     <div className="channel-row">{choices.map(([id,label]) =>
-      <SakugaCheck key={id} checked={langs.includes(id)} onChecked={on => setLangs(old => on ? [...old,id] : old.filter(x => x !== id))}>
-        {zh ? label : (new Intl.DisplayNames([language], { type: "language" }).of(id) ?? id)}</SakugaCheck>)}
+      <UiCheck key={id} checked={langs.includes(id)} onChecked={on => setLangs(old => on ? [...old,id] : old.filter(x => x !== id))}>
+        {zh ? label : (new Intl.DisplayNames([language], { type: "language" }).of(id) ?? id)}</UiCheck>)}
       <input aria-label={zh ? "语言代码" : language === "ja" ? "言語コード" : "Language codes"} value={custom} placeholder={language === "ja" ? "他の言語コード (例: ko, de)" : zh ? "其他语言代码，如 ko, de" : "Other codes, e.g. ko, de"} onChange={e => setCustom(e.target.value)} />
     </div>
     <p>{language === "ja" ? "選択順に取得します。手動字幕を優先：" : zh ? "按勾选顺序优先，优先人工字幕：" : "Selection order, prefer manual: "}{languages.join(" → ")}</p>
     <div className="channel-row">
-      <SakugaCheck checked={all} onChecked={setAll}>{language === "ja" ? "選択したすべての言語をダウンロード" : zh ? "下载所有选中语言" : "All selected languages"}</SakugaCheck>
-      <SakugaCheck checked={fill} onChecked={setFill}>{videos ? (language === "ja" ? "古いファイルを再ダウンロードして保存する" : zh ? "重新下载，保留旧文件" : "Save another copy") :
-        (language === "ja" ? "補足履歴と不足ファイル" : zh ? "补齐历史和缺失文件" : "Include past and missing files")}</SakugaCheck>
+      <UiCheck checked={all} onChecked={setAll}>{language === "ja" ? "選択したすべての言語をダウンロード" : zh ? "下载所有选中语言" : "All selected languages"}</UiCheck>
+      <UiCheck checked={fill} onChecked={setFill}>{videos ? (language === "ja" ? "古いファイルを再ダウンロードして保存する" : zh ? "重新下载，保留旧文件" : "Save another copy") :
+        (language === "ja" ? "補足履歴と不足ファイル" : zh ? "补齐历史和缺失文件" : "Include past and missing files")}</UiCheck>
       <button className="button button-primary" disabled={busy || !languages.length || videos?.length === 0}
         onClick={() => run(videos ? "batch" : "download", {account: account?.url, videos, languages, all, fill, force: fill})}>
         {language === "ja" ? "ディレクトリを選択して SRT を保存" : zh ? "选择目录并保存 SRT" : "Choose SRT folder"}</button>
@@ -115,8 +115,8 @@ export function SubscriptionPanel({ browse, show }: { browse: (account: string) 
   const counts = [feed.accounts.length, feed.favorites.length, unread.length, feed.jobs.length];
   return <section className="caption-manager">
     <div className="channel-row">
-      <SakugaCheck checked={settings.refresh} disabled={busy} onChecked={v => preference("refresh", v)}>{language === "ja" ? "実行時に自動チェックする" : zh ? "运行时自动检查" : "Check while running"}</SakugaCheck>
-      <SakugaCheck checked={settings.notify} disabled={busy} onChecked={v => preference("notify", v)}>{language === "ja" ? "新しい字幕のポップアップ" : zh ? "新字幕弹窗" : "Notify me"}</SakugaCheck>
+      <UiCheck checked={settings.refresh} disabled={busy} onChecked={v => preference("refresh", v)}>{language === "ja" ? "実行時に自動チェックする" : zh ? "运行时自动检查" : "Check while running"}</UiCheck>
+      <UiCheck checked={settings.notify} disabled={busy} onChecked={v => preference("notify", v)}>{language === "ja" ? "新しい字幕のポップアップ" : zh ? "新字幕弹窗" : "Notify me"}</UiCheck>
     </div>
     <div className="channel-row">{labels.map((label,i) => <button className={"button button-" + (tab === i ? "primary" : "secondary")}
       key={label} aria-pressed={tab === i} onClick={() => setTab(i)}>{label} · {counts[i]}</button>)}</div>

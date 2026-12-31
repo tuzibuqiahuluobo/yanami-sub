@@ -41,6 +41,7 @@ export interface TaskState {
   reusedStages: ProcessingStage[];
   skippedStages?: ProcessingStage[];
   statusMessage: string;
+  activity?: WorkerEvent[];
   logs: string[];
   outputs: Record<string, string>;
   error: BridgeError | null;
@@ -242,7 +243,7 @@ const emptyTask = (defaults: Partial<TaskRequest> = {}): TaskState => ({
   reusedStages: [],
   skippedStages: [],
   statusMessage: "",
-  logs: [],
+  activity: [], logs: [],
   outputs: {},
   error: null,
   startedAt: null,
@@ -320,6 +321,7 @@ function restoreRunningTask(
     skippedStages,
     statusMessage,
     logs,
+    activity: (snapshot.events ?? []).slice(-200),
     outputs: snapshot.outputs ?? {},
     error: null,
     startedAt: (snapshot.created_at ?? Date.now() / 1000) * 1000,
@@ -449,7 +451,7 @@ export function reduceAppState(
             ...(state.task.selectedFile && state.task.selectedFile !== action.path ? {side_track:null, gemini_transcribe_paid:false, moss_pro_paid:false} : {}) },
           error: null,
           outputs: {},
-          logs: [],
+          activity: [], logs: [],
         },
       };
     case "reuseBatchAsr": {
@@ -457,7 +459,7 @@ export function reduceAppState(
       return {
         ...state, route: "new-task",
         task: { ...state.task, phase: "ready", taskId: null, selectedFile: input, request: options,
-          error: null, outputs: {}, logs: [], currentStage: null, stageProgress: null,
+          error: null, outputs: {}, activity: [], logs: [], currentStage: null, stageProgress: null,
           sourceRoute: null, reusedStages: [], skippedStages: [], statusMessage: "", startedAt: null },
       };
     }
@@ -491,7 +493,7 @@ export function reduceAppState(
           },
           error: null,
           outputs: {},
-          logs: [],
+          activity: [], logs: [],
         },
       };
     }
@@ -551,7 +553,7 @@ export function reduceAppState(
           taskId: snapshotTaskId,
           startedAt: (action.snapshot.created_at ?? Date.now() / 1000) * 1000,
           error: null,
-          logs: [],
+          activity: [], logs: [],
           outputs: {},
           skippedStages: [],
           stageProgress: null,
@@ -712,7 +714,12 @@ function applyResourceInstallToResources(
 
 
 function applyWorkerEvent(state: AppState, event: WorkerEvent): AppState {
+  if (state.task.taskId && state.task.taskId !== event.task_id) return state;
   const payload = event.payload;
+  if (["stage","progress","log","started"].includes(event.type)) {
+    const previous = event.type === "started" ? [] : state.task.activity ?? [];
+    state = {...state, task:{...state.task, activity:[...previous.slice(-199),event]}};
+  }
   if (event.type === "started") {
     return {
       ...state,

@@ -774,6 +774,7 @@ class BatchRequest(DesktopModel):
 
 
 class BatchItemSnapshot(DesktopModel):
+    activity: list[dict[str, Any]] = Field(default_factory=list)
     index: int
     input: str
     label: str

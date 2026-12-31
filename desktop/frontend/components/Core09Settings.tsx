@@ -2,7 +2,7 @@
 
 import type { TaskRequest } from "../lib/types";
 import { CustomSelect } from "./CustomSelect";
-import { SakugaButton, SakugaCheck } from "./SakugaControls";
+import { UiButton, UiCheck } from "./Controls";
 import { FieldHelp } from "./FieldHelp";
 import { useLanguage } from "./LanguageProvider";
 
@@ -16,8 +16,8 @@ export function Core09Settings({request: r, disabled, onChange}: {
   const canRetry = r.asr === "moss-pro" || r.asr === "qwen-asr";
   const colours = (r.ass_palette || "#111111,#1e4e8c,#5b3a99,#8c1e3c").split(",");
   const check = (key:"ass"|"accept_flawed"|"small_track_lanes"|"allow_fish_repair", label:string) =>
-    <SakugaCheck className="checkbox-row" disabled={disabled} checked={r[key] ?? (key==="ass" || key==="small_track_lanes")}
-      onChecked={v=>onChange({[key]:v})}>{label}</SakugaCheck>;
+    <UiCheck className="checkbox-row" disabled={disabled} checked={r[key] ?? (key==="ass" || key==="small_track_lanes")}
+      onChecked={v=>onChange({[key]:v})}>{label}</UiCheck>;
   if (r.stage === "vocal") return null;
   return <div className="field field-wide">
     {["final-srt","raw-srt"].includes(r.stage) && <>
@@ -27,7 +27,7 @@ export function Core09Settings({request: r, disabled, onChange}: {
         <div style={{display:"flex", flexWrap:"wrap",gap:10,alignItems:"center",paddingBlock:8}}>
           {colours.map((color,i)=><input key={i} aria-label={"ASS "+(i+1)} style={{width:36,height:32,padding:3,borderRadius:10}}
             type="color" value={color} disabled={disabled} onChange={e=>onChange({ass_palette:colours.map((v,j)=>i===j?e.target.value:v).join(",")})}/>)}
-          <SakugaButton compact variant="secondary" disabled={disabled || !r.ass_palette} onClick={()=>onChange({ass_palette:""})}>{t("恢复自动","Reset","自動に戻す")}</SakugaButton>
+          <UiButton compact variant="secondary" disabled={disabled || !r.ass_palette} onClick={()=>onChange({ass_palette:""})}>{t("恢复自动","Reset","自動に戻す")}</UiButton>
         </div>
         <span style={{background:"#182236",color:"white",borderRadius:10,padding:10,display:"flex",flexWrap:"wrap",gap:12}}>
           {colours.map((c,i)=><b key={i} style={{textShadow:[[-1,1],[1,1],[-1,-1],[1,-1]].map(([x,y])=>x+"px "+y+"px 1px "+c).join(",")}}>{t("示例","Sample","例")} {i+1}</b>)}

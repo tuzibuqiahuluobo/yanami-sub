@@ -1,4 +1,5 @@
 "use client";
+import { TaskMonitor, LogViewer } from "./TaskMonitor";
 import { interfaceMessage } from "@/lib/interfaceMessages";
 
 import {
@@ -10,7 +11,7 @@ import {
   RotateCcw,
   X,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { formatDuration, summarizeTaskError } from "@/lib/formatters";
 import type { TaskState } from "@/lib/state";
@@ -52,7 +53,6 @@ export function ProcessingView({
   const { t, language } = useLanguage();
   const [logsOpen, setLogsOpen] = useState(false);
   const [now, setNow] = useState(Date.now());
-  const logDrawerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (task.phase !== "running") {
       return;
@@ -60,12 +60,7 @@ export function ProcessingView({
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [task.phase]);
-  useEffect(() => {
-    if (!logsOpen || !logDrawerRef.current) {
-      return;
-    }
-    logDrawerRef.current.scrollTop = logDrawerRef.current.scrollHeight;
-  }, [logsOpen, task.logs]);
+
   const elapsed = task.startedAt
     ? Math.max(0, (now - task.startedAt) / 1000)
     : 0;
@@ -77,8 +72,10 @@ export function ProcessingView({
   if (task.request.speaker_tracks && task.request.speaker_tracks !== "off" && visibleStages.includes("raw-srt")) {
     visibleStages.push("speaker-tracks");
   }
+  if (/^https?:\/\//i.test(task.selectedFile ?? "")) visibleStages.unshift("download");
   const activeIndex = task.currentStage ? visibleStages.indexOf(task.currentStage) : 0;
   const stageLabels: Record<ProcessingStage, string> = {
+    download: language === "ja" ? "メディアの取得" : language === "en" ? "Fetching media" : "获取网络媒体",
     vocal: t.processing.stages.vocal,
     aligned: t.processing.stages.aligned,
     stable: t.processing.stages.stable,
@@ -93,8 +90,7 @@ export function ProcessingView({
     : task.currentStage
       ? stageLabels[task.currentStage] ?? task.currentStage
       : t.processing.starting;
-  const stageProgress = task.phase === "running" && task.stageProgress?.stage === task.currentStage
-    ? task.stageProgress : null;
+
   return (
     <div className="page processing-page">
       <header className="page-header">
@@ -138,15 +134,7 @@ export function ProcessingView({
           </div>
         </div>
 
-        {stageProgress ? (
-          <div className="processing-stage-progress" role="group" aria-label={t.processing.stageProgress}>
-            <div className="processing-stage-progress-copy">
-              <span>{t.processing.stageProgress}</span>
-              <strong>{stageProgress.completed} / {stageProgress.total}</strong>
-            </div>
-            <progress value={stageProgress.completed} max={stageProgress.total} />
-          </div>
-        ) : null}
+        <TaskMonitor events={task.activity} running={task.phase === "running"} />
 
         {task.sourceRoute && task.request.stage !== "raw-srt" ? (
           <div className="processing-route">
@@ -240,23 +228,7 @@ export function ProcessingView({
           )}
         </div>
 
-        {logsOpen ? (
-          <div
-            ref={logDrawerRef}
-            className="log-drawer"
-            role="log"
-            aria-label={t.processing.logAria}
-            aria-live="polite"
-          >
-            {task.logs.length ? (
-              task.logs.map((line, index) => (
-                <div key={`${index}-${line}`}>{line}</div>
-              ))
-            ) : (
-              <span>{t.processing.waitingLogs}</span>
-            )}
-          </div>
-        ) : null}
+        {logsOpen && <LogViewer taskId={task.taskId} lines={task.logs} />}
       </section>
     </div>
   );

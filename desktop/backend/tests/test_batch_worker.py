@@ -14,6 +14,25 @@ from desktop.backend.common.core_compat import unified_llm_contract
 from desktop.backend.worker import batch_main
 
 
+def test_item_progress_survives_same_basename_and_omits_debug(tmp_path):
+    request = BatchRequest.model_validate({"items": [{"input": f"{n}/clip.wav"} for n in (1, 2)]})
+    events = []
+
+    def scheduler(items, *, item_reporter, **kwargs):
+        for item in reversed(items):
+            reporter = item_reporter(item.label)
+            reporter.debug("private")
+            reporter.progress("translated-srt", completed=2, total=5, unit="windows")
+        return [ItemResult(label=item.label, status="queued") for item in items]
+
+    batch_main.run_batch_request(request, batch_id="same", batch_root=tmp_path, emit=events.append,
+        build_item=lambda *_args, **_kwargs: BatchItem(label="clip.wav", stages={}),
+        claims=object(), run_batch=scheduler, default_pipeline_paths=lambda *_a, **_kw: None)
+    logs = [e.payload for e in events if "activity" in e.payload]
+    assert [e["index"] for e in logs] == [1, 0]
+    assert logs[0]["activity"]["payload"]["unit"] == "windows"
+
+
 def test_raw_fallback_is_still_marked_after_loading_published_outputs(tmp_path):
     from finesub.scheduler import BatchItem
 

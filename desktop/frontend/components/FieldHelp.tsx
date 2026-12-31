@@ -1,16 +1,8 @@
 "use client";
 
-import { createElement, useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useLanguage } from "./LanguageProvider";
-import { useSakugaMotion } from "./SakugaControls";
-
 export function Hint({ label, hint }: { label: string; hint: string }) {
-  const animated = useSakugaMotion();
-  return animated ? createElement("sakuga-tooltip", { text: hint, label, className: "sakuga-help" })
-    : <StaticHint label={label} hint={hint} />;
-}
-
-function StaticHint({ label, hint }: { label: string; hint: string }) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -23,7 +15,7 @@ function StaticHint({ label, hint }: { label: string; hint: string }) {
       const rect = anchor.getBoundingClientRect();
       bubble.style.visibility = rect.bottom > 0 && rect.top < innerHeight ? "" : "hidden";
       const top = rect.top - bubble.offsetHeight - 8;
-      bubble.style.top = `${top >= 8 ? top : rect.bottom + 8}px`;
+      bubble.style.top = `${top >= 8 ? top : Math.min(rect.bottom + 8, innerHeight - bubble.offsetHeight - 8)}px`;
       bubble.style.left = `${Math.max(8, Math.min(rect.left + (rect.width - bubble.offsetWidth) / 2,
         innerWidth - bubble.offsetWidth - 8))}px`;
     };
@@ -40,7 +32,7 @@ function StaticHint({ label, hint }: { label: string; hint: string }) {
       window.removeEventListener("resize", position);
     };
   }, [open]);
-  return <span className="sakuga-help static-help">
+  return <span className="ui-help static-help">
     <button ref={button} type="button" aria-label={label} aria-describedby={id}
       onPointerEnter={event => { if (event.pointerType === "mouse") setOpen(true); }}
       onPointerLeave={event => { if (event.pointerType === "mouse" && !event.currentTarget.matches(":focus-visible")) setOpen(false); }}

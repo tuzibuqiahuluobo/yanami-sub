@@ -34,7 +34,7 @@ import type {
 } from "@/lib/types";
 
 import { useLanguage } from "./LanguageProvider";
-import { SakugaButton, SakugaText } from "./SakugaControls";
+import { UiButton, UiText } from "./Controls";
 import { useToast } from "./ToastProvider";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { KnowledgeStructure } from "./KnowledgeStructure";
@@ -417,7 +417,7 @@ export function KnowledgeCenter({ tasks, routing }: KnowledgeCenterProps) {
             <div className="knowledge-browser-tools">
               <label className="knowledge-search">
                 <Search size={15} aria-hidden="true" />
-                <SakugaText label={t.knowledge.search} type="search" name="knowledge-search" value={search} placeholder={t.knowledge.search} onChange={(event) => setSearch(event.target.value)} />
+                <UiText label={t.knowledge.search} type="search" name="knowledge-search" value={search} placeholder={t.knowledge.search} onChange={(event) => setSearch(event.target.value)} />
               </label>
               <CustomSelect value={category} onChange={setCategory} ariaLabel={t.knowledge.category}
                 options={["all", "streamer", "common", "style"].map((value) => ({ value, label: t.knowledge.categories[value as keyof typeof t.knowledge.categories] }))} />
@@ -483,7 +483,7 @@ export function KnowledgeCenter({ tasks, routing }: KnowledgeCenterProps) {
                   ) : null}
                   <label className="field">
                     <span>{t.knowledge.create.aliases}</span>
-                    <SakugaText label={t.knowledge.create.aliasesPlaceholder} value={newEntry.aliases} placeholder={t.knowledge.create.aliasesPlaceholder} onChange={(event) => setNewEntry((current) => ({ ...current, aliases: event.target.value }))} />
+                    <UiText label={t.knowledge.create.aliasesPlaceholder} value={newEntry.aliases} placeholder={t.knowledge.create.aliasesPlaceholder} onChange={(event) => setNewEntry((current) => ({ ...current, aliases: event.target.value }))} />
                   </label>
                   <label className="field field-span-all">
                     <span>{t.knowledge.create.intro}{language === "ja" ? "(必須です)" : language === "en" ? " (required)" : "（必填）"}</span>
@@ -600,13 +600,13 @@ export function KnowledgeCenter({ tasks, routing }: KnowledgeCenterProps) {
               <p>{selectedTask?.subtitle ?? (language === "ja" ? "先に完了したジョブを選択してください" : language === "zh" ? "请先在上方选择已完成任务" : "Select a completed task above")}</p>
               <details className="knowledge-source-editor"><summary>{language === "ja" ? "元ファイルは移動しましたか?元のタスクの字幕をリセット" : language === "zh" ? "原文件已移动？补选原任务字幕" : "Original moved? Select the task subtitle"}</summary>
                 <p className="field-hint">{language === "ja" ? "このアプリが元々エクスポートした、手作業で変更されていない字幕を選択します。以下のリビジョンファイルを繰り返し選択しないでください。タスク認識の素材は、元のタスクディレクトリから読み込まれます。" : language === "zh" ? "选择本应用原先导出的、未经人工修改的字幕。不要重复选择下方的精修文件；任务识别材料仍从原任务目录读取。" : "Choose the app's unedited exported subtitle, not the refined file below. Evidence is still read from the original task folder."}</p>
-                <div className="knowledge-file-row"><SakugaText value={sourcePath} disabled={busy} aria-label={language === "ja" ? "元のタスクのキャプションをリセット" : language === "zh" ? "补选原任务字幕" : "Original task subtitle override"} placeholder={language === "ja" ? "空白:元のタスクとエクスポート位置を自動的に検索" : language === "zh" ? "留空：自动查找原任务与导出位置" : "Empty: locate original/export automatically"} onChange={(event) => setSourcePath(event.target.value)} /><button type="button" className="button button-secondary" disabled={busy} onClick={() => void chooseFile("source")}>{t.knowledge.browse}</button></div>
+                <div className="knowledge-file-row"><UiText value={sourcePath} disabled={busy} aria-label={language === "ja" ? "元のタスクのキャプションをリセット" : language === "zh" ? "补选原任务字幕" : "Original task subtitle override"} placeholder={language === "ja" ? "空白:元のタスクとエクスポート位置を自動的に検索" : language === "zh" ? "留空：自动查找原任务与导出位置" : "Empty: locate original/export automatically"} onChange={(event) => setSourcePath(event.target.value)} /><button type="button" className="button button-secondary" disabled={busy} onClick={() => void chooseFile("source")}>{t.knowledge.browse}</button></div>
               </details>
             </div>
             <div className="knowledge-workflow-row">
               <label className="field field-span-all"><span>{language === "ja" ? "人工的な補修後のSRT (必須)" : language === "zh" ? "人工精修后的 SRT（必填）" : "Manually refined SRT (required)"}</span>
               <div className="knowledge-file-row">
-                <SakugaText disabled={busy} value={refinedPath} placeholder={t.knowledge.feedback.refinedPlaceholder} aria-label={t.knowledge.feedback.refinedPlaceholder} onChange={(event) => setRefinedPath(event.target.value)} />
+                <UiText disabled={busy} value={refinedPath} placeholder={t.knowledge.feedback.refinedPlaceholder} aria-label={t.knowledge.feedback.refinedPlaceholder} onChange={(event) => setRefinedPath(event.target.value)} />
                 <button type="button" disabled={busy} className="button button-secondary" onClick={() => void chooseFile("refined")}>{t.knowledge.browse}</button>
               </div>
               </label>
@@ -637,12 +637,12 @@ export function KnowledgeCenter({ tasks, routing }: KnowledgeCenterProps) {
             <KnowledgeSignals text={output} />
             <div className="knowledge-command-group">
               <strong>{language==="zh"?"迁移字幕风格":language==="en"?"Migrate subtitle styles":"字幕スタイルの移行"}</strong>
-              <SakugaButton variant="secondary" compact disabled={busy} onClick={()=>void runMaintenance("migrate-style")}>{t.knowledge.preview}</SakugaButton>
+              <UiButton variant="secondary" compact disabled={busy} onClick={()=>void runMaintenance("migrate-style")}>{t.knowledge.preview}</UiButton>
               {[[false,t.knowledge.run],[true,t.knowledge.runAndApply]].map(([apply,label])=>
-                <SakugaButton key={String(apply)} variant="secondary" compact disabled={busy} onClick={()=>confirmAction(
+                <UiButton key={String(apply)} variant="secondary" compact disabled={busy} onClick={()=>confirmAction(
                   (language==="zh"?"将对所有待迁移风格重新调用模型，可能计费。":language==="ja"?"未移行の全スタイルでモデルを再実行します。料金が発生する場合があります。":"Run the model again on all pending styles. Charges may apply. ")+
                   (apply?(language==="zh"?"本次会写入新结果，不是应用之前的预览。":language==="ja"?"前のプレビューではなく新しい結果を書き込みます。":"New results will be written, not the earlier preview."):""),
-                  ()=>void runMaintenance("migrate-style",apply?["--execute","--apply"]:["--execute"]))}>{label}</SakugaButton>)}
+                  ()=>void runMaintenance("migrate-style",apply?["--execute","--apply"]:["--execute"]))}>{label}</UiButton>)}
             </div>
             <div className="knowledge-command-group">
               <strong>{t.knowledge.maintenance.verify}</strong>
@@ -660,7 +660,7 @@ export function KnowledgeCenter({ tasks, routing }: KnowledgeCenterProps) {
 
           <section className="primary-panel knowledge-section">
             <div className="section-heading"><h2><FieldHelp label={t.knowledge.maintenance.candidates} hint={t.knowledge.maintenance.candidatesHint} /></h2></div>
-            <SakugaText value={candidateReason} placeholder={t.knowledge.reason} onChange={(event) => setCandidateReason(event.target.value)} />
+            <UiText value={candidateReason} placeholder={t.knowledge.reason} onChange={(event) => setCandidateReason(event.target.value)} />
             <div className="knowledge-list compact">
               {(snapshot?.pending_candidates || []).map((candidate) => (
                 <article key={candidate.candidate_key}>
@@ -686,7 +686,7 @@ export function KnowledgeCenter({ tasks, routing }: KnowledgeCenterProps) {
               <h3 id="knowledge-restore-heading">{t.knowledge.maintenance.restoreTitle}</h3>
               <p className="field-hint">{t.knowledge.maintenance.restoreHint}</p>
               <div className="knowledge-inline-form">
-                <SakugaText label={t.knowledge.maintenance.restorePlaceholder} value={restoreId} placeholder={t.knowledge.maintenance.restorePlaceholder} onChange={(event) => setRestoreId(event.target.value)} />
+                <UiText label={t.knowledge.maintenance.restorePlaceholder} value={restoreId} placeholder={t.knowledge.maintenance.restorePlaceholder} onChange={(event) => setRestoreId(event.target.value)} />
                 <button type="button" className="button button-secondary" disabled={busy || !restoreId.trim()} onClick={() => void runMaintenance("restore", [restoreId.trim()])}>{t.knowledge.maintenance.restore}</button>
               </div>
             </section>
@@ -696,7 +696,7 @@ export function KnowledgeCenter({ tasks, routing }: KnowledgeCenterProps) {
             <div className="section-heading"><div><h2>{t.knowledge.maintenance.ingest}</h2><p>{t.knowledge.maintenance.ingestHint}</p></div></div>
             <div className="knowledge-form-grid">
               <div className="field field-span-all"><span>{t.knowledge.maintenance.subject}</span><CustomSelect disabled={busy} ariaLabel={t.knowledge.maintenance.subject} value={ingest.subject} onChange={(value) => setIngest((current) => ({ ...current, subject: value }))} options={[{ value: "", label: t.common.select }, ...(snapshot?.entries || []).map((entry) => ({ value: entry.qualified_name, label: entry.qualified_name }))]} /></div>
-              <label className="field field-span-all"><span>{t.knowledge.maintenance.material}</span><div className="knowledge-file-row"><SakugaText label={t.knowledge.maintenance.material} value={ingest.material} onChange={(event) => setIngest((current) => ({ ...current, material: event.target.value }))} /><button type="button" className="button button-secondary" onClick={() => void chooseFile("material")}>{t.knowledge.browse}</button></div></label>
+              <label className="field field-span-all"><span>{t.knowledge.maintenance.material}</span><div className="knowledge-file-row"><UiText label={t.knowledge.maintenance.material} value={ingest.material} onChange={(event) => setIngest((current) => ({ ...current, material: event.target.value }))} /><button type="button" className="button button-secondary" onClick={() => void chooseFile("material")}>{t.knowledge.browse}</button></div></label>
               <label className="field field-span-all"><span>{t.knowledge.maintenance.prompt}</span><textarea rows={3} value={ingest.prompt} onChange={(event) => setIngest((current) => ({ ...current, prompt: event.target.value }))} /></label>
             </div>
             <div className="knowledge-actions">
@@ -729,8 +729,8 @@ export function KnowledgeCenter({ tasks, routing }: KnowledgeCenterProps) {
             <div className="section-heading"><div><h2>{t.knowledge.sharing.publish}</h2><p>{t.knowledge.sharing.publishHint}</p></div></div>
             <div className="knowledge-form-grid knowledge-form-grid-three">
               <div className="field"><span>{t.knowledge.sharing.subject}</span><CustomSelect disabled={busy} ariaLabel={t.knowledge.sharing.subject} value={selectedName} onChange={setSelectedName} options={[{ value: "", label: t.common.select }, ...(snapshot?.entries || []).map((entry) => ({ value: entry.qualified_name, label: entry.qualified_name }))]} /></div>
-              <details className="knowledge-source-editor field-span-all"><summary>{language === "ja" ? "共有コンテンツにフィルタを適用する (オプション)" : language === "zh" ? "筛选共享内容（可选）" : "Filter shared content (optional)"}</summary><div className="knowledge-form-grid"><label className="field"><span>{t.knowledge.sharing.kinds}</span><SakugaText label={t.knowledge.sharing.kinds} disabled={busy} value={shareKinds} placeholder="note,rule" onChange={(event) => setShareKinds(event.target.value)} /></label>
-              <label className="field"><span>{t.knowledge.sharing.match}</span><SakugaText label={t.knowledge.sharing.match} disabled={busy} value={shareMatch} onChange={(event) => setShareMatch(event.target.value)} /></label></div></details>
+              <details className="knowledge-source-editor field-span-all"><summary>{language === "ja" ? "共有コンテンツにフィルタを適用する (オプション)" : language === "zh" ? "筛选共享内容（可选）" : "Filter shared content (optional)"}</summary><div className="knowledge-form-grid"><label className="field"><span>{t.knowledge.sharing.kinds}</span><UiText label={t.knowledge.sharing.kinds} disabled={busy} value={shareKinds} placeholder="note,rule" onChange={(event) => setShareKinds(event.target.value)} /></label>
+              <label className="field"><span>{t.knowledge.sharing.match}</span><UiText label={t.knowledge.sharing.match} disabled={busy} value={shareMatch} onChange={(event) => setShareMatch(event.target.value)} /></label></div></details>
             </div>
             <div className="knowledge-split-actions">
               <div className="knowledge-command-row">
@@ -739,7 +739,7 @@ export function KnowledgeCenter({ tasks, routing }: KnowledgeCenterProps) {
                 <button type="button" className="button button-primary" disabled={busy || !selectedName} onClick={() => confirmAction(language === "ja" ? `将 「${selectedName}」で共有可能なコンテンツが現在のコミュニティのレビューにアップロードされましたか?まず、本文に個人情報が含まれているか確認してください。投稿は承認されるか、または鍵またはタスクログをアップロードするものではありません。` : language === "zh" ? `将「${selectedName}」中已标记可共享的内容上传至当前社区审核？请先检查正文是否含私人信息。提交不代表审核通过，也不会上传密钥或任务日志。` : `Upload marked content in ${selectedName} for community review? Check for private text first. Submission is not approval; keys and task logs are not uploaded.`, () => void runShare("push", [selectedName, ...remoteArgs]))}><Upload size={15} />{t.knowledge.sharing.push}</button>
               </div>
               <div className="knowledge-inline-form">
-                <SakugaText value={queueId} inputMode="numeric" placeholder={t.knowledge.sharing.queueId} aria-label={t.knowledge.sharing.queueId} onChange={(event) => setQueueId(event.target.value)} />
+                <UiText value={queueId} inputMode="numeric" placeholder={t.knowledge.sharing.queueId} aria-label={t.knowledge.sharing.queueId} onChange={(event) => setQueueId(event.target.value)} />
                 <button type="button" className="button button-secondary" disabled={busy || !/^\d+$/.test(queueId)} onClick={() => void runShare("status", [...remoteArgs, "--queue-id", queueId])}>{t.knowledge.sharing.status}</button>
               </div>
             </div>
@@ -748,7 +748,7 @@ export function KnowledgeCenter({ tasks, routing }: KnowledgeCenterProps) {
           <details className="primary-panel knowledge-section knowledge-sharing-advanced"><summary>{language === "ja" ? "詳細: 衝突処理およびメンテナの審査" : language === "zh" ? "高级：冲突处理与维护者审核" : "Advanced: conflicts and maintainer review"}</summary>
           <section className="knowledge-advanced-section">
             <div className="section-heading"><div><h2>{t.knowledge.sharing.conflicts}</h2><p>{t.knowledge.sharing.conflictsHint}</p></div></div>
-            <SakugaText value={conflictReason} placeholder={t.knowledge.reason} onChange={(event) => setConflictReason(event.target.value)} />
+            <UiText value={conflictReason} placeholder={t.knowledge.reason} onChange={(event) => setConflictReason(event.target.value)} />
             <div className="knowledge-list compact">
               {snapshot?.conflicts.map((conflict) => (
                 <article key={conflict.conflict_id}>
@@ -771,9 +771,9 @@ export function KnowledgeCenter({ tasks, routing }: KnowledgeCenterProps) {
           <section className="knowledge-advanced-section">
             <div className="section-heading"><div><h2>{t.knowledge.sharing.review}</h2><p>{t.knowledge.sharing.reviewHint}</p></div></div>
             <div className="knowledge-form-grid knowledge-form-grid-three">
-              <label className="field"><span>{t.knowledge.sharing.maintainerToken}</span><SakugaText label={t.knowledge.sharing.maintainerToken} type="password" value={maintainer.token} onChange={(event) => setMaintainer((current) => ({ ...current, token: event.target.value }))} /></label>
-              <label className="field"><span>{t.knowledge.sharing.queueId}</span><SakugaText label={t.knowledge.sharing.queueId} inputMode="numeric" value={maintainer.queueId} onChange={(event) => setMaintainer((current) => ({ ...current, queueId: event.target.value }))} /></label>
-              <label className="field"><span>{t.knowledge.sharing.override}</span><SakugaText label={t.knowledge.sharing.override} value={maintainer.override} onChange={(event) => setMaintainer((current) => ({ ...current, override: event.target.value }))} /></label>
+              <label className="field"><span>{t.knowledge.sharing.maintainerToken}</span><UiText label={t.knowledge.sharing.maintainerToken} type="password" value={maintainer.token} onChange={(event) => setMaintainer((current) => ({ ...current, token: event.target.value }))} /></label>
+              <label className="field"><span>{t.knowledge.sharing.queueId}</span><UiText label={t.knowledge.sharing.queueId} inputMode="numeric" value={maintainer.queueId} onChange={(event) => setMaintainer((current) => ({ ...current, queueId: event.target.value }))} /></label>
+              <label className="field"><span>{t.knowledge.sharing.override}</span><UiText label={t.knowledge.sharing.override} value={maintainer.override} onChange={(event) => setMaintainer((current) => ({ ...current, override: event.target.value }))} /></label>
             </div>
             <div className="knowledge-command-row">
               {(["preview", "run", "post"] as const).map((mode) => {

@@ -7,7 +7,7 @@ import type { ChannelVideo, LinkMedia } from "@/lib/types";
 import { CustomSelect } from "./CustomSelect";
 import { FieldHelp } from "./FieldHelp";
 import { useLanguage } from "./LanguageProvider";
-import { SakugaButton, SakugaRadio } from "./SakugaControls";
+import { UiButton, UiRadio } from "./Controls";
 import { CaptionDialog } from "./ChannelControls";
 import { useCaptions } from "./CaptionSubscriptions";
 
@@ -59,11 +59,11 @@ export function CaptionResults({ url, title }: { url: string; title?: string }) 
               options={tracks.map((row, index) => ({ value: String(index), label: `${row.label} (${row.language}) · ${row.automatic ? (language === "ja" ? "自動生成" : zh ? "自动生成" : "Automatic") : (language === "ja" ? "オリジナル字幕" : zh ? "原有字幕" : "Original")}` }))} /></div>
           <div className="field"><FieldHelp label={language === "ja" ? "書式の保存" : zh ? "保存格式" : "Save as"}
             hint={language === "ja" ? "SRT、VTT は時間軸を保持します。テキストが時間軸を必要としないときは TXT を選択します。" : zh ? "SRT、VTT 保留时间轴。只要文字，不需要时间轴时选 TXT。" : "SRT and VTT retain timestamps. Use TXT for plain text without timings."} />
-            <SakugaRadio label={language === "ja" ? "書式の保存" : zh ? "保存格式" : "Save as"} disabled={!!busy} value={extension} onValue={setExtension}
+            <UiRadio label={language === "ja" ? "書式の保存" : zh ? "保存格式" : "Save as"} disabled={!!busy} value={extension} onValue={setExtension}
               options={["srt", "vtt", "txt"].map(value => ({ value, label: value.toUpperCase() }))} /></div>
         </div>
-        <SakugaButton disabled={!!busy || !selected} busy={busy === "save"} onClick={save}>
-          <Download size={16} aria-hidden="true" />{busy === "save" ? (language === "ja" ? "保存中..." : zh ? "正在保存…" : "Saving…") : (language === "ja" ? "名前を付けて字幕を保存" : zh ? "另存字幕" : "Save subtitle")}</SakugaButton>
+        <UiButton disabled={!!busy || !selected} busy={busy === "save"} onClick={save}>
+          <Download size={16} aria-hidden="true" />{busy === "save" ? (language === "ja" ? "保存中..." : zh ? "正在保存…" : "Saving…") : (language === "ja" ? "名前を付けて字幕を保存" : zh ? "另存字幕" : "Save subtitle")}</UiButton>
       </div> : <p className="inline-note" role="status">{result.tracks.length ? (language === "ja" ? "自動字幕のみ。自動字幕を含むように切り替えてください。" : zh ? "仅有自动字幕。请切换为「包含自动字幕」。" : "Only automatic captions. Enable them in Tools.") : (language === "ja" ? "この動画には字幕がありません" : zh ? "该视频下无字幕" : "No subtitles for this video.")}</p>)}
       {error ? <div className="error-banner" role="alert"><span>{error}</span><button type="button" className="text-button" onClick={() => inspect()}>{language === "ja" ? "再試行" : zh ? "重试" : "Retry"}</button></div> : null}
       {saved ? <p className="inline-note caption-saved" role="status"><Check size={16} aria-hidden="true" />{language === "ja" ? "保存しました:" : zh ? "已保存：" : "Saved: "}{saved}</p> : null}

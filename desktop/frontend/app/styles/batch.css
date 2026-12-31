@@ -345,7 +345,7 @@
 .pr-lane code {overflow-wrap:anywhere;font-size:12px;user-select:text}
 .pr-actions,.pr-stats {display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
 .pr-stats {background:var(--glass-bg);border:1px solid var(--border);border-radius:12px;padding:12px;justify-content:space-between}
-.pr-actions .sakuga-action {overflow:clip;overflow-clip-margin:8px}
+.pr-actions .button {overflow:clip;overflow-clip-margin:8px}
 .pr-size {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
 @media(max-width:560px){.pr-lane{gap:8px;grid-template-columns:minmax(0,1fr)}.pr-lane>b{justify-self:start}}
 .pr-proof {margin:0; min-width:0; background:#121927; color:#f3f6fb; border-radius:14px; overflow:hidden}

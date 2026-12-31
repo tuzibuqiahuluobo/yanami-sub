@@ -13,7 +13,7 @@ import {
 import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLanguage } from "./LanguageProvider";
-import { SakugaText } from "./SakugaControls";
+import { UiText } from "./Controls";
 import { useToast } from "./ToastProvider";
 import { Hint } from "./FieldHelp";
 
@@ -116,7 +116,7 @@ export function ApiKeyField({
       </div>
       <div className="api-key-controls">
         <div className="secret-input">
-          <SakugaText label={label}
+          <UiText label={label}
             id={inputId}
             type={visible ? "text" : "password"}
             value={value}

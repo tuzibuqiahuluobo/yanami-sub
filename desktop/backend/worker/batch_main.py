@@ -180,7 +180,19 @@ def run_batch_request(
             emit(BatchWorkerEvent.log(
                 batch_id, f"模型来源：{route.source}；尝试顺序：{', '.join(route.targets)}"
             ))
+        labels = {}
+
         def build_row(index, row):
+            item = prepare_row(index, row)
+            original = item.label
+            suffix = 1
+            while item.label in labels:
+                suffix += 1
+                item.label = f"{original} ({suffix})"
+            labels[item.label] = index
+            return item
+
+        def prepare_row(index, row):
             try:
                 effective_row = row
                 if row.stage in {"translated-srt", "final-srt"}:
@@ -380,6 +392,21 @@ def run_batch_request(
         # `run_batch` now executes inside the *same* `source_route()` scope
         # that built `items` above, instead of a second independent call.
         # See the comment where this `with` block opens.
+        def reporter(label):
+            def forward(event):
+                if event.type not in {"stage", "progress", "log"}:
+                    return
+                data = event.payload
+                message = data.get("message") or data.get("stage", "")
+                if event.type == "progress":
+                    message = f"{message}: {data.get('completed')}/{data.get('total')} {data.get('unit', '')}"
+                emit(BatchWorkerEvent(
+                    type="log", batch_id=batch_id, timestamp=event.timestamp,
+                    payload={"message": f"[{label}] {message}", "index": labels.get(label),
+                             "activity": event.model_dump(mode="json")},
+                ))
+            return WorkerReporter(f"{batch_id}:{label}", forward)
+
         results = run_batch(
             items,
             workers=workers,
@@ -388,10 +415,7 @@ def run_batch_request(
             status_path=batch_root / "batch-status.jsonl",
             publish=publish,
             intake=intake,
-            item_reporter=lambda label: WorkerReporter(f"{batch_id}:{label}", lambda event: emit(
-                BatchWorkerEvent(type="log", batch_id=batch_id, timestamp=event.timestamp,
-                    payload={"message": f"[{label}] {event.payload.get('message', '')}"})
-            )),
+            item_reporter=reporter,
         )
     final = snapshots(results)
     emit(

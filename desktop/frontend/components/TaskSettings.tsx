@@ -17,7 +17,7 @@ import type {
 
 import { CustomSelect } from "./CustomSelect";
 import { FieldHelp, Hint } from "./FieldHelp";
-import { SakugaButton, SakugaCheck, SakugaText } from "./SakugaControls";
+import { UiButton, UiCheck, UiText } from "./Controls";
 import { Core09Settings } from "./Core09Settings";
 import { SpeakerSettings } from "./SpeakerSettings";
 import { useLanguage } from "./LanguageProvider";
@@ -280,8 +280,8 @@ export function TaskSettings({
             </div> : null}
             {request.asr && !["local", "moss-local"].includes(request.asr) ? <div className="inline-note" role="note">
               <p>{language === "ja" ? "開始時にこの音声をサービスプロバイダーにアップロードします。金額と料金はアカウントによって異なります。設定で資格情報を設定してください。" : language === "en" ? "Starting uploads this task’s audio to the selected provider. Quota and charges follow your account. Configure credentials in Settings first." : "开始后会将本次音频上传到对应服务商，额度和费用取决于你的账号。请先在设置中配置凭据。"}</p>
-              {(request.asr === "gemini-transcribe" || request.asr_rows === "gemini-transcribe") ? <SakugaCheck className="checkbox-row" checked={!!request.gemini_transcribe_paid} disabled={disabled} onChecked={(gemini_transcribe_paid) => onChange({ gemini_transcribe_paid })}>{language === "ja" ? "無料クレジットが終了した場合、または無料キーが設定されていない場合は、Gemini による有料トランスコーディングが許可されます (この場合のみ)。" : language === "en" ? "Allow paid Gemini transcription when free quota runs out or no free key is set (this run only)" : "免费额度用完或未配置免费密钥时，允许使用 Gemini 付费转写（仅本次）"}</SakugaCheck> : null}
-              {request.asr === "moss-pro" ? <SakugaCheck className="checkbox-row" checked={request.moss_pro_paid ?? false} disabled={disabled} onChecked={(moss_pro_paid) => onChange({ moss_pro_paid })}>{language === "ja" ? "無料枠利用後、MOSS Pro プリペイド残高の使用が可能(今回のみ、記憶なし)" : language === "en" ? "Allow MOSS Pro prepaid balance after free quota (this task only)" : "免费额度用完后允许使用 MOSS Pro 预付余额（仅本次，不记忆）"}</SakugaCheck> : null}
+              {(request.asr === "gemini-transcribe" || request.asr_rows === "gemini-transcribe") ? <UiCheck className="checkbox-row" checked={!!request.gemini_transcribe_paid} disabled={disabled} onChecked={(gemini_transcribe_paid) => onChange({ gemini_transcribe_paid })}>{language === "ja" ? "無料クレジットが終了した場合、または無料キーが設定されていない場合は、Gemini による有料トランスコーディングが許可されます (この場合のみ)。" : language === "en" ? "Allow paid Gemini transcription when free quota runs out or no free key is set (this run only)" : "免费额度用完或未配置免费密钥时，允许使用 Gemini 付费转写（仅本次）"}</UiCheck> : null}
+              {request.asr === "moss-pro" ? <UiCheck className="checkbox-row" checked={request.moss_pro_paid ?? false} disabled={disabled} onChecked={(moss_pro_paid) => onChange({ moss_pro_paid })}>{language === "ja" ? "無料枠利用後、MOSS Pro プリペイド残高の使用が可能(今回のみ、記憶なし)" : language === "en" ? "Allow MOSS Pro prepaid balance after free quota (this task only)" : "免费额度用完后允许使用 MOSS Pro 预付余额（仅本次，不记忆）"}</UiCheck> : null}
               <button type="button" className="button button-secondary button-compact" onClick={() => onOpenSettings?.("routing")}>{language === "ja" ? "クラウド認証情報の設定" : language === "en" ? "Configure cloud credentials" : "配置云端凭据"}</button>
             </div> : null}
           </div>
@@ -388,10 +388,10 @@ export function TaskSettings({
             {translationSelected && routing?.targets.some(t=>t.id==="local-codex-gpt-6_3-astra") && <div className="field field-wide">
               <FieldHelp label="Codex · GPT-6.3 Astra" hint={language==="zh"?"先在设置中登录 FineSub 专用 Codex。选择后切换至手动路由，使用音频或视频纠错。":language==="en"?"Sign in to Codex for FineSub first. Switch to manual routing for audio or video correction.":"設定で FineSub 専用 Codex にログインしてください。音声・動画の校正用に手動ルートに切り替えます。"}/>
               <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{(["audio","video"] as const).map(media=>
-                <SakugaButton key={media} variant="secondary" compact disabled={disabled || Boolean(routing.error)}
+                <UiButton key={media} variant="secondary" compact disabled={disabled || Boolean(routing.error)}
                   onClick={()=>onChange({llm_source:"manual",llm_agent:"",llm_model:["local-codex-gpt-6_3-astra"],llm_media:media,llm_correction_media:"",llm_planning_media:"",llm_preset_defaults:false})}>
                   {media==="audio"?(language==="zh"?"使用 Astra 音频":language==="ja"?"Astra 音声":"Use Astra audio"):(language==="zh"?"使用 Astra 视频":language==="ja"?"Astra 動画":"Use Astra video")}
-                </SakugaButton>)}</div>
+                </UiButton>)}</div>
             </div>}
             {source === "agent" ? <div className="field field-wide task-route-field">
               <FieldHelp label={t.newTask.settings.agentChoice}
@@ -491,7 +491,7 @@ export function TaskSettings({
         {!batchMode ? (
           <label className="field">
             <span>{t.newTask.settings.outputName}</span>
-            <SakugaText label={t.newTask.settings.outputName}
+            <UiText label={t.newTask.settings.outputName}
               value={request.name}
               placeholder={request.stage === "final-srt"
                 ? t.newTask.settings.outputNamePlaceholder
@@ -514,13 +514,13 @@ export function TaskSettings({
             {nameError ? <small className="field-error">{nameError}</small> : null}
           </label>
         ) : null}
-        <SakugaCheck className="switch-row" checked={request.cleanup_intermediate} disabled={disabled}
+        <UiCheck className="switch-row" checked={request.cleanup_intermediate} disabled={disabled}
           onChecked={(cleanup_intermediate) => onChange({ cleanup_intermediate })}>
           <span>
             <strong>{t.newTask.settings.cleanup}</strong>
             <small>{t.newTask.settings.cleanupHint}</small>
           </span>
-        </SakugaCheck>
+        </UiCheck>
       </div>
 
       <button
@@ -740,13 +740,13 @@ export function TaskSettings({
                   }
                 />
               </label>
-              <SakugaCheck className="switch-row switch-row-compact" checked={request.word}
+              <UiCheck className="switch-row switch-row-compact" checked={request.word}
                 disabled={disabled || request.stage !== "raw-srt"} onChecked={(word) => onChange({ word })}>
                 <span>
                   <strong>{t.newTask.settings.wordTimestamps}</strong>
                   <small>{t.newTask.settings.wordTimestampsHint}</small>
                 </span>
-              </SakugaCheck>
+              </UiCheck>
             </>
           ) : (
             <>
@@ -957,7 +957,7 @@ export function TaskSettings({
               </label>
               <label className="field">
                 <span>{t.newTask.settings.namedStyle}</span>
-                <SakugaText label={t.newTask.settings.namedStyle}
+                <UiText label={t.newTask.settings.namedStyle}
                   value={request.style ?? ""}
                   disabled={disabled || !translationSelected}
                   placeholder={t.newTask.settings.namedStylePlaceholder}
@@ -986,7 +986,7 @@ export function TaskSettings({
               {!batchMode ? <>
               <label className="field">
                 <span>{t.newTask.settings.llmVideo}</span>
-                <SakugaText label={t.newTask.settings.llmVideo}
+                <UiText label={t.newTask.settings.llmVideo}
                   value={request.llm_video ?? ""}
                   disabled={disabled || !translationSelected}
                   placeholder={t.newTask.settings.optionalPath}
@@ -995,7 +995,7 @@ export function TaskSettings({
               </label>
               <label className="field field-wide">
                 <span>{t.newTask.settings.refinedSrt}</span>
-                <SakugaText label={t.newTask.settings.refinedSrt}
+                <UiText label={t.newTask.settings.refinedSrt}
                   value={request.refined_srt ?? ""}
                   disabled={disabled || !translationSelected}
                   placeholder={t.newTask.settings.refinedSrtPlaceholder}
@@ -1031,21 +1031,21 @@ export function TaskSettings({
                   }
                 />
               </label>
-              <SakugaCheck className="switch-row switch-row-compact" checked={request.download_video_source}
+              <UiCheck className="switch-row switch-row-compact" checked={request.download_video_source}
                 disabled={disabled || !translationSelected}
                 onChecked={(checked) => onChange({ download_video_source: checked, ...(checked ? {} : { link_format: null }) })}>
                 <span>
                   <strong>{t.newTask.settings.downloadVideo}</strong>
                   <small>{t.newTask.settings.downloadVideoHint}</small>
                 </span>
-              </SakugaCheck>
-              <SakugaCheck className="switch-row switch-row-compact" checked={request.resume}
+              </UiCheck>
+              <UiCheck className="switch-row switch-row-compact" checked={request.resume}
                 disabled={disabled || !translationSelected} onChecked={(resume) => onChange({ resume })}>
                 <span>
                   <strong>{t.newTask.settings.resume}</strong>
                   <small>{t.newTask.settings.resumeHint}</small>
                 </span>
-              </SakugaCheck>
+              </UiCheck>
             </>
           )}
         </div>

@@ -40,7 +40,7 @@ import {
 } from "@/lib/studio";
 import { useLanguage } from "./LanguageProvider";
 import { CustomSelect } from "./CustomSelect";
-import { SakugaButton, SakugaCheck, SakugaText } from "./SakugaControls";
+import { UiButton, UiCheck, UiText } from "./Controls";
 import { UploadCenter } from "./UploadCenter";
 import { useToast } from "./ToastProvider";
 import { Hint } from "./FieldHelp";
@@ -494,7 +494,7 @@ export function StudioLinks({ sources }: { sources: Source[] }) {
   if (!q || !sources.length || !tools?.installed.includes("encode")) return null;
   return (
     <div className="studio-actions">
-      <SakugaButton
+      <UiButton
         compact
         variant="secondary"
         disabled={q.busy}
@@ -502,8 +502,8 @@ export function StudioLinks({ sources }: { sources: Source[] }) {
       >
         <Film size={14} />
         {t("视频压制", "Encode video", "動画圧縮")}
-      </SakugaButton>
-      {previewTools&&<SakugaButton
+      </UiButton>
+      {previewTools&&<UiButton
         compact
         variant="secondary"
         disabled={q.busy}
@@ -511,7 +511,7 @@ export function StudioLinks({ sources }: { sources: Source[] }) {
       >
         <PackageOpen size={14} />
         {t("B 站投稿助手", "Bilibili assistant", "Bilibili 投稿支援")}
-      </SakugaButton>}
+      </UiButton>}
     </div>
   );
 }
@@ -906,7 +906,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
         {loginLabel}
         {bili?.uid && " · UID " + bili.uid}
       </strong>
-      <SakugaButton
+      <UiButton
         compact
         variant="secondary"
         disabled={busy || checking}
@@ -918,7 +918,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
         {checking
           ? t("检查中…", "Checking…", "確認中…")
           : t("刷新登录状态", "Refresh sign-in", "ログイン状態を更新")}
-      </SakugaButton>
+      </UiButton>
     </div>
   );
   const operate = (action: string) =>
@@ -983,9 +983,9 @@ export function VideoStudio({ mode }: { mode: Mode }) {
             )
           : t("处理中…", "Working…", "処理中…");
   const secondary = (label: string, fn: () => void, disabled = false) => (
-    <SakugaButton compact variant="secondary" disabled={disabled} onClick={fn}>
+    <UiButton compact variant="secondary" disabled={disabled} onClick={fn}>
       {label}
-    </SakugaButton>
+    </UiButton>
   );
   const select = (
     label: string,
@@ -1108,7 +1108,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
             {t("投稿设置", "Posting", "投稿設定")} · biliup{" "}
           </strong>
           {loginRow}
-          <SakugaCheck
+          <UiCheck
             checked={remember}
             disabled={busy}
             onChecked={(v) => {
@@ -1123,7 +1123,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
               "Remember sign-in on this PC",
               "この PC でログインを保持",
             )}
-          </SakugaCheck>
+          </UiCheck>
           <small>
             {t(
               "下次扫码生效。默认仅本次有效；记住登录会用当前 Windows 账号加密保存。退出会清除本地登录。",
@@ -1267,7 +1267,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
 
           {pack ? (
             <>
-              <SakugaCheck
+              <UiCheck
                 checked={s.burn}
                 disabled={busy || !s.subtitle}
                 onChecked={(burn) => edit({ burn })}
@@ -1277,7 +1277,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                   "Burn subtitles when encoding & packaging",
                   "圧縮して保存する際に字幕を焼き込む",
                 )}
-              </SakugaCheck>
+              </UiCheck>
               <div className="studio-note">
                 <span>
                   {r.blockedOriginal
@@ -1401,7 +1401,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                         }}
                       />
                     ) : (
-                      <SakugaText
+                      <UiText
                         label={label}
                         maxLength={key === "title" ? 200 : 4096}
                         disabled={busy}
@@ -1416,13 +1416,13 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                 ))}
               </div>
               <div className="studio-line">
-                <SakugaCheck
+                <UiCheck
                   checked={s.capture}
                   disabled={busy}
                   onChecked={(capture) => edit({ capture })}
                 >
                   {t("截帧作封面", "Capture cover", "サムネイルを抽出")}
-                </SakugaCheck>
+                </UiCheck>
                 {s.capture ? (
                   number(
                     "start",
@@ -1564,7 +1564,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                   86400,
                 )}
               </div>
-              <SakugaCheck
+              <UiCheck
                 checked={s.burn}
                 disabled={busy || !s.subtitle}
                 onChecked={(burn) => edit({ burn })}
@@ -1574,7 +1574,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                   "Burn subtitles into video",
                   "字幕を焼き込む",
                 )}
-              </SakugaCheck>
+              </UiCheck>
               <details>
                 <summary>
                   {t(
@@ -1891,7 +1891,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                       {loginRow}
                       {pending && <small role="status">{waiting}</small>}
                       {r.result.dirty ? (
-                        <SakugaButton
+                        <UiButton
                           disabled={busy || bili?.uid !== r.result.owner}
                           onClick={() => operate("bili_edit")}
                         >
@@ -1900,7 +1900,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                             "Save details without re-uploading",
                             "再送せずに情報を保存",
                           )}
-                        </SakugaButton>
+                        </UiButton>
                       ) : r.result.posting === "uploading" ? (
                         <span role="status">
                           {t(
@@ -1917,7 +1917,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                             <small>{problem("account")}</small>
                           ) : (
                             <>
-                              <SakugaCheck
+                              <UiCheck
                                 checked={
                                   !!approval && approval === r.result.ticket
                                 }
@@ -1931,8 +1931,8 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                                   "I confirm the account, video, cover and details",
                                   "アカウント、動画、表紙、投稿内容を確認しました",
                                 )}
-                              </SakugaCheck>
-                              <SakugaButton
+                              </UiCheck>
+                              <UiButton
                                 disabled={
                                   busy ||
                                   checking ||
@@ -1947,12 +1947,12 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                                   "Submit to Bilibili",
                                   "Bilibili に投稿する",
                                 )}
-                              </SakugaButton>
+                              </UiButton>
                             </>
                           )}
                         </>
                       ) : (
-                        <SakugaButton
+                        <UiButton
                           disabled={
                             busy ||
                             checking ||
@@ -1966,7 +1966,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                             "Upload only, do not submit",
                             "動画のみアップロード（未投稿）",
                           )}
-                        </SakugaButton>
+                        </UiButton>
                       )}
                     </>
                   )}
@@ -1981,15 +1981,15 @@ export function VideoStudio({ mode }: { mode: Mode }) {
               <>
                 {pack && (
                   <>
-                    <SakugaButton
+                    <UiButton
                       variant="secondary"
                       disabled={!s.video}
                       onClick={(done) => void q.submit("prepare", false, done)}
                     >
                       {t("压制并打包", "Encode & package", "圧縮して保存")}
-                    </SakugaButton>
+                    </UiButton>
                     {rows.length > 1 && (
-                      <SakugaButton
+                      <UiButton
                         variant="secondary"
                         onClick={(done) => void q.submit("prepare", true, done)}
                       >
@@ -1999,7 +1999,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                           "全件圧縮して保存",
                         )}{" "}
                         · {rows.length}
-                      </SakugaButton>
+                      </UiButton>
                     )}
                   </>
                 )}
@@ -2010,7 +2010,7 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                     !s.video,
                   )}
                 {rows.length > 1 && (
-                  <SakugaButton
+                  <UiButton
                     variant="secondary"
                     onClick={(done) => void q.submit(mode, true, done)}
                   >
@@ -2018,16 +2018,16 @@ export function VideoStudio({ mode }: { mode: Mode }) {
                       ? t("全部打包", "Package all", "一括保存")
                       : t("全部压制", "Encode all", "一括圧縮")}{" "}
                     · {rows.length}
-                  </SakugaButton>
+                  </UiButton>
                 )}
-                <SakugaButton
+                <UiButton
                   disabled={!s.video || (pack && r.blockedOriginal)}
                   onClick={(done) => void q.submit(mode, false, done)}
                 >
                   {pack
                     ? t("导出投稿包", "Export package", "投稿用に保存")
                     : t("开始压制", "Encode video", "圧縮開始")}
-                </SakugaButton>
+                </UiButton>
               </>
             )}
           </div>

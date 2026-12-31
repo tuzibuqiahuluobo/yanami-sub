@@ -27,11 +27,10 @@
 @import "./styles/dark.css";
 @import "./styles/themes.css";
 @import "./styles/settings-extras.css";
-@import "./styles/sakuga.css";
-@import "./styles/sakuga-controls.css";
 @import "./styles/flowocr.css";
 @import "./styles/studio.css";
 @import "./styles/channels.css";
+@import "./styles/workbench.css";
 @import "./styles/fallbacks.css";
 
 .tool-catalog {display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}

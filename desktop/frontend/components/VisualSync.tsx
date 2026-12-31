@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { desktopApi } from "@/lib/bridge";
-import { SakugaButton } from "./SakugaControls";
+import { UiButton } from "./Controls";
 import { useLanguage } from "./LanguageProvider";
 import type { SideResult } from "@/lib/types";
 
@@ -25,18 +25,18 @@ export function RegionPicker({ recording, region, change, disabled }: {
   return <div className="field">
     <span>{language === "ja" ? "番組エリア" : zh?"节目区域":"Program region"} · {region==="auto"?(language === "ja" ? "自動認識" : zh?"自动识别":"Auto"):region+" %"}</span>
     <div className="knowledge-actions">
-      <SakugaButton compact variant="secondary" disabled={disabled} onClick={()=>change("auto")}>{language === "ja" ? "自動認識" : zh?"自动识别":"Auto"}</SakugaButton>
-      <SakugaButton compact variant="secondary" disabled={disabled} onClick={()=>change("0,0,100,100")}>{language === "ja" ? "フルスクリーン" : zh?"全画面":"Full frame"}</SakugaButton>
+      <UiButton compact variant="secondary" disabled={disabled} onClick={()=>change("auto")}>{language === "ja" ? "自動認識" : zh?"自动识别":"Auto"}</UiButton>
+      <UiButton compact variant="secondary" disabled={disabled} onClick={()=>change("0,0,100,100")}>{language === "ja" ? "フルスクリーン" : zh?"全画面":"Full frame"}</UiButton>
     </div>
     <div className="batch-row-file">
       <label className="field">{language === "ja" ? "プレビュー位置(秒)" : zh?"录播预览位置（秒）":"Preview time (s)"}
         <input type="number" min="0" max="21600" value={seconds} disabled={disabled||loading} onChange={e=>setSeconds(e.target.value)} />
       </label>
-      <SakugaButton compact variant="secondary" disabled={disabled||loading||!recording} busy={loading} onClick={async done=>{
+      <UiButton compact variant="secondary" disabled={disabled||loading||!recording} busy={loading} onClick={async done=>{
         setLoading(true);setError("");setFrame("");
         try { setFrame((await desktopApi.sideFrame(recording,Number(seconds))).image);done(); }
         catch(e){setError(String(e));} finally{setLoading(false);}
-      }}>{language === "ja" ? "プレビューとチェック" : zh?"预览并框选":"Preview & crop"}</SakugaButton>
+      }}>{language === "ja" ? "プレビューとチェック" : zh?"预览并框选":"Preview & crop"}</UiButton>
     </div>
     {error && <small role="alert">{error}</small>}
     {frame && <>

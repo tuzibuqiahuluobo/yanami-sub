@@ -12,7 +12,7 @@ import {ToolShelf,previewTools,useTools} from "./ToolShelf";
 import { PremiereTool } from "./PremiereTool";
 import { FlowOcrTool } from "./FlowOcrTool";
 import { useStudio, VideoStudio } from "./VideoStudio";
-import { SakugaButton } from "./SakugaControls";
+import { UiButton } from "./Controls";
 
 // Share a bounded thumbnail cache across tool switches. Leave HTTP revalidation
 // to the browser; a failed image never disables the clickable title.
@@ -80,7 +80,7 @@ export function SubtitleTools({ onOpenResources, initialOcrVideo = "" }: { onOpe
         <label className="field"><span>{language === "ja" ? "動画リンク、@アカウント、またはチャンネルリンク" : zh ? "视频链接、@账号或频道链接" : "Video URL, @handle or channel URL"}</span>
           <input autoComplete="off" placeholder="https://www.youtube.com/…  /  @Genshin_JP" value={url} required
             onChange={event => { setUrl(event.target.value); setSource(""); }} /></label>
-        <SakugaButton type="submit" disabled={!url.trim()}><Search size={16} />{language === "ja" ? "認識" : zh ? "识别" : "Look up"}</SakugaButton>
+        <UiButton type="submit" disabled={!url.trim()}><Search size={16} />{language === "ja" ? "認識" : zh ? "识别" : "Look up"}</UiButton>
       </form>}
       <p className="field-help">{language === "ja" ? "既存のキャプションのみを読み取り、ビデオをダウンロードせず、モデルを呼び出さない。" : zh ? "只读取已有字幕，不下载视频、不调用模型。" : "Reads existing captions only. No video downloads or model calls."}</p>
       {source && (channel ? <Videos key={source} account={source} show={show} /> : <CaptionResults key={source} url={source} />)}

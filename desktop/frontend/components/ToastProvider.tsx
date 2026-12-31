@@ -3,11 +3,9 @@
 import { Check, CircleAlert, X } from "lucide-react";
 import {
   createContext,
-  createElement,
   useCallback,
   useContext,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -18,7 +16,6 @@ import type { TaskState } from "@/lib/state";
 import type { ProcessingStage, Route, UpdateInstallSnapshot } from "@/lib/types";
 
 import { useLanguage } from "./LanguageProvider";
-import { useSakugaMotion } from "./SakugaControls";
 
 
 interface ToastItem {
@@ -120,44 +117,12 @@ function SuccessToast({
   );
 }
 
-type ToastElement = HTMLElement & { show: (message: string) => void; hide: () => void };
-
-function AnimatedSuccessToast({ toast, onRemove }: {
-  toast: ToastItem;
-  onRemove: (instance: number) => void;
-}) {
-  const { t } = useLanguage();
-  const element = useRef<ToastElement>(null);
-
-  useLayoutEffect(() => {
-    const host = element.current;
-    const bubble = host?.shadowRoot?.querySelector('[part="toast"]');
-    if (!host || !bubble) return;
-    // Both the close button and the upstream duration end by removing "on".
-    // Remove our queue entry only after that exit animation finishes.
-    const observer = new MutationObserver(() => {
-      if (!bubble.classList.contains("on")) onRemove(toast.instance);
-    });
-    host.show(toast.message);
-    observer.observe(bubble, { attributes: true, attributeFilter: ["class"] });
-    return () => observer.disconnect();
-  }, [onRemove, toast.instance, toast.message]);
-  useLayoutEffect(() => {
-    if (toast.leaving) element.current?.hide();
-  }, [toast.leaving]);
-  useLayoutEffect(() => {
-    element.current?.shadowRoot?.querySelector('[part="close"]')?.setAttribute("aria-label", t.toast.close);
-  }, [t.toast.close]);
-
-  return createElement("sakuga-toast", { ref: element, className: "sakuga-toast", duration: "4.5", inert: toast.leaving });
-}
-
-
 function TaskProgressItem({ task }: { task: TaskState }) {
   const { t, language } = useLanguage();
   const progress = task.stageProgress?.stage === task.currentStage ? task.stageProgress : null;
   const percent = progress ? Math.min(100, Math.max(0, progress.completed / progress.total * 100)) : 0;
   const stageLabels: Record<ProcessingStage, string> = {
+    download: language === "ja" ? "メディアの取得" : language === "en" ? "Fetching media" : "获取网络媒体",
     vocal: t.processing.stages.vocal,
     aligned: t.processing.stages.aligned,
     stable: t.processing.stages.stable,
@@ -255,7 +220,6 @@ export function ToastViewport({
   route: Route;
 }) {
   const context = useContext(ToastContext);
-  const animated = useSakugaMotion();
   const { t } = useLanguage();
   const [showCompletedUpdate, setShowCompletedUpdate] = useState(false);
   const activeUpdate =
@@ -291,9 +255,7 @@ export function ToastViewport({
   return (
     <aside className="toast-viewport" aria-label={t.toast.notifications}>
       <div className="toast-list">
-        {context.toasts.map((toast) => animated && !toast.notice ? (
-          <AnimatedSuccessToast key={toast.instance} toast={toast} onRemove={context.remove} />
-        ) : (
+        {context.toasts.map((toast) => (
           <SuccessToast
             key={`${toast.id}-${toast.instance}`}
             toast={toast}

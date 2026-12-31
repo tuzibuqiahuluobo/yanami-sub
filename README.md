@@ -123,7 +123,7 @@ Yanami Sub is a Windows desktop app built on [FineSub](https://github.com/caca23
 
 维护者：[tuzibuqiahuluobo](https://github.com/tuzibuqiahuluobo)。FineSub 原作者 / 上游维护者：[caca2331](https://github.com/caca2331)。桌面署名贡献者：caca2331、tuzibuqiahuluobo、回不去的星光。
 
-界面动效感谢 [Justin Finkelman（finktheartist）](https://github.com/finktheartist) 创作的 [Sakuga VFX](https://github.com/finktheartist/sakuga-vfx)。Yanami Sub 基于原版接入这些控件，并适配了滑条和勾选框的尺寸。组件继续遵循 [MIT 许可证及原版权声明](desktop/frontend/public/sakuga-tooltip-LICENSE.txt)，完整文本随安装包分发。
+界面采用 HarmonyOS Sans、[Motion](https://github.com/motiondivision/motion) 与 [NumberFlow](https://github.com/barvian/number-flow)。在「设置 → 外观」可关闭动效。
 
 ## 许可证
 

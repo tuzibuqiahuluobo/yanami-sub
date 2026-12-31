@@ -7,7 +7,7 @@ import type { FlowOcrField, FlowOcrOperation, FlowOcrStatus } from "@/lib/types"
 import { CustomSelect } from "./CustomSelect";
 import { Hint } from "./FieldHelp";
 import { useLanguage } from "./LanguageProvider";
-import { SakugaCheck, SakugaText } from "./SakugaControls";
+import { UiCheck, UiText } from "./Controls";
 
 const actions: [string, string, string, string][] = [
   ["ocr", "1 · 识别画面文字", "1 · Recognize on-screen text", "1 · 画面の文字を認識"], ["tracks", "2 · 整理字幕轨", "2 · Build subtitle tracks", "2 · 字幕トラックを整理"],
@@ -42,7 +42,7 @@ function Argument({ field, value, change, disabled, filePicker, zh }: {
       options={[{ value: "", label: inherited }, ...choices.map(item => ({ value: item || "__flowocr_empty__", label: item || (language === "ja" ? "空の値 · このオプションは有効にしません" : zh ? "空值 · 不启用此选项" : "Empty · disable this option") }))]} />
       : field.kind === "lines" ? <textarea aria-label={name} value={value} disabled={disabled} rows={2}
         placeholder={language === "ja" ? "行ごとの値" : zh ? "每行一个值" : "One value per line"} onChange={event => change(event.target.value)} />
-        : <div className="flowocr-file-row"><SakugaText aria-label={name} value={value} disabled={disabled}
+        : <div className="flowocr-file-row"><UiText aria-label={name} value={value} disabled={disabled}
           placeholder={filePicker ? (language === "ja" ? "ファイルを選択するか、フルパスを貼り付けます" : zh ? "选择文件或粘贴完整路径" : "Choose a file or paste its full path") : inherited}
           onChange={event => change(event.target.value)} />
           {filePicker && <button type="button" className="button button-secondary button-compact" disabled={disabled} onClick={async () => {
@@ -166,8 +166,8 @@ export function FlowOcrTool({ initialVideo, onOpenResources }: { initialVideo: s
         options={command!.subcommands.map(row => ({ value: row.name, label: zh && row.help ? `${row.name} · ${row.help}` : row.name }))} /></div>}
       {renderFields(primary)}
       {advanced.length > 0 && <details className="details-disclosure" onToggle={event => setAdvancedOpen(event.currentTarget.open)}><summary>{language === "ja" ? "上位パラメータ" : zh ? "上游高级参数" : "Upstream advanced options"} · {advanced.length}</summary>{advancedOpen && renderFields(advanced)}</details>}
-      {askTrust && <SakugaCheck className="switch-row" checked={trusted} disabled={Boolean(busy)} onChecked={setTrusted}>
-        <span>{language === "ja" ? "TensorRT コンポーネントとキャッシュのインストール/消去を信頼します。" : zh ? "我信任所填扩展，或确认安装／清除 TensorRT 组件和缓存。" : "I trust these extensions or confirm the TensorRT installation/removal."}</span></SakugaCheck>}
+      {askTrust && <UiCheck className="switch-row" checked={trusted} disabled={Boolean(busy)} onChecked={setTrusted}>
+        <span>{language === "ja" ? "TensorRT コンポーネントとキャッシュのインストール/消去を信頼します。" : zh ? "我信任所填扩展，或确认安装／清除 TensorRT 组件和缓存。" : "I trust these extensions or confirm the TensorRT installation/removal."}</span></UiCheck>}
       <button type="button" className="button button-primary" disabled={Boolean(busy || missing || (askTrust && !trusted) || (command?.subcommands.length && !sub))}
         onClick={() => void submit(() => desktopApi.runFlowOcr(backend, action, sub, values, trusted))}>
         <Play size={15} aria-hidden="true" />{language === "ja" ? "処理を開始" : zh ? "开始处理" : "Run FlowOCR"}</button>

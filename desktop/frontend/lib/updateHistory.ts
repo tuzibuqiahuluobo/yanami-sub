@@ -27,6 +27,15 @@ export function localizedNotes(version: string | undefined, language: Language) 
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version:"0.3.7-rc.1.post2",
+    title:{zh:"链接重试与任务进度",en:"Link retries and task progress",ja:"リンクの再試行と進捗"},
+    notes:{
+      zh:["修复链接读取画质时重复堆叠提示。","单次与批处理显示阶段进度、最近模型响应与可搜索日志。"],
+      en:["Fixed duplicate video quality messages.","Single and batch tasks show stage progress, recent model responses and searchable logs."],
+      ja:["画質の取得時にメッセージが重複する問題を修正しました。","単一・一括処理で工程の進捗、直近のモデル応答、ログ検索に対応しました。"]
+    }
+  },
+  {
     version: "0.3.7-rc.1.post1",
     title: {zh:"HarmonyOS Sans 界面字体", en:"HarmonyOS Sans interface", ja:"HarmonyOS Sans フォント"},
     notes: {

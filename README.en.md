@@ -116,7 +116,7 @@ Open **Tools** and follow the prompt to download the catalog in **Resources**. R
 
 Yanami Sub is maintained by [tuzibuqiahuluobo](https://github.com/tuzibuqiahuluobo). [caca2331](https://github.com/caca2331) created and maintains FineSub. Desktop contributors: caca2331, tuzibuqiahuluobo and 回不去的星光.
 
-The interface uses [Sakuga VFX](https://github.com/finktheartist/sakuga-vfx) by [Justin Finkelman (finktheartist)](https://github.com/finktheartist). Yanami Sub adjusts the size of sliders and checkboxes. The installer includes the original [MIT license and copyright notice](desktop/frontend/public/sakuga-tooltip-LICENSE.txt).
+The interface uses HarmonyOS Sans, [Motion](https://github.com/motiondivision/motion) and [NumberFlow](https://github.com/barvian/number-flow). Turn animations off in Settings → Appearance.
 
 ## License
 

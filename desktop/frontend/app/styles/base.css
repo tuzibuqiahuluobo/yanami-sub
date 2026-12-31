@@ -41,9 +41,7 @@ button, input, select, textarea {
   font: inherit;
 }
 
-pre, code, kbd, samp, output, dialog, option,
-sakuga-button, sakuga-tooltip, sakuga-input, sakuga-checkbox, sakuga-slider,
-sakuga-toggle, sakuga-radio, sakuga-toast, sakuga-select, sakuga-popover {
+pre, code, kbd, samp, output, dialog, option {
   font-family: var(--font-sans);
 }
 

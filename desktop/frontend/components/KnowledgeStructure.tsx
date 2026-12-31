@@ -6,7 +6,7 @@ import type { KnowledgeEntryDocument, KnowledgeSnapshot, KnowledgeStructurePrevi
 import { ConfirmDialog } from "./ConfirmDialog";
 import { CustomSelect } from "./CustomSelect";
 import { useLanguage } from "./LanguageProvider";
-import { SakugaText } from "./SakugaControls";
+import { UiText } from "./Controls";
 
 export function KnowledgeStructure({ document, entries, disabled, onChanged }: {
   document: KnowledgeEntryDocument; entries: KnowledgeSnapshot["entries"]; disabled: boolean; onChanged: () => Promise<void>;
@@ -42,7 +42,7 @@ export function KnowledgeStructure({ document, entries, disabled, onChanged }: {
         options={[{ value: "split", label: language === "ja" ? "サブ項目に分割" : en ? "Split into a sub-entry" : "拆成子条目" }, { value: "move", label: language === "ja" ? "他のエントリに移動" : en ? "Move to another entry" : "移动到其他条目" }]} /></div>
       <div className="field"><span>{language === "ja" ? "サブセクション" : en ? "Section" : "小节"}</span><CustomSelect value={section} disabled={busy || disabled} ariaLabel={language === "ja" ? "サブセクション" : en ? "Section" : "小节"} onChange={setSection}
         options={[{ value: "", label: language === "ja" ? "セクションを選択" : en ? "Choose a section" : "选择小节" }, ...sections.map((value) => ({ value, label: value }))]} /></div>
-      {operation === "split" ? <label className="field field-wide"><span>{language === "ja" ? "サブ項目の概要" : en ? "Sub-entry introduction" : "子条目简介"}</span><SakugaText label={language === "ja" ? "サブ項目の概要" : en ? "Sub-entry introduction" : "子条目简介"} value={intro} maxLength={2000} disabled={busy || disabled} onChange={(event) => setIntro(event.target.value)} /></label> :
+      {operation === "split" ? <label className="field field-wide"><span>{language === "ja" ? "サブ項目の概要" : en ? "Sub-entry introduction" : "子条目简介"}</span><UiText label={language === "ja" ? "サブ項目の概要" : en ? "Sub-entry introduction" : "子条目简介"} value={intro} maxLength={2000} disabled={busy || disabled} onChange={(event) => setIntro(event.target.value)} /></label> :
         <div className="field field-wide"><span>{language === "ja" ? "ターゲット項目" : en ? "Destination" : "目标条目"}</span><CustomSelect value={destination} disabled={busy || disabled} ariaLabel={language === "ja" ? "ターゲット項目" : en ? "Destination entry" : "目标条目"} onChange={setDestination}
           options={[{ value: "", label: language === "ja" ? "項目の選択" : en ? "Choose an entry" : "选择条目" }, ...entries.filter((entry) => entry.id !== document.id && entry.category === document.category).map((entry) => ({ value: entry.qualified_name, label: entry.key }))]} /></div>}
     </div>

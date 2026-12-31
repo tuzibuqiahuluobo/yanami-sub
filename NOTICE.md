@@ -30,5 +30,5 @@ Yanami Sub 与随附的 FineSub v0.8.0 代码遵循
 采用 MIT 许可证，许可证原文保存在该 wheel 内的 `socksio-1.0.0.dist-info/LICENSE`。
 分发二进制或源码时，应同时保留 GPL、该目录的 CC BY-SA 声明以及本文件中的来源与作者归属。
 
-- [Sakuga VFX](https://github.com/finktheartist/sakuga-vfx/tree/58e1fae697fde98957d4bdad21e9ae8184bed7bf)，Copyright (c) 2026 Justin Finkelman（finktheartist），MIT。`slider.js` 调整了滑块与数值的位置计算并开放样式部件，`checkbox.js` 开放勾号样式部件；其余脚本及共享动画核心保持原版。[许可证原文](desktop/frontend/public/sakuga-tooltip-LICENSE.txt)随文件分发。
+- [Motion](https://github.com/motiondivision/motion) 与 [NumberFlow](https://github.com/barvian/number-flow)，[第三方授权文本](desktop/frontend/public/motion-notices.txt)。
 - [FlowOCR v1.0.1](https://github.com/caca2331/FlowOCR/releases/tag/v1.0.1)，caca2331，GPL-3.0-or-later。未随 Yanami Sub 安装器分发；用户确认后安装上游发布包，单独执行其 CLI。

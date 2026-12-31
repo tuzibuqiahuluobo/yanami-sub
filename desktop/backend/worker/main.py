@@ -95,7 +95,7 @@ class WorkerReporter:
         # FineSub knows the unit of work for some stages, not an overall task
         # percentage. Keep unknown totals indeterminate and avoid filling the
         # bounded event deque with hundreds of near-identical updates.
-        if not isinstance(total, (int, float)) or total <= 0:
+        if not isinstance(total, (int, float)) or total < 1:
             return
         if not isinstance(completed, (int, float)):
             return
@@ -108,9 +108,14 @@ class WorkerReporter:
             if old_bucket == new_bucket and count != size:
                 return
         self._last_progress[stage] = (count, size)
-        self.emit(WorkerEvent.stage_progress(
+        event = WorkerEvent.stage_progress(
             self.task_id, stage=stage, completed=count, total=size,
-        ))
+        )
+        if unit:
+            event.payload["unit"] = str(unit)[:32]
+        if detail:
+            event.payload["detail"] = str(detail)[:160]
+        self.emit(event)
 
     def summary(self, stage: str, metrics) -> None:
         body = "，".join(
@@ -944,6 +949,8 @@ def run_request(
                 if base.with_name(f"{base.stem}-stable.json").is_file():
                     emit(WorkerEvent.log(task_id, "检测到历史 stable.json 和原始字幕，复用已有产物（vocal_separation / asr / stabilize / raw_srt），保留翻译断点。"))
             skip_reason = route.skip_reason
+            if request.input.lower().startswith(("https://", "http://")):
+                emit(WorkerEvent.progress(task_id, stage="download", message=""))
             try:
                 paths = _execute_pipeline(request, stage=effective_stage, task_id=task_id, pipeline=pipeline, route=route)
             except Exception as error:

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { SakugaMotion } from "@/components/SakugaControls";
+import { UiMotion } from "@/components/Controls";
 
 import "./globals.css";
 
@@ -15,19 +15,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <link rel="icon" href="./icon.png" type="image/png" />
         <link rel="stylesheet" href="./fonts/harmony.css" />
-        {/* These vendor scripts register custom elements and share one canvas. */}
-        <script src="./tooltip.js" defer />
-        <script src="./input.js" defer />
-        <script src="./slider.js" defer />
-        <script src="./checkbox.js" defer />
-        <script src="./button.js" defer />
-        <script src="./toggle.js" defer />
-        <script src="./radio.js" defer />
-        <script src="./toast.js" defer />
-        <script src="./popover.js" defer />
-        <script src="./select.js" defer />
       </head>
-      <body><SakugaMotion>{children}</SakugaMotion></body>
+      <body><UiMotion>{children}</UiMotion></body>
     </html>
   );
 }

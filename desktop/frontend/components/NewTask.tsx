@@ -17,7 +17,7 @@ import { TaskSettings } from "./TaskSettings";
 import { LinkDownloadOptions } from "./LinkDownloadOptions";
 import { useLanguage } from "./LanguageProvider";
 import { Hint } from "./FieldHelp";
-import { SakugaButton } from "./SakugaControls";
+import { UiButton } from "./Controls";
 
 
 interface NewTaskProps {
@@ -127,15 +127,15 @@ export function NewTask({
           />
           {/\.(mp4|mkv|mov|webm|avi|m4v|ts|flv|mpg|mpeg|wmv|m2ts)$/i.test(state.task.selectedFile || "") &&
             !/^https?:\/\//i.test(state.task.selectedFile || "") && <div className="flowocr-task-link">
-              <SakugaButton variant="secondary" compact disabled={busy}
+              <UiButton variant="secondary" compact disabled={busy}
                 onClick={() => onOpenFlowOcr(state.task.selectedFile ?? "")}><FileScan size={16} aria-hidden="true" />
-                {language === "ja" ? "字幕の抽出 · FlowOCR" : language === "en" ? "Recognize on-screen subtitles" : "提取画面字幕 · FlowOCR"}</SakugaButton>
+                {language === "ja" ? "字幕の抽出 · FlowOCR" : language === "en" ? "Recognize on-screen subtitles" : "提取画面字幕 · FlowOCR"}</UiButton>
               <span className="field-help">{language === "ja" ? "すでに画面に表示されている字幕に適用されます。" : language === "en" ? "For text already displayed in the video." : "适用于已经显示在画面里的字幕。"}</span>
             </div>}
 
           {state.task.selectedFile && /^https?:\/\//i.test(state.task.selectedFile)
             && state.task.request.download_video_source && !reusePinned ? <LinkDownloadOptions
-              key={state.task.selectedFile} url={state.task.selectedFile} choice={state.task.request.link_format}
+              key={`quality:${state.task.selectedFile}`} url={state.task.selectedFile} choice={state.task.request.link_format}
               locked={busy} onSelect={link_format => onRequestChange({ link_format })} /> : null}
 
           <div className="panel-divider" />
@@ -162,24 +162,24 @@ export function NewTask({
           {reusePinned ? (
             <div className="inline-note tab-note" role="note">
               <span>{t.newTask.reuse.active}</span>
-              <SakugaButton
+              <UiButton
                 variant="secondary" compact
                 disabled={busy}
                 onClick={() => onRequestChange({ output: null })}
               >
                 {t.newTask.reuse.cancel}
-              </SakugaButton>
+              </UiButton>
             </div>
           ) : reusable ? (
             <div className="inline-note tab-note" role="note">
               <span>{t.newTask.reuse.available}</span>
-              <SakugaButton
+              <UiButton
                 variant="secondary" compact
                 disabled={busy}
                 onClick={() => onReuse(reusable)}
               >
                 {t.newTask.reuse.use}
-              </SakugaButton>
+              </UiButton>
             </div>
           ) : null}
 
@@ -240,14 +240,14 @@ export function NewTask({
             {resourcesBlocked ? (
               // Not disabled: there is something to do about it, and the page
               // that does it is one click away.
-              <SakugaButton
+              <UiButton
                 onClick={onOpenResources}
               >
                 {t.newTask.goToResources}
                 <ArrowRight size={15} />
-              </SakugaButton>
+              </UiButton>
             ) : (
-              <SakugaButton
+              <UiButton
                 className="task-generate"
                 disabled={!hasFile || busy || nameRejected || lowSpace || auto.invalid}
                 busy={busy}
@@ -255,7 +255,7 @@ export function NewTask({
               >
                 {busy ? t.newTask.preparing : t.newTask.startGenerate}
                 <ArrowRight size={15} />
-              </SakugaButton>
+              </UiButton>
             )}
           </div>
         </section>

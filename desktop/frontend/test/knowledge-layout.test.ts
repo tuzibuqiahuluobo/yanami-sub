@@ -38,9 +38,9 @@ test("knowledge file errors stay near the refinement form and selectors reuse ro
 test("entry search owns a single outline and restoration is outside the revision scroller", () => {
   const source = readFileSync(new URL("../components/KnowledgeCenter.tsx", import.meta.url), "utf8");
   const css = readStylesheet();
-  assert.match(source, /className="knowledge-search"[\s\S]*?<SakugaText/);
+  assert.match(source, /className="knowledge-search"[\s\S]*?<UiText/);
   assert.doesNotMatch(css, /\.knowledge-search:focus-within/);
-  assert.match(css, /\.knowledge-search \.sakuga-text::part\(input\):focus-visible/);
+  assert.match(css, /\.knowledge-search input:focus-visible/);
   assert.match(source, /className="knowledge-list revision-list"[\s\S]*?<\/div> : <p[^>]*>\{t\.knowledge\.maintenance\.noRevisions\}<\/p>\}[\s\S]*?<section className="knowledge-restore"/);
   assert.match(source, /runMaintenance\("restore", \[restoreId\.trim\(\)\]\)/);
 });

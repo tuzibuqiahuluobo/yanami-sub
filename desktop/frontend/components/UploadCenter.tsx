@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { UploadCloud } from "lucide-react";
-import { SakugaButton, SakugaText } from "./SakugaControls";
+import { UiButton, UiText } from "./Controls";
 import { useLanguage } from "./LanguageProvider";
 import type { PostRecord } from "@/lib/studio";
 
@@ -62,7 +62,7 @@ export function UploadCenter({
       </small>
       <div className="studio-actions">
         {labels.map((label, i) => (
-          <SakugaButton
+          <UiButton
             compact
             key={i}
             variant={i === tab ? undefined : "secondary"}
@@ -74,7 +74,7 @@ export function UploadCenter({
           >
             {label} ·{" "}
             {i ? posts.filter((p) => group(p) === i).length : posts.length}
-          </SakugaButton>
+          </UiButton>
         ))}
       </div>
       {!filtered.length && (
@@ -104,7 +104,7 @@ export function UploadCenter({
         ) => {
           const key = p.id + ":" + action;
           return (
-            <SakugaButton
+            <UiButton
               compact
               variant="secondary"
               disabled={disabled}
@@ -121,7 +121,7 @@ export function UploadCenter({
                 ? t("确认：", "Confirm: ", "確認：")
                 : ""}
               {label}
-            </SakugaButton>
+            </UiButton>
           );
         };
         const state = active
@@ -180,7 +180,7 @@ export function UploadCenter({
               </small>
             )}
             {unknown && (
-              <SakugaText
+              <UiText
                 label={t(
                   "核对创作中心同名稿件的 BV 号",
                   "Verify matching video ID in Creator Center",
@@ -254,13 +254,13 @@ export function UploadCenter({
         );
       })}
       {filtered.length > limit && (
-        <SakugaButton
+        <UiButton
           variant="secondary"
           compact
           onClick={() => more(limit + 10)}
         >
           {t("更多", "More", "もっと見る")}
-        </SakugaButton>
+        </UiButton>
       )}
     </section>
   );

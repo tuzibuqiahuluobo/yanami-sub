@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { desktopApi } from "@/lib/bridge";
 import { useLanguage } from "./LanguageProvider";
-import { SakugaButton } from "./SakugaControls";
+import { UiButton } from "./Controls";
 
 export function ReviewTimeline({path,batchId=""}:{path:string;batchId?:string}) {
   const {language}=useLanguage();
@@ -32,9 +32,9 @@ export function BatchOutputs({outputs,batchId}:{outputs:Record<string,string>;ba
   const entries=Object.entries(outputs);
   const list=(speaker:boolean)=>entries.filter(([k])=>k.startsWith("speaker:")===speaker).map(([k,path])=>
     <div className="batch-deliverable" key={k}>
-      <SakugaButton compact variant="secondary" onClick={()=>void desktopApi.openBatchOutput(batchId,path)}>
+      <UiButton compact variant="secondary" onClick={()=>void desktopApi.openBatchOutput(batchId,path)}>
         {speaker?tr("打开分轨","Open track","トラックを開く"):labels[k]||tr("打开","Open","開く")}
-      </SakugaButton><code className="result-path">{path}</code>
+      </UiButton><code className="result-path">{path}</code>
     </div>);
   const tracks=list(true);
   return <div className="batch-deliverables">

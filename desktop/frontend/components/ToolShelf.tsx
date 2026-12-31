@@ -3,7 +3,7 @@ import {createContext, useContext, useEffect, useState} from "react";
 import {ArrowUpRight, Check, Download, Plus} from "lucide-react";
 import {desktopApi} from "@/lib/bridge";
 import {useLanguage} from "./LanguageProvider";
-import {SakugaButton} from "./SakugaControls";
+import {UiButton} from "./Controls";
 import {ConfirmDialog} from "./ConfirmDialog";
 
 export const previewTools = process.env.NODE_ENV === "development";
@@ -48,8 +48,8 @@ export function CatalogResource(){
     <div><h2>{t("工具相关资源","Tool catalog","ツール用リソース")}</h2>
     <p className="field-help">{t("仅下载工具说明、配置要求与教程。工具本身在「工具」页单独安装。","Only downloads descriptions, requirements and instructions. Install components separately in Tools.","説明・必要環境・使い方のみ取得します。各機能は「ツール」で個別に導入します。")}</p>
     {store.error&&<Failure/>}</div>
-    <SakugaButton compact disabled={store.ready||!!store.busy} busy={store.busy==="catalog"} onClick={done=>void store.install("catalog",done)}>
-    {store.ready?<Check size={15}/>:<Download size={15}/>}{store.ready?t("已就绪","Ready","準備完了"):t("下载工具资源","Download catalog","リソースを取得")}</SakugaButton>
+    <UiButton compact disabled={store.ready||!!store.busy} busy={store.busy==="catalog"} onClick={done=>void store.install("catalog",done)}>
+    {store.ready?<Check size={15}/>:<Download size={15}/>}{store.ready?t("已就绪","Ready","準備完了"):t("下载工具资源","Download catalog","リソースを取得")}</UiButton>
   </section>
 }
 export function ToolShelf({open,resources,initial}:{open:(id:string)=>void;resources:()=>void;initial:string}){
@@ -61,7 +61,7 @@ export function ToolShelf({open,resources,initial}:{open:(id:string)=>void;resou
     const title=t("要使用工具请先下载工具相关资源","Download the catalog to use Tools","まずツール用リソースを取得してください");
     const label=t("前往资源页","Open Resources","リソースへ");
     return <section className="primary-panel tool-catalog"><h2>{title}</h2>
-      <SakugaButton onClick={resources}>{label}</SakugaButton>
+      <UiButton onClick={resources}>{label}</UiButton>
       <ConfirmDialog open={prompt} config={{id:"tools-first",title,allowRemember:false,confirmLabel:label,
         message:t("先查看每个工具的用途和配置要求，再安装需要的工具。","Review each tool before choosing what to install.","説明と必要環境を確認して、必要なツールだけを導入できます。")}}
         onConfirm={resources} onCancel={()=>show(false)}/></section>
@@ -69,9 +69,9 @@ export function ToolShelf({open,resources,initial}:{open:(id:string)=>void;resou
   const info=store.catalog[id]?.[language];
   const installed=store.installed.includes(id);
   return <section className="primary-panel tool-shelf">
-    <SakugaButton disabled={!installed} onClick={()=>open(id)}>
+    <UiButton disabled={!installed} onClick={()=>open(id)}>
       <ArrowUpRight size={15}/>{t("打开工具","Open tool","ツールを開く")}
-    </SakugaButton>
+    </UiButton>
     <div className="tool-switch">{Object.entries(store.catalog).map(([key,entry])=>{
       const Icon=store.installed.includes(key)?Check:Plus;
       return <button type="button" className={"button button-"+(key===id?"primary":"secondary")} key={key}
@@ -82,10 +82,10 @@ export function ToolShelf({open,resources,initial}:{open:(id:string)=>void;resou
       <dt>{t("使用说明","How to use","使い方")}</dt><dd>{info[3]}</dd></dl>
       {installed ? <button type="button" className="button button-secondary" disabled>
         <Check size={15}/>{t("已下载","Downloaded","ダウンロード済み")}
-      </button> : <SakugaButton key={id} disabled={!!store.busy} busy={store.busy===id}
+      </button> : <UiButton key={id} disabled={!!store.busy} busy={store.busy===id}
         onClick={done=>void store.install(id,done)}>
         <Download size={15}/>{store.busy===id?t("下载中…","Downloading…","ダウンロード中…"):t("下载工具","Download tool","ツールをダウンロード")}
-      </SakugaButton>}</>}
+      </UiButton>}</>}
     {store.error&&<Failure/>}
   </section>
 }

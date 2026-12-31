@@ -5,7 +5,7 @@ import { desktopApi } from "@/lib/bridge";
 import { useLanguage } from "./LanguageProvider";
 import { CustomSelect } from "./CustomSelect";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { SakugaButton, SakugaCheck } from "./SakugaControls";
+import { UiButton, UiCheck } from "./Controls";
 
 type Result = {
   saved?:number; image?:string; ms?:number; shortest?:number; visible?:boolean; stopped?:boolean;
@@ -93,7 +93,7 @@ export function PremiereTool(){
     change({width:r.width,height:r.height,fps:r.fps});
     if(r.variable)fail(t("变帧率视频：请核对 PR 序列帧率。","Variable frame rate: verify against Premiere.","可変フレームレートです。シーケンスを確認してください。"))
   }
-  const button=(label:string,fn:()=>Promise<void>,disabled=false)=><SakugaButton compact variant="secondary" disabled={busy||disabled} onClick={()=>void perform(fn)}>{label}</SakugaButton>;
+  const button=(label:string,fn:()=>Promise<void>,disabled=false)=><UiButton compact variant="secondary" disabled={busy||disabled} onClick={()=>void perform(fn)}>{label}</UiButton>;
   const problem=error||job?.error;
   const insufficient=!!plan&&(plan.need||0)+67108864>(plan.free||0);
   const movie=cfg.mode!=="text";
@@ -129,7 +129,7 @@ export function PremiereTool(){
       <div className="pr-actions">{button(t("选择 ASS / SRT","Choose ASS / SRT","ASS / SRT を選択"),async()=>{
         const {path}=await desktopApi.selectSubtitleFile(); if(path)change({subtitle:path})
       })}<code title={cfg.subtitle}>{leaf(cfg.subtitle)||"—"}</code></div>
-      <SakugaCheck checked={cfg.split} disabled={busy} onChecked={split=>change({split})}>{t("另存说话人 SRT（按姓名，缺省用样式）","Separate SRTs by speaker, falling back to style","話者ごとに SRT を保存（名前がなければスタイル別）")}</SakugaCheck>
+      <UiCheck checked={cfg.split} disabled={busy} onChecked={split=>change({split})}>{t("另存说话人 SRT（按姓名，缺省用样式）","Separate SRTs by speaker, falling back to style","話者ごとに SRT を保存（名前がなければスタイル別）")}</UiCheck>
     </div></div>
     <div className="pr-lane"><b>02</b><div>
       <strong>{t("交付格式","Deliverables","出力形式")}</strong>
@@ -170,11 +170,11 @@ export function PremiereTool(){
       </div>}
       <div className="pr-actions">
         {button(movie?t("试渲染最短句","Preview shortest cue","最短の字幕を試す"):t("检查字幕与空间","Check subtitles & space","字幕と空き容量を確認"),inspect,!cfg.subtitle)}
-        <SakugaButton disabled={busy||!plan?.digest||insufficient} onClick={()=>void perform(async()=>{
+        <UiButton disabled={busy||!plan?.digest||insufficient} onClick={()=>void perform(async()=>{
           review(undefined);const r=await request("premiere",{...cfg,digest:plan?.digest});update(r)
-        })}>{t("开始导出","Export","書き出す")}</SakugaButton>
+        })}>{t("开始导出","Export","書き出す")}</UiButton>
         {running&&<><span>{job?.part||1}/{job?.parts||1} · {Math.floor(job?.progress||0)}%</span>
-          <SakugaButton compact variant="secondary" onClick={()=>void call("cancel",{id:job?.id})}>{t("取消","Cancel","中止")}</SakugaButton></>}
+          <UiButton compact variant="secondary" onClick={()=>void call("cancel",{id:job?.id})}>{t("取消","Cancel","中止")}</UiButton></>}
       </div>
       {cfg.mode==="sparse"&&<small>{t("每段最多 60 秒。中止后用相同字幕、设置及目录继续。已缓存：","Up to 60 s per clip. Resume with identical input, settings and folder. Cached:","最大60秒ずつ。同じ字幕・設定・保存先で再開。保存済み：")}{plan?.saved||0}</small>}
       {proof?.image&&<figure className="pr-proof"><img alt={t("最短句试渲染","Shortest cue preview","最短字幕のプレビュー")} src={proof.image}/><figcaption>{proof.ms} ms · {proof.visible?t("检测到画面，请核对字幕","Check the rendered text","表示を確認してください"):t("此帧为空，建议使用 Yanami Live","Empty frame. Try Yanami Live.","空のフレームです。Yanami Live をお試しください。")}</figcaption></figure>}
@@ -209,7 +209,7 @@ export function PremiereTool(){
             {trial&&!trial.visible&&<small>{t("未检测到有效预览，请在 PR 内检查；短句建议改用 Live。","No usable frame. Check PR or try Live for short cues.","プレビューなし。PR で確認するか Live をお試しください。")}</small>}
             {trial&&button(t("已核对 · 继续写入","Reviewed · continue","確認して続行"),async()=>prompt("mogrt"),trial.sent===trial.total)}
             {writing&&<div className="pr-actions" role="status">{progress?.done||0} / {progress?.total||"…"}
-              <SakugaButton compact variant="secondary" onClick={()=>{stop.current=true;void call("pr_cancel",{id:job.id}).catch(()=>{})}}>{t("本句后暂停","Pause after cue","この字幕の後に停止")}</SakugaButton></div>}
+              <UiButton compact variant="secondary" onClick={()=>{stop.current=true;void call("pr_cancel",{id:job.id}).catch(()=>{})}}>{t("本句后暂停","Pause after cue","この字幕の後に停止")}</UiButton></div>}
           </>}
         </details>}
       </>}
