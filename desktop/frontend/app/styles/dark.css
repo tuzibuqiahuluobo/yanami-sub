@@ -388,10 +388,6 @@
   border-color: var(--border);
 }
 
-[data-theme="dark"] .stage-list li::after {
-  background: var(--border);
-}
-
 [data-theme="dark"] .empty-state {
   color: var(--muted);
 }

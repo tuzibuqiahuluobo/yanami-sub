@@ -449,16 +449,17 @@
 }
 
 .stage-list {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   margin: 24px 0;
   padding: 0;
   list-style: none;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 20px 12px;
+  gap: 12px 18px;
 }
 
 .stage-list li {
-  position: relative;
+  flex: none;
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -513,18 +514,6 @@
   color: var(--muted);
   font-size: 0.7333rem;
   opacity: 0.85;
-}
-
-.stage-list li::after {
-  height: 1px;
-  flex: 1;
-  margin-right: 7px;
-  background: #e4e4df;
-  content: "";
-}
-
-.stage-list li:last-child::after {
-  display: none;
 }
 
 .stage-list li.is-done {

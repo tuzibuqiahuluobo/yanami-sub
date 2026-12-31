@@ -27,6 +27,15 @@ export function localizedNotes(version: string | undefined, language: Language) 
  */
 export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
   {
+    version: "0.3.7.post1",
+    title: { zh: "任务阶段排版", en: "Task stage layout", ja: "処理工程のレイアウト" },
+    notes: {
+      zh: ["阶段图标、名称和状态保持在同一行。空间不足时整组换行，窗口变宽后自动回到上一行。"],
+      en: ["Each stage icon, name and status stays together. Stages wrap as a group and move back when space allows."],
+      ja: ["工程のアイコン・名前・状態をまとめて表示します。幅が足りない場合は組ごとに折り返し、広げると元の行に戻ります。"]
+    }
+  },
+  {
     version: "0.3.7",
     title: { zh: "任务进度与批次续跑", en: "Task progress and batch resume", ja: "進捗表示と一括処理の再開" },
     notes: {

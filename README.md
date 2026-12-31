@@ -3,7 +3,7 @@
 <h1 align="center">Yanami Sub</h1>
 
 <p align="center">
-  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.7"><img src="https://img.shields.io/badge/Release-v0.3.7-1683d8?style=flat-square" alt="Release v0.3.7"></a>
+  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.7.post1"><img src="https://img.shields.io/badge/Release-v0.3.7.post1-1683d8?style=flat-square" alt="Release v0.3.7.post1"></a>
   <img src="https://img.shields.io/badge/UI-中文%20%7C%20English%20%7C%20日本語-8067df?style=flat-square" alt="简体中文 · English · 日本語">
   <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/stargazers"><img src="https://img.shields.io/github/stars/tuzibuqiahuluobo/yanami-sub?style=flat-square&amp;label=Stars&amp;color=f5a008" alt="GitHub Stars"></a>
   <img src="https://img.shields.io/badge/Python-3.12-24bd90?style=flat-square" alt="Python 3.12">
@@ -33,10 +33,10 @@ Yanami Sub is a Windows desktop app built on [FineSub](https://github.com/caca23
 </details>
 
 <p align="center">
-  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/releases/download/v0.3.7/Yanami-Sub-0.3.7-Setup.exe"><strong>↓ 下载 Yanami Sub 0.3.7 正式版</strong></a>
+  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/releases/download/v0.3.7.post1/Yanami-Sub-0.3.7.post1-Setup.exe"><strong>↓ 下载 Yanami Sub 0.3.7.post1 正式版</strong></a>
   &nbsp; · &nbsp; Windows 10 / 11 x64 &nbsp; · &nbsp; 33.1 MB
   <br>
-  <sub>安装包不含识别模型和可选工具 &nbsp; · &nbsp; <a href="docs/release-notes-v0.3.7.md">本版更新说明</a></sub>
+  <sub>安装包不含识别模型和可选工具 &nbsp; · &nbsp; <a href="docs/release-notes-v0.3.7.post1.md">本版更新说明</a></sub>
 </p>
 
 ## 0.3.7 新变化
