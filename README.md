@@ -3,7 +3,7 @@
 <h1 align="center">Yanami Sub</h1>
 
 <p align="center">
-  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.6.post3"><img src="https://img.shields.io/badge/Release-v0.3.6.post3-1683d8?style=flat-square" alt="Release v0.3.6.post3"></a>
+  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.7"><img src="https://img.shields.io/badge/Release-v0.3.7-1683d8?style=flat-square" alt="Release v0.3.7"></a>
   <img src="https://img.shields.io/badge/UI-中文%20%7C%20English%20%7C%20日本語-8067df?style=flat-square" alt="简体中文 · English · 日本語">
   <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/stargazers"><img src="https://img.shields.io/github/stars/tuzibuqiahuluobo/yanami-sub?style=flat-square&amp;label=Stars&amp;color=f5a008" alt="GitHub Stars"></a>
   <img src="https://img.shields.io/badge/Python-3.12-24bd90?style=flat-square" alt="Python 3.12">
@@ -33,12 +33,21 @@ Yanami Sub is a Windows desktop app built on [FineSub](https://github.com/caca23
 </details>
 
 <p align="center">
-  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/releases/download/v0.3.6.post3/Yanami-Sub-0.3.6.post3-Setup.exe"><strong>↓ 下载 Yanami Sub 0.3.6.post3 正式版</strong></a>
+  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/releases/download/v0.3.7/Yanami-Sub-0.3.7-Setup.exe"><strong>↓ 下载 Yanami Sub 0.3.7 正式版</strong></a>
   &nbsp; · &nbsp; Windows 10 / 11 x64 &nbsp; · &nbsp; 33.1 MB
   <br>
-  <sub>安装包不含识别模型和可选工具 &nbsp; · &nbsp; <a href="docs/release-notes-v0.3.6.post3.md">本版更新说明</a></sub>
+  <sub>安装包不含识别模型和可选工具 &nbsp; · &nbsp; <a href="docs/release-notes-v0.3.7.md">本版更新说明</a></sub>
   <br><a href="docs/mcp.md">外部 Agent 接入指南 · MCP</a>
 </p>
+
+## 0.3.7 新变化
+
+| 场景 | 怎么用 |
+| --- | --- |
+| 只剩一个视频没跑完 | 在「批处理」继续原批次。已记录且仍在原位置的非空目标文件会跳过。请保留批次目录和成品。 |
+| 想知道任务卡在哪 | 查看当前阶段、最近模型响应和活动时间。展开单项日志可搜索、筛选错误和复制；完整记录在共享批次日志中。 |
+| 链接读不到画质 | 点击「重新读取」，或选「使用自动画质」继续。批处理在每条链接的「单项设置」里操作。 |
+| 更新时还有任务 | 选择「稍后更新」。从本版起，重启或退出更新前会检查单次任务和批处理。 |
 
 ## 快速上手
 
@@ -83,7 +92,7 @@ Yanami Sub is a Windows desktop app built on [FineSub](https://github.com/caca23
 | 已经印在画面里的字幕 | [FlowOCR](docs/manual/tools.md#用-flowocr-提取硬字幕) | 选定画面区域，从视频中提取带时间轴的文字。 |
 | 视频和单独的字幕文件 | [视频压制](docs/manual/tools.md) | 先试压一小段，再把 ASS 或 SRT 字幕压进视频。 |
 
-<sub>0.3.6 正式版暂未开放 B 站投稿助手与 ASS 字幕导入 PR 工具。</sub>
+<sub>0.3.7 正式版暂未开放 B 站投稿助手与 ASS 字幕导入 PR 工具。</sub>
 
 ### 处理视频 · 从队列到成品
 

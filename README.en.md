@@ -3,7 +3,7 @@
 <h1 align="center">Yanami Sub</h1>
 
 <p align="center">
-  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.6.post3"><img src="https://img.shields.io/badge/Release-v0.3.6.post3-1683d8?style=flat-square" alt="Release v0.3.6.post3"></a>
+  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/releases/tag/v0.3.7"><img src="https://img.shields.io/badge/Release-v0.3.7-1683d8?style=flat-square" alt="Release v0.3.7"></a>
   <img src="https://img.shields.io/badge/UI-中文%20%7C%20English%20%7C%20日本語-8067df?style=flat-square" alt="简体中文 · English · 日本語">
   <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/stargazers"><img src="https://img.shields.io/github/stars/tuzibuqiahuluobo/yanami-sub?style=flat-square&amp;label=Stars&amp;color=f5a008" alt="GitHub Stars"></a>
   <img src="https://img.shields.io/badge/Python-3.12-24bd90?style=flat-square" alt="Python 3.12">
@@ -24,12 +24,21 @@
 <p align="center"><a href="README.md">简体中文</a> · <strong>English</strong></p>
 
 <p align="center">
-  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/releases/download/v0.3.6.post3/Yanami-Sub-0.3.6.post3-Setup.exe"><strong>↓ Download Yanami Sub 0.3.6.post3</strong></a>
+  <a href="https://github.com/tuzibuqiahuluobo/yanami-sub/releases/download/v0.3.7/Yanami-Sub-0.3.7-Setup.exe"><strong>↓ Download Yanami Sub 0.3.7</strong></a>
   &nbsp; · &nbsp; Windows 10 / 11 x64 &nbsp; · &nbsp; 33.1 MB
   <br>
-  <sub>Models and optional tools are separate downloads &nbsp; · &nbsp; <a href="docs/release-notes-v0.3.6.post3.md">Release notes</a></sub>
+  <sub>Models and optional tools are separate downloads &nbsp; · &nbsp; <a href="docs/release-notes-v0.3.7.md">Release notes</a></sub>
   <br><a href="docs/mcp.md">Connect an external agent via MCP</a>
 </p>
+
+## What's new in 0.3.7
+
+| Situation | What to do |
+| --- | --- |
+| One video left to process | Resume the original batch. Recorded outputs are skipped if they still exist and are not empty. Keep the batch directory and output files in place. |
+| A task seems stuck | Check the current stage, latest model response and last activity. Search, filter or copy recent logs per video, or open the shared batch log for the full record. |
+| Video quality lookup fails | Retry or use automatic quality. In a batch, open the individual link’s settings. |
+| An update is ready during processing | Choose **Update later**. Starting with this version, updates check for active single and batch tasks before exiting or restarting. |
 
 ## Quick start
 
@@ -76,7 +85,7 @@ Open **Tools** and follow the prompt to download the catalog in **Resources**. R
 | Text visible in the picture | [FlowOCR](docs/manual/tools.md#用-flowocr-提取硬字幕) | Select the subtitle area to extract timed text. |
 | A video and a separate subtitle file | [Video encoding](docs/manual/tools.md) | Test a short clip before burning ASS or SRT subtitles into the video. |
 
-<sub>Bilibili posting and Premiere import are not available in the 0.3.6 stable release.</sub>
+<sub>Bilibili posting and Premiere import are not available in the 0.3.7 stable release.</sub>
 
 ### From queue to finished subtitles
 
