@@ -1,5 +1,6 @@
 """Rules shared by the standalone worker and the optional subscriptions tool."""
 import re
+from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 def channel_url(account: str) -> str:
@@ -32,3 +33,30 @@ def choose(tracks, config):
             if not config["all"]:
                 break
     return list(dict.fromkeys(choices))
+
+
+def youtube_session(path: Path) -> str:
+    """Accept only explicitly selected Netscape records scoped to YouTube."""
+    try:
+        with path.open("rb") as stream:
+            data = stream.read(2_000_001)
+        if len(data) > 2_000_000:
+            raise ValueError
+        rows = data.decode("utf-8-sig").splitlines()
+        if not rows or rows[0] not in {"# Netscape HTTP Cookie File", "# HTTP Cookie File"}:
+            raise ValueError
+        selected = []
+        for row in rows[1:]:
+            fields = row.removeprefix("#HttpOnly_").split("\t")
+            if len(fields) != 7 or fields[0] not in (".youtube.com", "youtube.com", "www.youtube.com"):
+                continue
+            if (fields[1] != ("TRUE" if fields[0].startswith(".") else "FALSE")
+                    or fields[3] not in ("TRUE", "FALSE") or not fields[4].isdigit()
+                    or not fields[2].startswith("/") or not fields[5]):
+                continue
+            selected.append(row)
+        if not selected:
+            raise ValueError
+        return "# Netscape HTTP Cookie File\n" + "\n".join(selected) + "\n"
+    except (OSError, ValueError):
+        raise ValueError("请选择包含 YouTube 登录信息的 Netscape cookies.txt / Invalid YouTube cookies.txt") from None

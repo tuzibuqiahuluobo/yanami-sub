@@ -30,9 +30,9 @@ export const UPDATE_HISTORY: readonly UpdateHistoryEntry[] = [
     version: "0.3.7",
     title: { zh: "任务进度与批次续跑", en: "Task progress and batch resume", ja: "進捗表示と一括処理の再開" },
     notes: {
-      zh: ["继续批次时跳过已保存且非空的目标文件，更新退出前检查运行中的任务。", "单次和批处理均显示阶段进度、最近模型响应与可搜索日志。修复链接画质提示重复堆叠。", "界面采用 HarmonyOS Sans，改善键盘操作、动效和日志滚动。"],
-      en: ["Resume skips existing non-empty outputs. Updates check for running tasks before exit.", "Single and batch tasks show stage progress, recent model responses and searchable logs. Link errors no longer stack.", "Updated the interface with HarmonyOS Sans and improved keyboard navigation, animations and log scrolling."],
-      ja: ["一括処理の再開時に保存済みの空でない出力をスキップします。更新で終了する前に実行中のタスクを確認します。", "単一・一括処理で工程の進捗、直近のモデル応答とログ検索に対応しました。画質取得エラーの重複を修正しました。", "HarmonyOS Sans を採用し、キーボード操作、アニメーション、ログのスクロールを改善しました。"]
+      zh: ["请在工具页更新字幕下载组件。支持 YouTube 登录验证提示及失败项重试。", "继续批次时跳过已保存且非空的目标文件，更新退出前检查运行中的任务。", "单次和批处理均显示阶段进度、最近模型响应与可搜索日志。修复链接画质提示重复堆叠。", "界面采用 HarmonyOS Sans，改善键盘操作、动效和日志滚动。"],
+      en: ["Update the caption component in Tools for YouTube sign-in guidance and retries.", "Resume skips existing non-empty outputs. Updates check for running tasks before exit.", "Single and batch tasks show stage progress, recent model responses and searchable logs. Link errors no longer stack.", "Updated the interface with HarmonyOS Sans and improved keyboard navigation, animations and log scrolling."],
+      ja: ["ツールで字幕ダウンロードを更新してください。YouTube のログイン確認の案内と再試行に対応しました。", "一括処理の再開時に保存済みの空でない出力をスキップします。更新で終了する前に実行中のタスクを確認します。", "単一・一括処理で工程の進捗、直近のモデル応答とログ検索に対応しました。画質取得エラーの重複を修正しました。", "HarmonyOS Sans を採用し、キーボード操作、アニメーション、ログのスクロールを改善しました。"]
     }
   },
   {

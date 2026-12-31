@@ -10,6 +10,7 @@ export const previewTools = process.env.NODE_ENV === "development";
 export type Components = {
   catalog: Record<string,Record<string,string[]>>;
   installed: string[];
+  upgrade?: string[];
 };
 export function useToolStore(enabled:boolean) {
   const [state,set] = useState<Components>({catalog:{},installed:[]});
@@ -84,7 +85,7 @@ export function ToolShelf({open,resources,initial}:{open:(id:string)=>void;resou
         <Check size={15}/>{t("已下载","Downloaded","ダウンロード済み")}
       </button> : <UiButton key={id} disabled={!!store.busy} busy={store.busy===id}
         onClick={done=>void store.install(id,done)}>
-        <Download size={15}/>{store.busy===id?t("下载中…","Downloading…","ダウンロード中…"):t("下载工具","Download tool","ツールをダウンロード")}
+        <Download size={15}/>{store.busy===id?t("下载中…","Downloading…","ダウンロード中…"):store.upgrade?.includes(id)?t("更新工具","Update tool","ツールを更新"):t("下载工具","Download tool","ツールをダウンロード")}
       </UiButton>}</>}
     {store.error&&<Failure/>}
   </section>

@@ -28,10 +28,11 @@
   &nbsp; · &nbsp; Windows 10 / 11 x64 &nbsp; · &nbsp; 33.1 MB
   <br>
   <sub>Models and optional tools are separate downloads &nbsp; · &nbsp; <a href="docs/release-notes-v0.3.7.md">Release notes</a></sub>
-  <br><a href="docs/mcp.md">Connect an external agent via MCP</a>
 </p>
 
 ## What's new in 0.3.7
+
+**Caption downloads:** After upgrading, choose Tools → Subtitle download → Update tool. If YouTube requires sign-in, select your own YouTube `cookies.txt` (Netscape format) in the subtitle or HoYoverse JP view, then retry failed items. The session is held in memory until cleared or the app exits. Never share this file. YouTube verification and caption availability still apply.
 
 | Situation | What to do |
 | --- | --- |

@@ -246,8 +246,12 @@ class CaptionSubscriptions:
 
     def _enqueue(self, row, account, track, config):
         jobs = self.data["jobs"]
-        if not any(j["id"] == row["id"] and j["track"] == track and j["config"] == config for j in jobs):
-            jobs.append({**video(row), "config": config, "track": track, "account": account,
+        for j in jobs:
+            if j["id"] == row["id"] and j["track"] == track and j["config"] == config:
+                if not account and j.get("error"):
+                    j.update(due=0, tries=0, error="")
+                return
+        jobs.append({**video(row), "config": config, "track": track, "account": account,
                          "key": uuid.uuid4().hex, "due": 0})
 
     def _auto(self, ch, row, changes):
@@ -453,6 +457,8 @@ class CaptionSubscriptions:
                 if info.get("error"):
                     raise ValueError(info["error"])
                 selected = choose(self._visible(info), cfg)
+                if not selected and not db["automatic"] and any(k.startswith("auto:") for k in info["tracks"]):
+                    raise ValueError("No matching manual track; automatic captions disabled")
                 if not selected:
                     raise ValueError("没有匹配语言的字幕 / No matching track")
                 if job not in db["jobs"]:
@@ -486,7 +492,7 @@ class CaptionSubscriptions:
                 if path.exists():
                     path = folder / f"{stem}.{job['key'][:10]}.srt"
                 self._remote({"action": "save", "url": "https://www.youtube.com/watch?v=" + vid,
-                              "language": lang, "automatic": kind == "auto:", "extension": "srt",
+                              "language": lang, "automatic": kind == "auto", "extension": "srt",
                               "destination": str(path)})
                 digest = hashlib.sha256(path.read_bytes()).hexdigest()
                 db["history"].insert(0, {**video(job), "track": job["track"], "time": now,
@@ -495,3 +501,7 @@ class CaptionSubscriptions:
                 db["jobs"].remove(job)
         except Exception as exc:
             retry(job, exc, now)
+            if any(reason in job["error"].lower() for reason in (
+                "sign in to confirm", "not a bot", "no matching track", "no matching manual track",
+            )):
+                job["tries"] = 4

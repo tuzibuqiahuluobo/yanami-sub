@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import math
 from pathlib import Path
@@ -32,11 +33,17 @@ def validate_url(url: str, *, youtube: bool = False) -> str:
     return url
 
 
+# Set only in a dedicated, single-request subtitle worker. Never save to disk.
+_session = ""
+
+
 def downloader(**options):
     try:
         from yt_dlp import YoutubeDL
     except ImportError as error:
         raise ValueError("请先在资源页安装 yt-dlp / Install yt-dlp in Resources") from error
+    if _session:
+        options["cookiefile"] = io.StringIO(_session)
     return YoutubeDL({"noplaylist": True, "socket_timeout": 12, **options})
 
 
@@ -235,8 +242,10 @@ def save_subtitle(url: str, language: str, automatic: bool, extension: str, dest
 
 
 def main() -> int:
+    global _session
     try:
         body = json.loads(sys.stdin.readline())
+        _session = body.pop("session", "")
         if body["action"] == "inspect":
             data = inspect_link(body["url"], captions=body["captions"])
         elif body["action"] == "channel":
@@ -250,6 +259,8 @@ def main() -> int:
         result = {"ok": True, "data": data}
     except Exception as error:
         result = {"ok": False, "error": {"message": str(error)}}
+    finally:
+        _session = ""
     print(json.dumps(result, ensure_ascii=False))
     return 0 if result["ok"] else 1
 

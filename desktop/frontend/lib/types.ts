@@ -221,6 +221,7 @@ export interface CaptionAccount {
   download?: { path: string; languages: string[]; all: boolean; since: number };
 }
 export interface CaptionFeed {
+  session?: boolean;
   accounts: CaptionAccount[]; active?: string; fault?: string;
   favorites: (ChannelVideo & { account: string })[];
   news: (ChannelVideo & { account: string; key: string; time: number; read: boolean; tracks: string[]; revisions?: string[] })[];

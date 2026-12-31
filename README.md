@@ -37,10 +37,11 @@ Yanami Sub is a Windows desktop app built on [FineSub](https://github.com/caca23
   &nbsp; · &nbsp; Windows 10 / 11 x64 &nbsp; · &nbsp; 33.1 MB
   <br>
   <sub>安装包不含识别模型和可选工具 &nbsp; · &nbsp; <a href="docs/release-notes-v0.3.7.md">本版更新说明</a></sub>
-  <br><a href="docs/mcp.md">外部 Agent 接入指南 · MCP</a>
 </p>
 
 ## 0.3.7 新变化
+
+**字幕下载**：升级后到「工具 → 字幕下载 → 更新工具」。如 YouTube 要求登录验证，可在字幕下载或米家三姐妹页面选择自己的 YouTube `cookies.txt`（Netscape 格式），再重试失败项。仅在本次运行中使用，可随时清除。请勿分享此文件；能否下载取决于平台验证结果和视频可用字幕。
 
 | 场景 | 怎么用 |
 | --- | --- |

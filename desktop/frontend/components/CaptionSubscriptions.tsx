@@ -22,6 +22,13 @@ function describe(v: CaptionFeed["news"][number], zh: boolean, language: string)
     k.replace("manual:", language === "ja" ? "手動 " : zh ? "人工 " : "Manual ").replace("auto:", language === "ja" ? "自動 " : zh ? "自动 " : "Automatic ")).join(" · ");
 }
 
+export function captionError(error: string, language: string) {
+  if (/sign in to confirm|not a bot/i.test(error)) return language==="zh"?"YouTube 要求登录验证，请在上方载入会话后重试。":language==="ja"?"YouTube のログイン確認が必要です。セッションを読み込んで再試行してください。":"YouTube requires sign-in. Load a session above and retry.";
+  if (/no matching manual/i.test(error)) return language==="zh"?"没有匹配的人工字幕，可尝试包含自动字幕。":language==="ja"?"一致する手動字幕がありません。自動字幕もお試しください。":"No matching manual track. Try including automatic captions.";
+  if (/no matching track/i.test(error)) return language==="zh"?"没有所选语言的字幕":language==="ja"?"選択した言語の字幕がありません":"No captions in the selected languages";
+  return error;
+}
+
 function useFeed(enabled: boolean) {
   const [settings, setSettings] = useState(preferences);
   const [feed, setFeed] = useState(empty);
@@ -80,7 +87,12 @@ export function CaptionProvider({ enabled, children, show }: { enabled: boolean;
 }
 
 export function DownloadOptions({ account, videos }: { account?: CaptionAccount; videos?: ChannelVideo[] }) {
-  const { run, zh, language, busy } = useCaptions()!;
+  const { run, zh, language, busy, feed } = useCaptions()!;
+  const selected = new Set(videos?.map(v=>v.id));
+  const jobs = feed.jobs.filter(job=>selected.has(job.id));
+  const errors = jobs.filter(job=>job.error);
+  const saved = feed.history.filter(row=>selected.has(row.id));
+  const tr = (cn:string,en:string,ja:string)=>zh?cn:language==="ja"?ja:en;
   const cfg = account?.download;
   const [langs, setLangs] = useState(cfg?.languages ?? ["ja"]);
   const [custom, setCustom] = useState("");
@@ -105,6 +117,15 @@ export function DownloadOptions({ account, videos }: { account?: CaptionAccount;
         {language === "ja" ? "ディレクトリを選択して SRT を保存" : zh ? "选择目录并保存 SRT" : "Choose SRT folder"}</button>
       {cfg && <button className="text-button" disabled={busy} onClick={() => run("stop",{account:account?.url})}>{language === "ja" ? "自動保存を停止" : zh ? "停止自动保存" : "Stop auto-save"}</button>}
     </div>
+    {videos && <div role="status" aria-live="polite">
+      <small>{tr("所选视频 · 队列","Selected · Queue","選択中 · キュー")} {jobs.length-errors.length} · {tr("异常","Errors","エラー")} {errors.length} · {tr("保存记录","Saved records","保存履歴")} {saved.length}</small>
+      {errors.slice(0,5).map(job=><div className="channel-row" key={job.key}>
+        <span style={{flex:"1 1 240px",overflowWrap:"anywhere"}}>{job.title} · {captionError(job.error!,language)}</span>
+        <button type="button" className="button button-secondary button-compact" disabled={busy} onClick={()=>void run("retryJob",{key:job.key})}>{tr("重试","Retry","再試行")}</button>
+        <button type="button" className="text-button" disabled={busy} onClick={()=>void run("cancelJob",{key:job.key})}>{tr("移除","Remove","削除")}</button>
+      </div>)}
+      {jobs.length>0 && <p>{tr("全部记录：我的订阅 → 下载队列","See Subscriptions → Downloads","登録チャンネル → ダウンロードキュー")}</p>}
+    </div>}
   </details>;
 }
 
@@ -153,7 +174,7 @@ export function SubscriptionPanel({ browse, show }: { browse: (account: string) 
     {tab === 3 && <>
       {feed.jobs.map(j => <article key={j.key}>
         <strong>{j.title} · {j.track || "SRT"}</strong>
-        {j.error && <p>{j.error} · {(j.tries ?? 0) < 4 ? when(j.due) : (language === "ja" ? "手動で再試行する" : zh ? "需手动重试" : "Retry manually")}</p>}
+        {j.error && <p>{captionError(j.error,language)} · {(j.tries ?? 0) < 4 ? when(j.due) : (language === "ja" ? "手動で再試行する" : zh ? "需手动重试" : "Retry manually")}</p>}
         <div className="channel-row">
           {j.error && <button className="text-button" disabled={busy} onClick={() => run("retryJob",{key:j.key})}>{language === "ja" ? "再試行" : zh ? "重试" : "Retry"}</button>}
           <button className="text-button" disabled={busy} onClick={() => run("cancelJob",{key:j.key})}>{language === "ja" ? "キャンセル" : zh ? "取消" : "Cancel"}</button>

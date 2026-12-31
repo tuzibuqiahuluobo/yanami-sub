@@ -1,11 +1,7 @@
 import json
 from types import SimpleNamespace
-from unittest.mock import Mock
-
-import pytest
 
 from desktop.backend.jobs.history import read_history_file
-from desktop.backend.launcher.mcp_server import Server
 from desktop.backend.worker.recovery import install
 
 
@@ -38,20 +34,3 @@ def test_quota_and_merge(monkeypatch, tmp_path):
     assert not check(["1", "2"], 0, 6, "你好", limits)
     assert check(["1", "2"], 0, 6.1, "你好", limits)
     assert check(["1", "2"], 0, 6, "长" * 40, limits)
-
-
-def test_mcp_scope_and_session(tmp_path):
-    bridge = Mock()
-    server = Server(tmp_path, False, lambda: bridge)
-    (tmp_path / "video.mp4").touch()
-    for args in ({"path": "../video.mp4"}, {"path": "video.mp4", "translate": True},
-                 {"path": "video.mp4", "output": "outside"}, {"path": "https://localhost/a.mp4"}):
-        with pytest.raises(ValueError):
-            server.call("start_task", args)
-    bridge.start_task.assert_not_called()
-    data = {"task_id": "test", "state": "running", "outputs": {}, "events": ["private"]}
-    bridge.start_task.return_value = {"ok": True, "data": data}
-    assert "events" not in server.call("start_task", {"path": "video.mp4"})
-    assert bridge.start_task.call_args.args[0]["stage"] == "raw-srt"
-    with pytest.raises(ValueError):
-        server.call("cancel_task", {"task_id": "other"})

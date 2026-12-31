@@ -68,6 +68,15 @@ export function SubtitleTools({ onOpenResources, initialOcrVideo = "" }: { onOpe
         {(language==="ja"?["動画圧縮","Bilibili 投稿支援"]:zh?["视频压制","B 站投稿助手"]:["Encode video","Bilibili assistant"])[i]}</button>)}
       {["captions","games","subscriptions"].includes(view) && <CaptionFilter automatic={!!model?.settings.automatic} change={on => model?.preference("automatic", on)} />}
     </div>
+    {model && ["captions","games","subscriptions"].includes(view) && <details className="caption-options" open={model.feed.session || undefined}>
+      <summary>{model.feed.session ? (zh?"已载入 YouTube 会话":language==="ja"?"YouTube セッションを読み込み済み":"YouTube session loaded") :
+        (zh?"YouTube 要求登录验证？":language==="ja"?"YouTube のログイン確認が必要な場合":"YouTube requesting sign-in?")}</summary>
+      <p>{zh?"可选：选择你自己的 Netscape 格式 cookies.txt。仅本次运行的字幕查询和下载使用，包含后台订阅。文件等同登录凭证，切勿分享。载入后请重试失败项。":
+        language==="ja"?"自分の Netscape 形式の cookies.txt を選択してください。今回の字幕取得と購読にのみ使用します。ファイルを共有せず、失敗した項目を再試行してください。":
+        "Optional: select your own Netscape cookies.txt for caption requests and subscriptions during this session. Never share this file. Retry failed items after loading."}</p>
+      <button className="button button-secondary" disabled={model.busy} onClick={()=>void model.run(model.feed.session?"clearSession":"useSession")}>
+        {model.feed.session?(zh?"清除本次授权":language==="ja"?"セッションを解除":"Clear session"):(zh?"选择 cookies.txt":language==="ja"?"cookies.txt を選択":"Choose cookies.txt")}</button>
+    </details>}
     {view==="encode"||view==="package" ? <VideoStudio mode={view}/> :
     previewTools && view === "premiere" ? <PremiereTool/> :
     view === "flowocr" ? <FlowOcrTool initialVideo={initialOcrVideo} onOpenResources={onOpenResources} /> :

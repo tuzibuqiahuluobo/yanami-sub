@@ -189,3 +189,28 @@ def test_migrate_legacy(tmp_path):
     assert s.tick(count=4)["news"]
     assert len(s.run()["history"]) == 1
     assert json.loads(path.read_text()) == old
+
+
+def test_auto_batch_and_login_retry(tmp_path):
+    s = Source(tmp_path, 2)
+    s.run("settings", automatic=True, refresh=False)
+    s.tracks[0] = {"auto:ja": ""}
+    args = dict(videos=[video(0)], languages=["ja"], all=True)
+    s.store.request = lambda p: {video(0)["id"]: {"error": "Sign in to confirm you're not a bot"}}
+    s.run("batch", **args)
+    s.tick()
+    assert s.store.data["jobs"][0]["tries"] == 4
+    s.store.request = s.request
+    s.run("batch", **args)
+    assert not s.tick(count=2)["jobs"]
+    assert next(p for p in s.calls if p["action"] == "save")["automatic"] is True
+
+
+def test_caption_session_domains(tmp_path):
+    from desktop.backend.common.channel_rules import youtube_session
+    source = tmp_path / "cookies.txt"
+    source.write_text("# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\ta\tvalid\n"
+                      ".notyoutube.com\tTRUE\t/\tTRUE\t0\tb\tother\n", encoding="utf-8")
+    result = youtube_session(source)
+    assert "valid" in result and "other" not in result
+    assert "other" in source.read_text()

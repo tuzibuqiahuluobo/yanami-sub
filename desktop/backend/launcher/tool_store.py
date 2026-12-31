@@ -9,10 +9,10 @@ import types
 import httpx
 from finesub_bootstrap.fsops import write_atomic
 
-BASE = "https://github.com/tuzibuqiahuluobo/yanami-sub/releases/download/v0.3.6/"
+BASE = "https://github.com/tuzibuqiahuluobo/yanami-sub/releases/download/v0.3.7/"
 PINS = {
     "catalog": "ca9d7595c00cadc68ce3faeac6585e7761c8dcdb8eead76dc51a678981b5e03d",
-    "captions": "d9c5ff1da6794d079c0f03a1546b110a3ab6557db070ec9bab63cb1dbe5911a5",
+    "captions": "969cb18e7786c1664c26016f537bfd29e6873d7266a996d20a8539e362fbc116",
     "flowocr": "8893e49d336fe47fe9bd1a0f7c7810eb20cd0b942ad2d60b071379ccba5e21f0",
     "encode": "49978f0092bf3c9f46e5956bf032c8e4955d8c33a06e2c8536c5d691adea1b43"
 }
@@ -58,7 +58,10 @@ class ToolStore:
 
     def status(self):
         catalog = self.read("catalog")
+        old = self.root / "captions-d9c5ff1da6794d079c0f03a1546b110a3ab6557db070ec9bab63cb1dbe5911a5.txt"
+        upgrade = catalog and old.is_file() and not self.read("captions")
         return {"catalog": json.loads(catalog) if catalog else {},
+                **({"upgrade": ["captions"]} if upgrade else {}),
                 "installed": [k for k in PINS if k != "catalog" and self.read(k)] if catalog else []}
 
     def install(self, key):

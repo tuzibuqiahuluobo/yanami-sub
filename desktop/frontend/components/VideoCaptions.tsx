@@ -9,7 +9,7 @@ import { FieldHelp } from "./FieldHelp";
 import { useLanguage } from "./LanguageProvider";
 import { UiButton, UiRadio } from "./Controls";
 import { CaptionDialog } from "./ChannelControls";
-import { useCaptions } from "./CaptionSubscriptions";
+import { captionError, useCaptions } from "./CaptionSubscriptions";
 
 export function VideoCaptions({ video, close }: { video: ChannelVideo; close: () => void }) {
   return <CaptionDialog title={video.title} close={close}>
@@ -65,7 +65,7 @@ export function CaptionResults({ url, title }: { url: string; title?: string }) 
         <UiButton disabled={!!busy || !selected} busy={busy === "save"} onClick={save}>
           <Download size={16} aria-hidden="true" />{busy === "save" ? (language === "ja" ? "保存中..." : zh ? "正在保存…" : "Saving…") : (language === "ja" ? "名前を付けて字幕を保存" : zh ? "另存字幕" : "Save subtitle")}</UiButton>
       </div> : <p className="inline-note" role="status">{result.tracks.length ? (language === "ja" ? "自動字幕のみ。自動字幕を含むように切り替えてください。" : zh ? "仅有自动字幕。请切换为「包含自动字幕」。" : "Only automatic captions. Enable them in Tools.") : (language === "ja" ? "この動画には字幕がありません" : zh ? "该视频下无字幕" : "No subtitles for this video.")}</p>)}
-      {error ? <div className="error-banner" role="alert"><span>{error}</span><button type="button" className="text-button" onClick={() => inspect()}>{language === "ja" ? "再試行" : zh ? "重试" : "Retry"}</button></div> : null}
+      {error ? <div className="error-banner" role="alert"><span>{captionError(error,language)}</span><button type="button" className="text-button" onClick={() => inspect()}>{language === "ja" ? "再試行" : zh ? "重试" : "Retry"}</button></div> : null}
       {saved ? <p className="inline-note caption-saved" role="status"><Check size={16} aria-hidden="true" />{language === "ja" ? "保存しました:" : zh ? "已保存：" : "Saved: "}{saved}</p> : null}
   </>;
 }

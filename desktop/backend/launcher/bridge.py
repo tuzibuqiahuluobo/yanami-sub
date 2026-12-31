@@ -183,6 +183,7 @@ class DesktopBridge:
         self.updates = updates
         self.update_installs = update_installs
         self.file_selector = file_selector
+        self._caption_session = ""
         self.subtitle_file_selector: Callable[[], str | None] | None = None
         self.subtitle_export_selector: Callable[[str, str], str | None] | None = None
         self.knowledge_file_selector: Callable[[], str | None] | None = None
@@ -385,17 +386,33 @@ class DesktopBridge:
 
     def caption_subscriptions(self, action: str, payload: dict) -> dict[str, Any]:
         def execute():
+            if action == "useSession":
+                if not self.subtitle_file_selector:
+                    raise ValueError("File picker unavailable")
+                selected = self.subtitle_file_selector()
+                if selected:
+                    from desktop.backend.common.channel_rules import youtube_session
+                    self._caption_session = youtube_session(Path(selected))
+                action_name = "list"
+            elif action == "clearSession":
+                self._caption_session = ""
+                action_name = "list"
+            else:
+                action_name = action
             folder = None
             if action in ("batch", "download", "export"):
                 folder = self.directory_selector() if self.directory_selector else None
                 if not folder:
-                    return self._tool("captions").run("list")
+                    return {**self._tool("captions").run("list"), **({"session": True} if getattr(self, "_caption_session", "") else {})}
             if action == "import":
                 selected = self.batch_manifest_selector() if self.batch_manifest_selector else None
                 if not selected:
-                    return self._tool("captions").run("list")
+                    return {**self._tool("captions").run("list"), **({"session": True} if getattr(self, "_caption_session", "") else {})}
                 folder = selected
-            return self._tool("captions").run(action, payload, folder, start=True)
+            result = self._tool("captions").run(action_name, payload, folder, start=True)
+            if getattr(self, "_caption_session", ""):
+                result["session"] = True
+            return result
         return self._guard(execute)
 
     def inspect_link_media(self, url: str, captions: bool = False) -> dict[str, Any]:
@@ -427,6 +444,9 @@ class DesktopBridge:
             self._tool("captions")
         from desktop.backend.jobs.tool_worker import invoke_worker
 
+        if getattr(self, "_caption_session", "") and (payload.get("action") in {"scan", "save"}
+                or (payload.get("action") == "inspect" and payload.get("captions"))):
+            payload = {**payload, "session": self._caption_session}
         try:
             return invoke_worker(self.jobs.worker_context, "desktop.backend.worker.media_tools", payload, timeout=75)
         except subprocess.TimeoutExpired as error:
